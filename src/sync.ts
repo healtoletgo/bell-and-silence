@@ -36,9 +36,22 @@ export interface Device {
   addresses: string[];
   met: number;
 }
-/** Two lists of devices as one: by id, the one met latest (merge.ts mergeKept, on `met`). */
-export const mergeDevices = (a: readonly Kept<Device>[], b: readonly Kept<Device>[]): Kept<Device>[] =>
-  mergeKept(a, b, (d) => d.met);
+/**
+ * Two lists of devices as one: by id, the one met latest (merge.ts mergeKept, on `met`); a removed
+ * device (its tombstone) always stays removed, however late it was met.
+ */
+export function mergeDevices(a: readonly Kept<Device>[], b: readonly Kept<Device>[]): Kept<Device>[] {
+  const all = [...a, ...b];
+  const gone = mergeKept(all.filter(isGone), [], () => 0);
+  const ids = new Set(gone.map((d) => d.id));
+  return mergeKept<Device>(
+    gone,
+    all.filter((d) => !ids.has(d.id)),
+    (d) => d.met,
+  );
+}
+/** Whether a list says this device was removed. */
+export const isRemoved = (ds: readonly Kept<Device>[], id: string): boolean => ds.some((d) => d.id === id && isGone(d));
 
 /** What carries a sealed body to the other device's /sync and brings back its answer. */
 export type Carrier = (body: Uint8Array) => Promise<Uint8Array>;
@@ -61,6 +74,9 @@ export interface Here {
   takeIn(b: unknown): Promise<void>;
   /** device records to keep, merged with those kept (mergeDevices) */
   meet(ds: Kept<Device>[]): void;
+  /** this device was removed from your devices: its key, its devices and what it kept of syncs go,
+   * and it takes a new id; what is yours stays */
+  left(): Promise<void>;
   /** the key a join agreed, kept */
   keepKey(k: Uint8Array): Promise<void>;
   /** the token was used: it is let go */
@@ -144,12 +160,13 @@ const isDevice = (d: unknown): d is Kept<Device> =>
   typeof d === 'object' &&
   d !== null &&
   typeof (d as { id?: unknown }).id === 'string' &&
-  (isGone(d as Kept<Device>) ||
-    (typeof (d as Device).name === 'string' &&
+  (isGone(d as Kept<Device>)
+    ? Number.isFinite((d as { deleted: unknown }).deleted)
+    : typeof (d as Device).name === 'string' &&
       (KINDS as readonly string[]).includes((d as Device).kind) &&
       Array.isArray((d as Device).addresses) &&
       (d as Device).addresses.every((a) => typeof a === 'string') &&
-      Number.isFinite((d as Device).met)));
+      Number.isFinite((d as Device).met));
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string');
 const isDigest = (x: unknown): x is Digest =>
@@ -265,6 +282,7 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
   const first = joining ?? here.key();
   if (!first) throw new Error('this device has not joined your others');
   const own = here.key();
+  const me = myId(here);
   const before = await digest({ ...kept, files: kept.files.keys() });
   const ask: Message = {
     version: here.version,
@@ -273,6 +291,13 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     ...(joining && own ? { key: base64Of(own) } : {}),
   };
   const back = await read(first, await carry(await seal(first, ask)));
+  // a removed device is neither heard nor given anything
+  if (removedHere(here, back)) return false;
+  // before anything is taken in, or a join's refusal said
+  if (isRemoved(back.devices, me)) {
+    await here.left();
+    return false;
+  }
   let key = own;
   if (joining) {
     key = keyOf(back.key);
@@ -283,6 +308,10 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     if (!same(key, own)) await here.keepKey(key);
   }
   if (!key) throw new Error('this device has not joined your others');
+  // it has just been removed itself, and has nothing to say
+  if (!back.devices.length) return false;
+  // this one may have been removed while it waited (another exchange said so)
+  if (myId(here) !== me) return false;
   // the newer takes from the older (it can read it) and gives nothing; the older takes nothing
   if (back.version <= here.version && back.give) await here.takeIn(back.give);
   const give = back.version < here.version ? [] : (back.want ?? []);
@@ -290,6 +319,11 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
   const given = await bundleOf(here, after, give);
   const then: Message = { version: here.version, devices: here.devices(), give: given };
   const done = await read(key, await carry(await seal(key, then)));
+  if (myId(here) !== me || removedHere(here, done)) return false;
+  if (isRemoved(done.devices, me)) {
+    await here.left();
+    return false;
+  }
   const now = here.now();
   const them = sender(done, now);
   here.meet([...done.devices, ...(them ? [them] : []), ...self(here, now)]);
@@ -305,6 +339,22 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     );
   }
   return true;
+}
+
+/** This device's own id, as it is now. */
+const myId = (here: Here): string => here.devices()[0]?.id ?? '';
+/** Whether a message is from a device removed here (its sender says itself first). */
+const removedHere = (here: Here, m: Message): boolean => isRemoved(here.devices(), m.devices[0]?.id ?? '');
+
+/**
+ * Tell a device the devices known here, and nothing else: how a removed one hears it, if it can be
+ * called now. It throws when it cannot be.
+ */
+export async function tell(here: Here, carry: Carrier): Promise<void> {
+  const key = here.key();
+  if (!key) throw new Error('this device has not joined your others');
+  const say: Message = { version: here.version, devices: here.devices() };
+  await read(key, await carry(await seal(key, say)));
 }
 
 // ---------- the callee ----------
@@ -332,10 +382,18 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
     m = messageOf(await open(sealer, body));
     // the token opens only a join's first request: anything else sealed with it is refused
     if (!m.have) throw new Error('it did not open');
-    here.used();
     joining = true;
   }
   if (!sealer) throw new Error('it did not open');
+  const me = myId(here);
+  // a removed device is answered with the device list only: nothing else given or taken (a join's code stays unused)
+  if (removedHere(here, m)) return seal(sealer, { version: here.version, devices: here.devices() } satisfies Message);
+  if (joining) here.used();
+  // removed: before anything is taken in, or a join's refusal said
+  if (isRemoved(m.devices, me)) {
+    await here.left();
+    return seal(sealer, { version: here.version, devices: [] } satisfies Message);
+  }
   const now = here.now();
   const them = sender(m, now);
   if (m.have) {
@@ -371,6 +429,8 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
     } satisfies Message);
   }
   if (m.give && m.version <= here.version) await here.takeIn(m.give);
+  // removed while it took in: nothing of that exchange is kept of devices
+  if (myId(here) !== me) return seal(sealer, { version: here.version, devices: [] } satisfies Message);
   here.meet([...m.devices, ...(them ? [them] : []), ...self(here, now)]);
   if (them) {
     const was = answered.get(here)?.get(them.id);

@@ -52,3 +52,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | orin | Opus | Sync as built, against what was agreed | 141,422 | 24 | 151 s | five to mend before merging, mended |
 | 2026-12-31 | vesper | Opus | Time proposed: days down, hours across | 216,535 | 45 | 995 s | at /review/time/ |
 | 2026-12-31 | vesper | Opus | Time: a day is one row, however full | 279,535 | 17 | 621 s | from the owner's retreat question |
+| 2026-12-31 | builder | Sonnet | Removing a device | 171,143 | 26 | 342 s | a tombstone that always wins |

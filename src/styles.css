@@ -4590,6 +4590,15 @@ button.stop .sname {
   padding-bottom: 2px;
   font-weight: 500;
 }
+.sync .sword.danger {
+  color: var(--warn);
+}
+.sync .sword.danger > span {
+  border-color: var(--warn);
+}
+.smore .sask {
+  color: var(--ink);
+}
 .sword:disabled {
   opacity: 0.6;
   cursor: default;

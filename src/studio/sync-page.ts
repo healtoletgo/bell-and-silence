@@ -18,16 +18,19 @@ import {
   devices,
   devicesLeft,
   devicesOpened,
+  hereSaid,
   joinCode,
   joinPending,
   lastSync,
-  myKind,
   network,
   onDevices,
   onJoined,
+  removeDevice,
+  removedSaid,
   scanned,
   syncPressed,
   syncsRead,
+  wasRemoved,
 } from './devices.ts';
 import {
   allowHealth,
@@ -57,6 +60,7 @@ import {
   newHere,
   newSaid,
   owedSaid,
+  removeAsked,
   sentence,
   stretches,
   tooLargeSaid,
@@ -71,6 +75,8 @@ let part: Part = null;
 let imported: Imported | null = null;
 /** The rows unfolded, by key. */
 const unfolded = new Set<string>();
+/** The device whose removal is asked, by its id; put back by folding its row or leaving. */
+let asking: string | null = null;
 /** Why Scan could not, on Join. */
 let scanFailed = '';
 
@@ -126,14 +132,6 @@ function refresh(): void {
 // ---------- the words ----------
 const android = (): boolean => appKind() === 'Android';
 const isPhone = (): boolean => android() || appKind() === 'iPhone';
-/** This device, as a person says it: "iPhone", "Android tablet", "computer", "browser". */
-function hereSaid(): string {
-  // a device that has not yet said what it is (no key: it has met none) is read from what it says of itself
-  const tablet = myKind() === 'tablet' || /iPad/.test(navigator.userAgent);
-  if (android()) return tablet ? 'Android tablet' : 'Android phone';
-  if (appKind() === 'iPhone') return tablet ? 'iPad' : 'iPhone';
-  return shell ? 'computer' : 'browser';
-}
 const day = (ms: number, now: number): string =>
   daySaid(ms, now).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase());
 const civil = (ms: number): string => K.fmtCivil(new Date(ms));
@@ -255,6 +253,7 @@ function rowOf(r: Row): HTMLElement {
     top.addEventListener('click', () => {
       if (open) unfolded.delete(r.key);
       else unfolded.add(r.key);
+      asking = null;
       drawSync();
     });
     const chev = el('span', 'schev');
@@ -329,7 +328,39 @@ function deviceRow(d: Seen, first: boolean, now: number): Row {
     row.line = { mine: myLine(lacks), others: [] };
   }
   if (!shell && first) row.acts = word('Sync now', syncPressed);
+  // a browser can tell the others only on a press, so it offers none
+  if (shell) row.moreActs = removeActs(d, last?.at, now);
   return row;
+}
+
+/** Remove, and once pressed the question, with Remove again under it: that one removes. */
+function removeActs(d: Seen, at: number | undefined, now: number): HTMLElement {
+  const box = el('div', 'sremove');
+  const asked = asking === d.id;
+  if (asked) {
+    const q = el('p', 'sask', removeAsked(d.name, at, otherDevices().length > 1, hereSaid(), now));
+    q.setAttribute('role', 'alert');
+    box.append(q);
+  }
+  const b = word('Remove', () => {
+    if (!asked) {
+      asking = d.id;
+      drawSync();
+      return;
+    }
+    asking = null;
+    unfolded.delete(d.id);
+    try {
+      removeDevice(d.id);
+    } catch (err) {
+      fail(['remove', d.name], err);
+    }
+    drawSync();
+  });
+  b.classList.add('danger');
+  b.dataset['key'] = `remove:${d.id}`;
+  box.append(b);
+  return box;
 }
 
 /** Health's row, in each way it stands. */
@@ -426,6 +457,7 @@ function mainPage(root: HTMLElement): void {
       return { name: d.name, last: lastSync(d.id), news: n ? newSaid(n) : '', tooLarge: !!n?.tooLarge.length };
     }),
     health: { name: healthName(), row: hr, owed: owes },
+    ...(wasRemoved() ? { removed: removedSaid() } : {}),
   };
   const top = el('div', 'sglance');
   const said = el('p', null, sentence(glance));
@@ -621,6 +653,7 @@ export function showSync(next: Part): void {
   if (came) {
     imported = null;
     unfolded.clear();
+    asking = null;
     keptRead = false;
   }
   if (next !== part) scanFailed = '';

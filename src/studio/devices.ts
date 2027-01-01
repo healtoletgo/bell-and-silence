@@ -11,17 +11,19 @@
 import { el, fail, noteError, toast } from '../dom.ts';
 import { Said } from '../errors.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
-import { scan, shell } from '../native.ts';
+import { appKind, scan, shell } from '../native.ts';
 import {
   answer,
   type Carrier,
   type Device,
   type Here,
+  isRemoved,
   LARGEST,
   makeKey,
   makeToken,
   mergeDevices,
   sync,
+  tell,
 } from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
 import { keptFiles } from './media.ts';
@@ -94,6 +96,12 @@ export function devices(): Kept<Device>[] {
   const mine = known.find((d) => d.id === id);
   return [{ id, ...me, met: mine && !isGone(mine) ? mine.met : 0 }, ...known.filter((d) => d.id !== id)];
 }
+
+/** Your other devices, as they are now (none removed). */
+export const yours = (): Device[] => devices().filter((d): d is Device => !isGone(d) && d.id !== deviceId());
+/** Kept while this device is removed and has met none since: the page says so. */
+const REMOVED = 'bellsilence.removed';
+export const wasRemoved = (): boolean => localStorage.getItem(REMOVED) !== null;
 
 // ---------- your devices' key ----------
 const KEY_DB = 'bellsilence-key';
@@ -177,9 +185,16 @@ const here: Here = {
     if (t.changed) redraw();
   },
   meet: (ds) => {
-    known = mergeDevices(known, ds);
-    localStorage.setItem(KNOWN, JSON.stringify(known));
+    keepKnown(mergeDevices(known, ds));
+    if (yours().length) localStorage.removeItem(REMOVED);
     changed();
+  },
+  left: () => {
+    // one leaving, however many exchanges say it at once
+    leaving ??= leave().finally(() => {
+      leaving = null;
+    });
+    return leaving;
   },
   keepKey,
   used: () => {
@@ -207,6 +222,61 @@ const here: Here = {
   tooLarge: (bytes) =>
     noteError('sync a file', new Error(`it is ${bytes} bytes, over the ${LARGEST} an exchange carries`)),
 };
+/** This device, removed from your devices: what made it one of them goes; what is yours stays. */
+let leaving: Promise<void> | null = null;
+async function leave(): Promise<void> {
+  // the key first: kept with a new id, it would join this device again unasked
+  await keyStore((s) => s.delete('key') as IDBRequest<undefined>);
+  key = null;
+  await syncsRead;
+  syncs = {};
+  await keyStore((s) => s.delete('synced') as IDBRequest<undefined>);
+  localStorage.setItem(REMOVED, '1');
+  keepKnown([]);
+  localStorage.removeItem(DEVICE);
+  shownToken = null;
+  pending = null;
+  toast(removedSaid(), openSync);
+  changed();
+  // said again, under its new id
+  say().catch((err: unknown) => noteError('say this device is here under its new id', err));
+}
+function keepKnown(ds: Kept<Device>[]): void {
+  localStorage.setItem(KNOWN, JSON.stringify(ds));
+  known = ds;
+}
+/** This device, as a person says it: "iPhone", "Android tablet", "computer", "browser". */
+export function hereSaid(): string {
+  // a device that has not yet said what it is (no key: it has met none) is read from what it says of itself
+  const tablet = me.kind === 'tablet' || /iPad/.test(navigator.userAgent);
+  if (appKind() === 'Android') return tablet ? 'Android tablet' : 'Android phone';
+  if (appKind() === 'iPhone') return tablet ? 'iPad' : 'iPhone';
+  return shell ? 'computer' : 'browser';
+}
+export const removedSaid = (): string =>
+  `This ${hereSaid()} was removed from your devices. Everything here stays. To sync again, join again.`;
+
+// ---------- removing ----------
+/**
+ * Remove one of your devices: its tombstone is kept, and told at once to it and to your others (as
+ * a sync is; one that cannot be reached hears later, and that is only logged).
+ */
+export function removeDevice(id: string): void {
+  const d = yours().find((x) => x.id === id);
+  if (!d) return;
+  const addresses = found.get(id) ?? d.addresses.filter(isPrivate);
+  keepKnown(mergeDevices(known, [{ id, deleted: Date.now() }]));
+  delete syncs[id];
+  syncsRead
+    .then(() => keyStore((s) => s.put(syncs, 'synced')))
+    .catch((err: unknown) => fail('keep when your devices last synced', err));
+  toast(`${d.name} removed.`);
+  changed();
+  if (!shell || !key) return;
+  reach(addresses, (carry) => tell(here, carry)).catch((err: unknown) => noteError('tell the removed device', err));
+  syncFound();
+}
+
 /** A device joined: the page leaves its code (set by the page). */
 let joinedNow: () => void = () => undefined;
 export const onJoined = (f: () => void): void => {
@@ -255,20 +325,17 @@ export function joinOf(hash: string): Join | null {
 // ---------- a native: meeting the others ----------
 /** The devices found on the network now (Bonjour), by id: their addresses. */
 const found = new Map<string, string[]>();
-/** Sync with a device at the first of its addresses that answers (`token`: joining it). */
-async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise<boolean> {
+/** Do `f` with a device at the first of its addresses that answers. */
+async function reach<T>(addresses: readonly string[], f: (carry: Carrier) => Promise<T>): Promise<T> {
   const s = shell;
-  if (!s) return false;
+  if (!s) throw new Error('a browser cannot call a device by itself');
   let last: unknown = new Error('it has no address');
   for (const a of addresses)
     try {
-      return await sync(
-        here,
-        (body) =>
-          s.post(a, body).catch((err: unknown) => {
-            throw postFailure(err);
-          }),
-        token,
+      return await f((body) =>
+        s.post(a, body).catch((err: unknown) => {
+          throw postFailure(err);
+        }),
       );
     } catch (err) {
       // an answer at one address says more than silence at another
@@ -276,6 +343,9 @@ async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise
     }
   throw last;
 }
+/** Sync with a device (`token`: joining it). */
+const syncAt = (addresses: readonly string[], token?: Uint8Array): Promise<boolean> =>
+  reach(addresses, (carry) => sync(here, carry, token));
 let running: Promise<void> | null = null;
 let again = false;
 /** Join the device a QR code names, once no sync runs (one at a time). */
@@ -313,11 +383,15 @@ function syncFound(): void {
   }
   running = (async () => {
     // another's device (not one of yours) is only logged; the next time tries again
-    for (const [id, addresses] of [...found])
+    for (const [id, addresses] of [...found]) {
+      // removed itself meanwhile, it has no key; a removed device is not called
+      if (!key) break;
+      if (isRemoved(devices(), id)) continue;
       await syncAt(addresses).catch((err: unknown) => {
-        if (devices().some((d) => d.id === id)) failedWith(id, err);
+        if (yours().some((d) => d.id === id)) failedWith(id, err);
         else noteError('sync with a device found on the network', err);
       });
+    }
   })().finally(() => {
     running = null;
     if (again) {
@@ -396,15 +470,13 @@ async function meet(ask = false): Promise<void> {
  * must be asked for. Never for someone who came to export. */
 export function devicesOpened(joining = false): void {
   joinOpen = joining;
-  if (!shell || (!joining && devices().length < 2)) return;
+  if (!shell || (!joining && !yours().length)) return;
   asking = !!shell.network && !meeting;
   if (asking) changed();
   meet(true).catch((err: unknown) => fail('meet your other devices', err));
 }
 /** Whether the local network is refused, and whether the person is being asked for it now. */
 export const network = (): { allowed: boolean; asking: boolean } => ({ allowed, asking });
-/** What this device is, as your devices draw it. */
-export const myKind = (): Device['kind'] => me.kind;
 
 /**
  * At launch: on a native, listen, say this device is here, find the others and sync with each, by
@@ -581,8 +653,8 @@ export function syncPressed(): void {
       changed();
     }
   })().catch((err: unknown) => {
-    const to = devices().find((d) => !isGone(d) && d.addresses.some((a) => addresses.includes(a)));
-    if (to && to.id !== deviceId()) failedWith(to.id, err);
+    const to = yours().find((d) => d.addresses.some((a) => addresses.includes(a)));
+    if (to) failedWith(to.id, err);
     fail('sync with your other devices', err);
   });
 }

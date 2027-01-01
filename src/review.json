@@ -12,6 +12,12 @@
           "judge": "With real devices: joining your iPad or Mac, the iPhone's question about the local network, and whether you can tell at a glance what is connected."
         },
         {
+          "name": "Removing a device",
+          "what": "On Sync, a device's row unfolds to Remove, which asks first. A goodbye, not a lock: what it has stays on it, and it stops syncing as each of your other devices hears of it.",
+          "look": [],
+          "judge": "With two real devices: remove one, see what it says there, and join it again."
+        },
+        {
           "name": "The new look, Sky",
           "what": "The website has it, every screen by day and by night, with new icons, and new pictures on Get the app. The testers get it with the next build. The widgets have its colours, but not yet the drawn scene in the design.",
           "look": [
@@ -131,12 +137,6 @@
       "title": "Being built",
       "about": "Someone is working on these now.",
       "items": [
-        {
-          "name": "Removing a device",
-          "what": "A row for a device can take it off the list. A goodbye, not a lock: it keeps what it has and stops syncing as each of your other devices hears of it.",
-          "look": [],
-          "judge": "Nothing yet: it will be in a test build."
-        },
         {
           "name": "The last check before 1.0",
           "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",

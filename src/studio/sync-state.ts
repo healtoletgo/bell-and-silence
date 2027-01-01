@@ -121,10 +121,13 @@ export interface Glance {
   /** this device's version */
   version: number;
   blocked: boolean;
+  /** what is said while this device is removed from your devices and has met none since */
+  removed?: string;
   devices: { name: string; last: LastSync | undefined; news: string; tooLarge: boolean }[];
   health: { name: string; row: HealthRow | null; owed: number };
 }
 export function sentence(g: Glance): string {
+  if (g.removed && !g.devices.length) return g.removed;
   const names = (list: { name: string }[]): string =>
     list.length > 2 ? `${list[0]?.name}, ${list[1]?.name} and others` : list.map((d) => d.name).join(' and your ');
   if (g.blocked) return `This ${g.here} may not use your network.`;
@@ -149,6 +152,26 @@ export function sentence(g: Glance): string {
   if (row) return `${name} is not allowed yet.`;
   return 'Nothing syncs yet.';
 }
+
+// ---------- removing ----------
+/** The day a sync was, as the question says it: "22 December" (with its year, when not this one). */
+const onDay = (ms: number, now: number): string =>
+  new Date(ms).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    ...(new Date(ms).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
+  });
+/** What is asked before a device is removed (`at`: when the two last synced; `others`: you have more). */
+export const removeAsked = (
+  name: string,
+  at: number | undefined,
+  others: boolean,
+  device: string,
+  now: number,
+): string =>
+  `Remove ${name}${at ? `, last synced ${onDay(at, now)}` : ''}? ${
+    others ? 'Your other devices stop syncing with it as each hears.' : `This ${device} stops syncing with it.`
+  } What it has stays on it. If you are giving it away, delete the app there.`;
 
 // ---------- a row's line ----------
 const YEAR_H = 8766;
