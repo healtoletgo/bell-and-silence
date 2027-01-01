@@ -13,7 +13,7 @@
 import { cpSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, type Plugin } from 'esbuild';
+import { build, type Plugin, transform } from 'esbuild';
 import { CLOUD, markNightSvg, markSvg } from '../src/mark.ts';
 import { outsideScenes } from '../src/studio/outside.ts';
 import { aboutPage } from './about.ts';
@@ -32,6 +32,9 @@ const common = {
   target: 'es2022',
   legalComments: 'none',
   charset: 'utf8',
+  // smaller by a fifth; names stay, so that a report's stack can be read
+  minifyWhitespace: true,
+  minifySyntax: true,
 } as const;
 
 async function bundle(entry: string, plugins: Plugin[] = []): Promise<string> {
@@ -250,7 +253,9 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const markup = readFileSync(src('page.html'), 'utf8');
   if (markup.split(ABOUT).length !== 2) throw new Error(`page.html should have ${ABOUT} once`);
   const body = markup.replace(ABOUT, () => aboutPage(readFileSync(src('about.html'), 'utf8')));
-  const css = readFileSync(src('styles.css'), 'utf8');
+  const source = readFileSync(src('styles.css'), 'utf8');
+  // (the style guide, which reads it, has it as written)
+  const css = (await transform(source, { loader: 'css', minify: true, charset: 'utf8', target: 'es2022' })).code;
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
   const site = documentOf(null, headLines, css, body, app);
   mkdirSync(join(DIST, 'site'), { recursive: true });
@@ -288,7 +293,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     cpSync(join(ROOT, 'review', it), join(DIST, 'site', 'review', it), { recursive: true });
   cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   writeWaysIn(join(DIST, 'site'));
-  await buildGuide(headLines, css, body, made);
+  await buildGuide(headLines, source, body, made);
   // spike/chime: a test page for the chime, phone to laptop (src/spike)
   mkdirSync(join(DIST, 'site', 'spike', 'chime'), { recursive: true });
   writeFileSync(
