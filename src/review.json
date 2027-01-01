@@ -8,7 +8,10 @@
         {
           "name": "A sky behind every page",
           "what": "Sync, + and About stand on the sky, which moves at half the speed of their words, from blue through cream to rose, and by night from black to violet. Lists are rows on a pale sheet, quieter than in the drawing you chose. Every page's header is now made by one piece of code, and a test keeps it so. Sync's first line names one device, and counts the others.",
-          "look": [["Open About, and scroll", "https://bell.healtoletgo.com/#about"], ["The drawing", "https://bell.healtoletgo.com/review/look/"]],
+          "look": [
+            ["Open About, and scroll", "https://bell.healtoletgo.com/#about"],
+            ["The drawing", "https://bell.healtoletgo.com/review/look/"]
+          ],
           "judge": "How pale the lists are, by day and by night, and how the sky moves under your finger on the iPhone: it could not be tried on a real one here."
         },
         {
