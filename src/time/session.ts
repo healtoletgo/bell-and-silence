@@ -127,6 +127,26 @@ function objectsOf(S: Store, root: Item): Record<string, Obj> {
   visit(root);
   return out;
 }
+/**
+ * Every object drawing it asks for: those it keeps, and a plain stand-in of its kind for each it names and does
+ * not. A silence that filled the time left was never kept with a session, nor the practice when what played was a
+ * draft of it. `has`: what the store has anyway (the built-ins).
+ */
+export function objectsIn(s: Session, has: (id: string) => boolean): Record<string, Obj> {
+  // a plain bell (or any bare kind) was kept as made from itself: the built-in is what it was
+  const out = Object.fromEntries(Object.entries(s.objects).filter(([id, o]) => o.proto !== id));
+  const stand = (id: string, proto: string, own: Obj['own']): void => {
+    if (!out[id] && !has(id)) out[id] = { id, proto, own };
+  };
+  stand(s.of, 'score', { name: s.name });
+  const visit = (it: Item): void => {
+    stand(it.id, it.kind === 'fill' ? 'silence' : it.kind, {});
+    for (const c of it.children ?? []) visit(c);
+    for (const c of it.runs ?? []) visit(c);
+  };
+  visit(s.played);
+  return out;
+}
 /** A tree cut at a position: what starts after it is left out (a run, a child; a bell at it struck), and what runs past it ends there. */
 export function cutAt(it: Item, until: number): Item {
   const keep = (c: Item): boolean => c.t == null || c.t <= until;

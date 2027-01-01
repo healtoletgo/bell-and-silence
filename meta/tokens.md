@@ -44,3 +44,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | riven | Opus | Last readiness check before 1.0 | 210,776 | 34 | 202 s | testers yes, on three conditions; public not yet |
 | 2026-12-31 | builder | Sonnet | The readiness check's findings mended | 138,877 | 30 | 394 s | five mends |
 | 2026-12-31 | builder | Sonnet | Updating 597 to the new build, with data, on both phones | 222,426 | 142 | 2519 s | nothing lost |
+| 2026-12-31 | vesper | Opus | One page for export, import, Health and devices: a proposal | 243,405 | 36 | 592 s | at /review/copies/ |

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copies: one page for devices, health and files</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#edf4f9;--surface:#fbfdfe;--ink:#14252f;--muted:#465a67;--line:#c3d3de;--accent:#a86400;--sage:#2f6c96;--select:#0d6480;--button:#ffc24a;--land:#2c4b43;--hill:#6f9374;--onland:#f4f7ee;--onland2:#c5d5c8;--played:#a86400;--warn:#a83a17;--sun:#ffc24a;--track:#5b7485;--trackland:#9fb8a8;
+--sky:linear-gradient(#9cc4e4 0,#c9dfec 24%,#e4eff4 50%,#f6ead6 80%,#ffe3bd 100%);--card:#fff;--shadow:0 1px 2px rgba(20,37,47,.1),0 10px 32px rgba(20,37,47,.22);color-scheme:light;
+--read:"Alegreya",Georgia,serif;--sans:"Alegreya Sans","Gill Sans","Segoe UI",sans-serif}
+:root[data-theme=night]{--bg:#0b1022;--surface:#151b34;--ink:#eef1f8;--muted:#a9b2cb;--line:#313a5e;--accent:#f6c65e;--sage:#9db4e0;--select:#7fd0e6;--button:#ffcb5c;--land:#0b1022;--hill:#161d3b;--onland:#eef1f8;--onland2:#a9b2cb;--played:#ffcb5c;--warn:#ff9f7a;--sun:#e4e9f2;--track:#77809f;--trackland:#77809f;
+--sky:radial-gradient(1px 1px at 12% 9%,#fff9,#0000 2px),radial-gradient(1px 1px at 33% 21%,#fff7,#0000 2px),radial-gradient(1.4px 1.4px at 61% 5%,#fff9,#0000 2px),radial-gradient(1px 1px at 47% 38%,#fff6,#0000 2px),radial-gradient(1px 1px at 84% 44%,#fff7,#0000 2px),radial-gradient(1px 1px at 8% 57%,#fff5,#0000 2px),linear-gradient(#070b1c 0,#121832 45%,#2a3058 100%);--card:#1e2646;--shadow:0 0 0 1px #3a4470,0 12px 36px rgba(0,0,0,.55);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+/* ---- the page itself, as the app would draw it ---- */
+.app{--k:1;--pad:16px;--axis:26px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:400 calc(18px*var(--k))/1.35 var(--sans);container-type:inline-size;-webkit-tap-highlight-color:transparent}
+.app.large{--k:1.4}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--sky);display:flex;flex-direction:column}
+.app button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.app :focus-visible{outline:2px solid var(--select);outline-offset:2px;border-radius:4px}
+.col{width:100%;max-width:640px;margin:0 auto;padding:0 var(--pad)}
+.chead{display:flex;align-items:center;gap:4px;height:56px;margin-left:-12px;padding-top:0}
+.safe{height:var(--safe,0px);flex:none}
+.chead button{width:44px;height:44px;display:grid;place-items:center}
+.chead svg,.ic svg{width:24px;height:24px}
+.chead h3{font:500 calc(24px*var(--k))/1.2 var(--sans);margin:0}
+.glance{display:grid;grid-template-columns:1fr 52px;gap:16px;align-items:center;padding-top:10px;padding-bottom:22px;min-height:104px}
+.glance p{font:500 calc(25px*var(--k))/1.22 var(--read);margin:0;text-wrap:pretty}
+.body{width:52px;height:52px;justify-self:end}
+.body svg{width:52px;height:52px;display:block}
+.sec{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:500;margin-top:10px}
+.sec h4{font:500 calc(17px*var(--k))/1.2 var(--sans);margin:0}
+.sec button{width:52px;height:44px;display:grid;place-items:center}
+.sec svg{width:24px;height:24px}
+.place{padding:7px 0 9px}
+.place>button,.place>.top{display:block;width:100%}
+.nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding-right:64px;position:relative}
+.nm b{font:500 calc(22px*var(--k))/1.25 var(--read);flex:1 1 auto}
+.nm time{font-size:calc(17px*var(--k));white-space:nowrap}
+.nm .chev{position:absolute;right:0;top:calc(14px*var(--k) - 11px);width:52px;height:22px;display:grid;place-items:center;color:var(--muted);transition:transform .25s}
+.nm .chev svg{width:20px;height:20px}
+.place>button[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ln{display:block;margin-right:26px;height:24px;overflow:visible}
+.ln svg{display:block;width:100%;height:24px;overflow:visible}
+.ln path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;opacity:.72}
+.ln .gap{stroke:var(--track);stroke-dasharray:.1 7;stroke-width:2;opacity:1}
+.ln circle{fill:var(--played)}.ln .oth{fill:var(--select)}
+.ln .grow{transition:stroke-dashoffset 1.6s cubic-bezier(.45,0,.25,1)}
+.scale{display:block;position:relative;height:calc(19px*var(--k));margin-right:26px;font-size:calc(14px*var(--k));color:var(--muted)}
+.scale i{position:absolute;font-style:normal;transform:translateX(-50%);white-space:nowrap}.scale i:first-child{transform:none}
+.app.large .scale i:nth-child(3){display:none}
+.say{margin:4px 0 0;padding-right:52px;font-size:calc(17px*var(--k));line-height:1.35;text-wrap:pretty}
+.say.dim{color:var(--muted)}.say.bad{color:var(--warn)}
+.more{padding:6px 52px 6px 0;color:var(--muted);font-size:calc(17px*var(--k));line-height:1.38}
+.more p{margin:0 0 8px;text-wrap:pretty}
+.word{display:inline-flex!important;align-items:center;min-height:44px}
+.word>span{border-bottom:1px solid var(--accent);padding-bottom:2px;font-weight:500}
+.word+.word{margin-left:28px}
+.word[disabled]{opacity:.6;cursor:default}
+.hills{display:block;width:100%;height:112px;margin:auto 0 -1px;flex:none;padding-top:0}
+.hills .a{fill:var(--hill)}.hills .b{fill:var(--land)}
+.land{background:var(--land);color:var(--onland);--muted:var(--onland2);--accent:#ffc24a;--played:#ffc24a;--track:var(--trackland);--warn:#ffb799;--select:#9fe0f0;padding-bottom:36px;flex:none}
+.acts{display:grid;gap:14px}
+.acts p{margin:6px 0 0;color:var(--onland2);font-size:calc(17px*var(--k));line-height:1.38;text-wrap:pretty;max-width:36em}
+@container (min-width:600px){.acts{grid-template-columns:1fr 1fr;gap:36px}.glance p{font-size:calc(29px*var(--k));max-width:17em}.say,.more{max-width:36em}}
+@container (max-width:380px){.app .nm b{font-size:calc(21px*var(--k))}}
+.over{position:absolute;inset:0;background:var(--sky);overflow:auto;transform:translateY(100%);visibility:hidden;transition:transform .5s cubic-bezier(.45,0,.25,1),visibility 0s .5s;z-index:3}
+.over.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.45,0,.25,1)}
+.over p{margin:0 0 14px;text-wrap:pretty;max-width:34em}
+.over .big{font:500 calc(22px*var(--k))/1.28 var(--read);margin:4px 0 12px}
+.app button.qr{display:block!important;width:232px;margin:4px auto 10px!important;background:#fff;border-radius:16px;padding:16px}
+.qr svg{display:block;width:100%}
+.cen{text-align:center;margin-left:auto!important;margin-right:auto!important}
+.toast{position:absolute;left:12px;right:12px;bottom:calc(14px + var(--safe,0px)*.4);max-width:520px;margin:auto;background:var(--card);color:var(--ink);box-shadow:var(--shadow);border-radius:16px;padding:13px 50px 13px 16px;z-index:5;transform:translateY(140%);visibility:hidden;transition:transform .45s cubic-bezier(.45,0,.25,1),visibility 0s .45s;font-size:calc(17px*var(--k));line-height:1.35}
+.toast.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.45,0,.25,1)}
+.toast button{position:absolute;right:4px;top:3px;width:44px;height:44px;display:grid;place-items:center}.toast svg{width:20px}
+.ask{position:absolute;inset:0;background:rgba(5,10,20,.45);z-index:6;display:grid;align-items:end;padding:12px}
+.ask>div{background:var(--surface);color:var(--ink);border-radius:16px;padding:16px;max-width:460px;margin:0 auto;width:100%}
+.ask small{display:block;color:var(--muted);font-size:15px;margin-bottom:6px}.ask p{margin:0 0 8px}
+.ask button{display:block;width:100%;min-height:46px;border-top:1px solid var(--line);font-weight:500;color:var(--sage)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;scroll-behavior:auto!important}}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.5 var(--sans)}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{background:var(--sky);padding-bottom:0;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:72px;font-weight:500}
+.bar button,.chip,select{font:500 17px/1.2 var(--sans);color:var(--ink);background:color-mix(in srgb,var(--surface) 78%,transparent);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--select);color:var(--select);background:color-mix(in srgb,var(--select) 16%,transparent)}
+:focus-visible{outline:2px solid var(--select);outline-offset:2px}
+h1,h2,h3.h{font-family:var(--read);font-weight:500;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,8vw,84px);line-height:1}
+h2{font-size:clamp(29px,4vw,40px);line-height:1.15;margin:0 0 14px}
+h3.h{font-size:24px;line-height:1.25;margin:30px 0 6px}
+p{text-wrap:pretty}.r{max-width:36em}.q{color:var(--muted)}
+section.s{padding:60px 0 0}
+.hero{display:grid;gap:8px 56px;padding:26px 20px 34px}
+.hero .lead{font:500 clamp(23px,3vw,30px)/1.3 var(--read);margin:14px 0 0;max-width:25em}
+.hl{display:block;position:relative;margin-top:22px}
+.hl .ln{margin-right:0}.hl .lab{display:flex;justify-content:space-between;font-size:17px;font-weight:500;margin-top:14px}
+.hl .lab span:last-child{font-weight:400}
+.ridgep{display:block;width:100%;height:90px;margin-bottom:-1px}.ridgep .a{fill:var(--hill)}.ridgep .b{fill:var(--bg)}
+.try{display:grid;gap:28px}
+.phone{position:relative;width:100%;height:min(760px,88vh)}
+.phone .app{height:100%;border-radius:16px;box-shadow:var(--shadow)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.ctls{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.ctls label{font-size:16px;color:var(--muted);display:block}.ctls select{width:100%;margin-top:4px;border-radius:8px;padding:0 10px}
+@media (min-width:900px){body{font-size:20px}.try{grid-template-columns:393px 1fr;gap:64px;align-items:start}.phone{height:852px;position:sticky;top:20px}.phone .app{border-radius:44px;--safe:30px;border:7px solid #0e1318}.hero{padding-top:48px}section.s{padding-top:92px}}
+table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--line)}th{font-weight:500}thead th{color:var(--muted);font-size:16px}
+.tw{overflow-x:auto}
+td b{font-weight:500}
+.states{display:grid;gap:26px 48px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));margin:12px 0 0}
+.st>small{display:block;color:var(--muted);font-size:16px;border-top:1px solid var(--line);padding-top:8px}
+.st .app{background:none;overflow:visible}
+.ground{background:var(--land);border-radius:16px;padding:18px 20px 24px}.ground .st>small{color:var(--onland2);border-color:#fff3}
+.menus{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.menus figure{margin:0}.menus figcaption,.pics figcaption{font-size:16px;color:var(--muted);margin-top:8px;max-width:26em}
+.menu{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;width:290px;box-shadow:var(--shadow);list-style:none;margin:0}
+.menu li{display:flex;gap:12px;align-items:center;padding:9px 14px;font-size:18px;line-height:1.3}.menu svg{width:20px;height:20px;flex:none}.menu i{margin-left:auto;font-style:normal}.menu li small{display:block;color:var(--muted);font-size:15px}.menu .go{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.pics{display:grid;gap:28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.pics figure{margin:0}.pics img{width:100%;display:block;border-radius:12px;height:auto}.pics .wide{grid-column:1/-1}
+dl.names{margin:0}dl.names dt{font:500 25px/1.25 var(--read);margin-top:20px}dl.names dd{margin:2px 0 0;max-width:36em}
+pre{white-space:pre-wrap;font:400 17px/1.5 var(--sans);margin:0;max-width:44em}pre b{font-weight:500}
+ol.b li{margin:0 0 10px;max-width:38em}
+footer{margin-top:80px;background:var(--land);color:var(--onland);padding:34px 0;font-size:17px}
+body.only .rest{display:none}body.only .phone{height:100vh;position:fixed;inset:0}body.only .app{border:0!important;border-radius:0!important;height:100%!important;--safe:0px!important}
+.ground .app{color:var(--onland)}
+@media (max-width:700px){.ctls{grid-template-columns:1fr}table{min-width:0!important}thead{display:none}tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}tbody th,td{display:block;border:0;padding:2px 0;width:auto}td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}}
+</style></head><body>
+<div class="rest"><header class="top"><div class="w bar"><span>Bell &amp; Silence, a proposal</span><button id="theme">Night</button></div>
+<div class="w hero"><div><h1>Copies</h1><p class="lead">Every line is the same line: what you have made and played. Where it stops is how far that copy goes.</p></div>
+<div class="hl app" style="background:none;overflow:visible"><div class="lab"><span>This iPhone</span><span>Now</span></div><span class="ln" data-ln='{"to":0}'></span><div class="lab"><span>iPad</span><span>22 December</span></div><span class="ln" data-ln='{"to":216}'></span><div class="lab"><span>Last export</span><span>12 December</span></div><span class="ln" data-ln='{"to":456}'></span><span class="scale" style="margin-right:0;margin-top:6px" aria-hidden="true"><i style="left:0">year</i><i style="left:27.4%">month</i><i style="left:43.5%">week</i><i style="left:64.5%">day</i><i style="left:auto;right:0;transform:none">now</i></span></div></div>
+<svg class="ridgep" viewBox="0 0 390 90" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 36C70 12 130 44 210 40S330 8 390 26V90H0Z"/><path class="b" d="M0 64C80 80 150 54 230 60S340 80 390 62V90H0Z"/></svg></header>
+<div class="w"><section class="s" style="padding-top:30px"><h2>The one idea, and the name</h2>
+<p class="r">Export, Import, Apple Health and Devices look like four features. They are one question: <b>where else is this, and is it up to date?</b> A device, Apple Health and a file each hold a copy. They differ only in how far the copy goes and who brings it forward.</p>
+<p class="r">So the page draws that. Sky already shows a practice as its name with a line under it. Here each place is its name with the line of your sessions under it. All the lines run to now, under the sun. One that is behind stops short, and the sessions it lacks are missing from it. In the sky stand the copies that are brought forward; on the land lies a file, which stays as it was.</p>
+<p class="r">What a person would say: <b>“Copies shows me where else my practices and sessions are, and whether they are all there.”</b></p>
+<dl class="names"><dt>Copies (the pick)</dt><dd>True of all of them: your other devices have a copy, Apple Health has a copy of your sessions, an export is a copy, and an import merges one in. It promises no more than that. Its cost: nobody looking for Apple Health would think of the word first, so its menu row says under it what is inside.</dd>
+<dt>Sync (second)</dt><dd>The word most people know, and the one to take if testers cannot find the page. But a file never syncs, and Health is two separate one-way roads, not a sync. It also promises “always up to date”, and devices only meet when both are open. It is already the button a browser presses.</dd>
+<dt>Elsewhere (third)</dt><dd>The gentlest, and it covers both directions. But it says nothing to someone looking for Export, and “I looked in Elsewhere” is a joke, not a sentence.</dd></dl>
+<p class="r q">Also weighed: Backup (Health and another person’s practice are not backups, and it promises safety), Data (a heap, and Privacy’s subject), Places (in a meditation diary it means where you sat), Sharing (it means other people), Connections (a file is not one).</p></section>
+<section class="s"><h2>The page</h2><p class="r">This is a working drawing in HTML, not a picture of the app. Everything in it can be pressed; the names, numbers and dates are made up. Tap a place to unfold it. Press + to join a device, then press the code as if the other device had read it.</p></section></div></div>
+<div class="w try"><div class="phone"><div class="app" id="app" role="region" aria-label="The proposed page, working"></div></div>
+<div class="rest"><h3 class="h" style="margin-top:0">Situations</h3><div class="chips" id="chips"></div><h3 class="h">Or each part</h3><div class="ctls" id="ctls"></div>
+<h3 class="h">How it reads at a glance</h3><p>One sentence first: what is wrong, or else what is behind, or else who has everything. Under it every row has one grammar: <b>on the left, where</b>; <b>on the right, when</b>; <b>the line, how far</b>. Words appear under a line only when something needs doing. A page with no words under its lines needs nothing.</p>
+<p>The line’s steps are even: now, a day, a week, a month, a year. An hour behind and nine days behind are both easy to see.</p>
+<p>The line is never the only sign. The sentence, the date and the words say the same, for whoever cannot see it.</p>
+<h3 class="h">Other apps’ sessions</h3><p>They are dots with no line, in Time’s blue: they are shown, not kept. A tap on them opens Time.</p></div></div>
+<div class="rest"><div class="w">
+<section class="s"><h2>Every state</h2><p class="r">Drawn by the same code as the page above, so they follow day and night.</p>
+<h3 class="h">Devices</h3><div class="states" id="s-dev"></div><h3 class="h">Health</h3><div class="states" id="s-health"></div><h3 class="h">Files</h3><div class="ground land"><div class="states" id="s-file" style="margin:0"></div></div>
+<h3 class="h">On a computer and in a browser</h3><p class="r">Health is absent there, heading and all: nothing greyed. A browser has <b>Sync</b> on its device’s row, since it can only sync on a press. The button leaves the menu.</p></section>
+<section class="s"><h2>At other sizes</h2><div class="pics"><figure><img src="day.png" alt="The page by day on an upright phone" loading="lazy"><figcaption>Upright, by day.</figcaption></figure><figure><img src="night.png" alt="The page by night" loading="lazy"><figcaption>By night. The moon stands at now.</figcaption></figure><figure><img src="large.png" alt="The page with large text" loading="lazy"><figcaption>Text 1.4 times larger. Dates drop under a name that needs the room.</figcaption></figure><figure><img src="join.png" alt="Join a device" loading="lazy"><figcaption>Join a device. The code is a drawing and joins nothing.</figcaption></figure>
+<figure class="wide"><img src="side.png" alt="The page on a phone on its side" loading="lazy"><figcaption>A phone on its side: the same column, with longer lines, as Home does.</figcaption></figure><figure class="wide"><img src="wide.png" alt="The page on a computer" loading="lazy"><figcaption>On a computer. The column is Home’s, 640 px wide; Export and Import stand side by side on the land.</figcaption></figure></div>
+<p class="r q">These are pictures of this drawing, not of the app.</p>
+<h3 class="h">What VoiceOver says, in order</h3><ol class="b"><li>“Back”, “Copies, heading”.</li><li>The sentence: “Your iPad is 6 sessions behind.” Most people can stop here.</li><li>“Devices, heading”, “Join a device, button”.</li><li>Each place as one stop: “iPad, 22 December, collapsed, button”, then its words.</li><li>“Health, heading”, “Apple Health, today, 8:40am”, then “From 5 other apps, 1,045 sessions. Shows them on Time.”</li><li>“Files, heading”, the last export, then Export everything and Import, each after the words that say what it does.</li></ol><p class="r">The lines and the scale are hidden from it, as Home’s are. The sentence is read again when it changes.</p></section>
+<section class="s"><h2>Today’s four, against it</h2><div class="pics" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),250px))"><figure><img src="was-menu.jpg" alt="Today's menu" loading="lazy"><figcaption>Today, the menu in a browser. Apple Health is a fifth row on a phone.</figcaption></figure><figure><img src="was-devices.jpg" alt="Today's Devices" loading="lazy"><figcaption>Today, Devices. The code always shows, and is the largest thing on it. (It is covered here.)</figcaption></figure></div>
+<div class="tw" style="margin-top:24px"><table style="min-width:640px"><thead><tr><th>Row</th><th>Today</th><th>On Copies</th></tr></thead><tbody>
+<tr><th>Export everything</th><td>Acts at once. Nothing says what is in the file, or when you last did it.</td><td>Says what is in it and that anyone who has it can read it. The last one stays on the page, with how far it goes.</td></tr>
+<tr><th>Import</th><td>Opens a file list at once. The outcome is a message that leaves after a few seconds.</td><td>Says what merging does before you choose. The outcome stays on the page until you leave it.</td></tr>
+<tr><th>Apple Health, Health Connect</th><td>A tick in a menu. What was found, refused or still to send is said in passing messages; the way to change it comes by pressing it again.</td><td>A place with its own line, and what it adds and shows said before it asks. What is refused or waiting is written there.</td></tr>
+<tr><th>Devices</th><td>A list of names and times, and the code. A sync that fails by itself is silent, and so is a device long unseen.</td><td>Each device’s line shows what it lacks. Failure and an old version are said on its row. The code shows only when you press +.</td></tr></tbody></table></div>
+<h3 class="h">What else was near</h3><div class="tw"><table style="min-width:560px"><tbody>
+<tr><th>The phone’s own backup</th><td>A sentence inside This iPhone, no row. The app cannot know whether it is on, so a line for it would be a guess.</td></tr>
+<tr><th>The watch</th><td>Not here. It goes through its phone, holds no full copy, and there is nothing to set.</td></tr>
+<tr><th>Privacy</th><td>Stays its own page. It says who can see what is kept; Copies says where it is.</td></tr>
+<tr><th>Copy, on About</th><td>Stays. It is for reporting a fault.</td></tr>
+<tr><th>Export of one practice, session or bell</th><td>Stays where that thing is. Import on Copies takes any of them in.</td></tr></tbody></table></div></section>
+<section class="s"><h2>The menu, before and after</h2><div class="menus"><figure><ul class="menu" id="mbefore" data-items="Night|Export everything|Import|Health Connect*|Vibration*|Do Not Disturb during practice|Devices|Privacy|About"></ul><figcaption>Before, on an Android phone, where it is longest: nine rows. Four go.</figcaption></figure><figure><ul class="menu" id="mafter" data-items="Night|Vibration*|Do Not Disturb during practice|Copies|Privacy|About"></ul><figcaption>After: six. How you sit, then where it is kept, then about the app. An iPhone without vibration has four.</figcaption></figure></div>
+<p class="r" style="margin-top:22px">Two other ways in, each where the question arises:</p><ul class="r"><li><b>From Time:</b> another app’s session says which app it is from, “through Apple Health”. Those last two words open Copies at Health.</li><li><b>From a message:</b> every message about a device or Health carries <b>Copies</b>, which opens the page there. A message leaves; the page keeps what it said.</li></ul><p class="r">The join code a phone’s camera reads opens Copies too, so the newcomer sees itself join. There is no badge and no reminder: a meditation timer does not nag.</p></section>
+<section class="s"><h2>The words</h2><p class="r">Every row’s words are in the states above, in full. The rest are here.</p><h3 class="h">The sentence at the top</h3><div class="tw"><table><tbody id="glances"></tbody></table></div>
+<h3 class="h">Inside a place, unfolded</h3><div class="tw"><table><tbody>
+<tr><td class="q">This iPhone</td><td>214 sessions with their notes, 9 practices and 3 bells of your own, and the sounds and pictures they use. Deleting the app deletes what is kept here. The iPhone’s own backup, if it is on, may hold it too.</td></tr>
+<tr><td class="q">This browser</td><td>A browser can clear what it keeps. Clearing this site’s data deletes it.</td></tr>
+<tr><td class="q">A device</td><td>The two meet by themselves when Bell &amp; Silence is open on both, on the same network. Nothing goes over the internet.</td></tr>
+<tr><td class="q">Apple Health</td><td>Each session you play is added to Apple Health, with its name, notes and rating. Apps you allow there can read them. Other apps’ sessions are shown on Time, on this phone only. They are not kept, synced or exported. To change what is allowed: Settings › Health › Data Access &amp; Devices.</td></tr>
+<tr><td class="q">Health Connect</td><td>The same, without the rating, and: To change what is allowed, open Health Connect.</td></tr>
+<tr><td class="q">Last export</td><td>Made on this iPhone. It is where you put it then; the app does not keep track of it.</td></tr></tbody></table></div>
+<h3 class="h">Export and Import</h3><p class="r">One file with everything kept here: sessions, notes, practices, bells, sounds and pictures. You choose where it goes. Anyone who has it can read it. Other apps’ sessions are not in it. <b>Export everything</b></p><p class="r">Adds what a file holds to what is here: an export, or one practice, session or bell. Where both have the same thing, the later change stays, a deletion too. <b>Import</b></p>
+<h3 class="h">Join a device</h3><p class="r">Join them once. Then they stay up to date by themselves. Each gets what the other has. Where both have the same thing, the later change stays. They meet when Bell &amp; Silence is open on both, on the same network. Nothing goes over the internet.</p><p class="r">On the other device: Copies, then +, then Scan. Or point its camera here, to use the website. <b>Scan the other one’s code</b></p><p class="r">This code works once, for two minutes. Then a new one takes its place.</p><p class="r"><span class="q">In a browser:</span> A browser joins with the camera of the phone or tablet it is on. On your other device, open the Bell &amp; Silence app, then Copies, then + beside Devices. Point this phone’s camera at the QR code it shows. The link opens here. A computer’s browser has no such camera. Use the desktop app there.</p>
+<h3 class="h">Messages that change</h3><div class="tw"><table style="min-width:560px"><thead><tr><th>Today</th><th>Then</th></tr></thead><tbody>
+<tr><td>Another of your devices has a newer Bell &amp; Silence; update this one to sync with it.</td><td>Your Mac has a newer Bell &amp; Silence. Update this iPhone to get what is new there. <b>Copies</b></td></tr>
+<tr><td>Your other device refused. Open Devices on it, and join again with the code it shows.</td><td>Your iPad refused. Join the two again: on it, open Copies and press +. <b>Copies</b></td></tr>
+<tr><td>This session isn’t in Health Connect yet. Update Health Connect and it will be sent.</td><td>The same words, with <b>Copies</b>.</td></tr>
+<tr><td>Merged 12 sessions, 3 practices and 2 files.</td><td>Merged 12 sessions, 3 practices and 2 sounds or pictures.</td></tr></tbody></table></div></section>
+<section class="s"><h2>The language check</h2><pre><b>Words.</b> <b>Copies</b> is new: the page, and the things it lists (what is kept here, held somewhere else). The word is free: today it appears once in the app, in Devices’ hover text, with this meaning. It is near <b>Copy</b>, the clipboard’s button; both make the same thing in another place. Making a different thing in the same place stays <b>Duplicate</b>. <b>Files</b> now means exports only; the files a practice uses are called <b>sounds and pictures</b>. <b>Up to date</b> and <b>behind</b> replace “in step”. <b>Join</b>, <b>Scan</b>, <b>Sync</b>, <b>Export everything</b>, <b>Import</b>, <b>allow</b> and <b>Devices</b> keep their meanings; Devices is a heading, no longer a page.
+
+<b>Kinds.</b> One, for the page only: a place, which is a name, a last time and how far it goes. A device, Health and the last export are each read as one. It is drawn, not stored. They do not all have every verb: a device and an export cannot be removed from the list (below).
+
+<b>Kernel.</b> Nothing grows. Every copy is the merge that exists, over another road. Kept new: when the last export was made, on this device; and each device’s last failure, until it next succeeds.
+
+<b>Second paths.</b> Closed: four rows become one; Sync leaves the menu for its device’s row; Health’s state is no longer said only in passing. Opened: an import’s outcome is on the page and in a message. Keep the message only where the page is not open.
+
+<b>Holes.</b> Opened: the menu’s second line is a new form. Its rule: a row may name what is inside when its page gathers several things. Still open: forgetting a device; two devices with no camera between them cannot join.</pre></section>
+<section class="s"><h2>What it would take, in order</h2><ol class="b"><li><b>The page, from what is known today.</b> A view beside Time and About: the sentence, the rows, the two file acts. The four handlers exist; their outcomes come back to the page instead of only to a message. The menu’s four rows go in the same change.</li><li><b>The line.</b> A third drawing beside the practice’s and the bell’s lines, from the sessions’ times.</li><li><b>Kept with each device:</b> its last failure, its version, and when it was last met by this one. Today a device’s time may come from a third device.</li><li><b>The last export:</b> when it was made, and only once the phone says it was saved.</li><li><b>Joining on its own page,</b> with the code made only while it shows.</li><li><b>The ways in:</b> from Time, from messages, from the join link.</li><li><b>The same words elsewhere:</b> Privacy, Support, the guide and the stores’ texts name Devices, Export and Import.</li></ol>
+<h3 class="h">Unsure</h3><ul class="r"><li>Whether people find Apple Health under <b>Copies</b>. Ask three testers to connect it, and say nothing. If two fail, take <b>Sync</b>.</li><li>“6 sessions behind” counts sessions played here since the two last met. If that device met a third one since, it may have some of them. Step 3 settles it.</li><li>When an iPhone hands the file to another app, the app is not told whether it was kept. “Last export” may then be one that was never saved.</li><li>A large sound or video over 45 MB never syncs. Its device’s line would still reach now; it needs a sentence of its own.</li><li>The line’s uneven scale was judged by eye, by one person. It was not tried on a phone, nor with VoiceOver.</li></ul>
+<h3 class="h">For the owner to decide</h3><ol class="b"><li>The name: <b>Copies</b>, or <b>Sync</b>.</li><li>Separately: whether a device can be forgotten. On this page a sold iPad would stay behind for ever. It is a new act, so it is not drawn here.</li><li>Sync in a browser becomes one press further away. In return its row says whether it needs pressing.</li></ol></section></div>
+<footer><div class="w">A proposal for Bell &amp; Silence, 31 December 2026. Nothing here is built.</div></footer></div>
+
+<script>
+'use strict';
+const I={back:'<path d="M15 5l-7 7 7 7"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',plus:'<path d="M12 5v14M5 12h14"/>',choose:'<path d="M7 10l5 5 5-5"/>',
+ copies:'<path d="M3 8h13M3 16h7"/><circle cx="18.5" cy="8" r="2.5" fill="currentColor" stroke="none"/><circle cx="12.5" cy="16" r="2.5" fill="currentColor" stroke="none"/>'};
+const svg=(d)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+/* ---- the line: how far a copy goes. Equal steps for now, a day, a week, a month, a year ---- */
+const YEAR=8766, far=(h)=>1-Math.log(1+Math.min(h,YEAR))/Math.log(1+YEAR);
+const SESS=(()=>{const a=[.6,26,50,98,146,194];let h=222,n=5;while(h<9200){a.push(h);n=(n*16807)%2147483647;h+=18+(n%40)}return a})();
+const OTHERS=(()=>{const a=[];let h=5,n=9;while(h<8700){a.push(h);n=(n*16807)%2147483647;h+=h<700?9+(n%26):22+(n%50)}return a})();
+const since=(h)=>SESS.filter(x=>x<h).length;
+const yAt=(x)=>20-(5+4*Math.sin(x/31+.6)+2*Math.sin(x/13));
+/** o.to: hours ago it stops; o.from: hours ago it starts; o.others: dots alone, no line (shown, not kept) */
+function lineInto(el){const o=JSON.parse(el.dataset.ln);const W=el.clientWidth;if(!W)return;
+ const a=far(o.from??YEAR)*W,b=far(o.to)*W,dots=[];let last=-99;
+ const p=(x0,x1)=>{const n=Math.max(1,Math.ceil((x1-x0)/2));return 'M'+Array.from({length:n+1},(_,i)=>{const x=x0+(x1-x0)*i/n;return x.toFixed(1)+' '+yAt(x).toFixed(1)}).join('L')};
+ const src=(o.others?OTHERS:SESS).filter(h=>h>=o.to&&h<=(o.from??YEAR)&&!(o.owed&&h<1)).map(h=>far(h)*W).sort((x,y)=>x-y);
+ for(const x of src)if(x-last>=(o.others?6:8)){dots.push(`<circle ${o.others?'class="oth" r="1.9"':'r="2.5"'} cx="${x.toFixed(1)}" cy="${(o.others?14:yAt(x)).toFixed(1)}"/>`);last=x}
+ el.innerHTML=`<svg viewBox="0 0 ${W} 24" aria-hidden="true">${o.others?'':`<path d="${p(a,Math.max(a+.1,b))}"/>`}${b<W-8&&!o.others?`<path class="gap" d="${p(b+8,W)}"/>`:''}${dots.join('')}</svg>`}
+const ln=(o)=>`<span class="ln" data-ln='${JSON.stringify(o)}'></span>`;
+const scale=`<span class="scale" aria-hidden="true"><i style="left:0">year</i><i style="left:${far(730)*100}%">month</i><i style="left:${far(168)*100}%">week</i><i style="left:${far(24)*100}%">day</i><i style="left:100%">now</i></span>`;
+const word=(t,act,x='')=>`<button class="word" data-act="${act}" ${x}><span>${t}</span></button>`;
+const OPEN=new Set();
+function place(p){const id=p.id,open=OPEN.has(id);
+ const top=`<span class="nm"><b>${p.name}</b>${p.when?`<time>${p.when}</time>`:''}${p.more?`<span class="chev">${svg(I.choose)}</span>`:p.when?'<span class="chev"></span>':''}</span>${p.line?ln(p.line):''}${p.scale?scale:''}`;
+ return `<div class="place">${p.more?`<button data-fold="${id}" aria-expanded="${open}">${top}</button>`:`<div class="top">${top}</div>`}${p.say?`<p class="say ${p.tone||''}">${p.say}</p>`:''}${p.acts||''}${p.more&&open?`<div class="more">${p.more.map(x=>`<p>${x}</p>`).join('')}</div>`:''}${p.after||''}</div>`}
+const HERE={iphone:'iPhone',android:'Android phone',computer:'computer',browser:'browser'};
+const health=(s)=>s.place==='android'?'Health Connect':'Apple Health';
+const good=(s)=>s.joined?'iPad':s.place==='computer'?'iPhone':'Mac';
+const AT='Today, 8:52am';
+/* ---- each place, in each state: every word of it is here ---- */
+function rowHere(s){const h=HERE[s.place];const isNew=s.kept==='new';
+ return {id:'here',name:`This ${h}`,when:'Now',scale:!isNew,line:isNew?null:{to:0},
+ say:isNew?'Nothing is kept here yet. What you make and play will be.':'',
+ more:[isNew?'':'214 sessions with their notes, 9 practices and 3 bells of your own, and the sounds and pictures they use.',
+  s.place==='browser'?'A browser can clear what it keeps. Clearing this site’s data deletes it.':'Deleting the app deletes what is kept here.',
+  s.place==='iphone'?'The iPhone’s own backup, if it is on, may hold it too.':s.place==='android'?'The phone’s own backup, if it is on, may hold it too.':''].filter(Boolean)}}
+const MEET=(h)=>`The two meet by themselves when Bell & Silence is open on both, on the same network. Nothing goes over the internet.`;
+function rowDevice(s,st){const h=HERE[s.place];const n='iPad';
+ const meet=s.place==='browser'?'A browser syncs when you press Sync, with Bell & Silence open on the other device, on the same network.':MEET(h);
+ const r={id:'dev-'+st,name:st==='newer'||s.place==='browser'||st==='step'?good(s):n,more:[meet]};
+ const say={step:{when:AT,line:{to:0}},
+  late:{when:'22 December',line:{to:216},say:'6 sessions played here since then. Open Bell & Silence on it, on this network.'},
+  sync:{when:'Syncing',line:{to:0,grow:216}},
+  fail:{when:'22 December',line:{to:216},tone:'bad',say:`Could not sync at 8:52am: it did not answer. Open Bell & Silence on it, on this network. This ${h} tries again each minute.`},
+  refuse:{when:'22 December',line:{to:216},tone:'bad',say:'Could not sync at 8:52am: it refused. Join the two again with a QR code.',acts:word('Join a device','join')},
+  old:{when:AT,line:{to:216},say:'Its Bell & Silence is older than this one. What is new there comes here; nothing goes there until you update it.'},
+  newer:{when:AT,line:{to:0},say:`It has a newer Bell & Silence. What is new here goes there; nothing comes here until you update this ${h}.`}}[st];
+ Object.assign(r,say);if(s.place==='browser'&&st!=='sync')r.acts=word('Sync','sync');return r}
+const WHEREIOS='Settings › Health › Data Access & Devices';
+function rowHealth(s,st){const H=health(s),and=s.place==='android',n=s.kept==='new'?0:214;
+ const tell=and?'its name and notes':'its name, notes and rating';
+ const change=and?word('Open Health Connect','toast:Health Connect opens.'):'';
+ const how=[`Each session you play is added to ${H}, with ${tell}. Apps you allow there can read them.`,'Other apps’ sessions are shown on Time, on this phone only. They are not kept, synced or exported.',and?'To change what is allowed, open Health Connect.':`To change what is allowed: ${WHEREIOS}.`];
+ const others=(x='')=>`<div class="place" style="padding-bottom:0"><button data-act="time">${`<span class="nm"><b style="font-family:var(--sans);font-size:calc(18px*var(--k));font-weight:500">From 5 other apps</b><time>1,045 sessions</time><span class="chev" style="transform:rotate(-90deg)">${svg(I.choose)}</span></span>${ln({to:5,others:1})}`}<span class="sr">Shows them on Time.</span></button>${x}</div>`;
+ const has={name:H,id:'health',when:'Today, 8:40am',line:{to:0},more:how};
+ return {ask:{name:H,id:'health',say:`${H} will ask what you allow. You can allow either, both or neither:`,
+   after:`<p class="say dim">Adding ${n?`your ${n} sessions, and each new one,`:'each session you play,'} with ${tell}. Apps you allow there can read them.</p><p class="say dim">Showing other apps’ sessions on Time, on this phone only.</p>${word(`Allow ${H}`,'health')}`},
+  on:{...has,after:others()},
+  none:{...has,say:and?'No sessions from other apps found. If you expect some, look in Health Connect.':`No sessions from other apps found. If you expect some, look in ${WHEREIOS} › Bell & Silence.`,tone:'dim'},
+  month:{...has,after:others('<p class="say dim">Showing sessions from 30 days before you first allowed Health Connect.</p>')},
+  nowrite:{name:H,id:'health',more:[how[1],how[2]],say:`Your sessions are not added: ${H} does not allow it.${and?'':` To allow it: ${WHEREIOS}.`}`,acts:change,after:others()},
+  noread:{...has,say:'Other apps’ sessions are not shown: Health Connect does not allow it.',tone:'dim',acts:change},
+  off:{name:H,id:'health',say:'Health Connect does not allow Bell & Silence to add sessions or show them. You can change that there.',acts:change},
+  owed:{...has,when:'Yesterday, 7:10am',line:{to:0,owed:1},say:`1 session is not there yet: ${H} refused it while the phone was locked. It is sent when you open the app.`,after:others()},
+  update:{name:H,id:'health',say:'Health Connect must be installed or updated first. Google Play opens; then come back here.',acts:word('Open Google Play','toast:Google Play opens.')},
+  cant:{name:H,id:'health',say:'This phone’s Health Connect cannot keep meditation sessions yet. A system update may add it.',tone:'dim'}}[st]}
+function rowFile(s,st){const h=HERE[s.place],made=!['never'].includes(st)&&s.kept!=='new';
+ const r=made?{id:'file',name:'Last export',when:st==='fresh'?AT:'12 December',line:{to:st==='fresh'?0:456},say:st==='fresh'?'':'What came after is not in it.',tone:'dim',
+   more:[`Made on this ${h}. It is where you put it then; the app does not keep track of it.`]}:null;
+ const said={merging:'Merging Bell & Silence 2026-11-30.json…',
+  brought:'Merged 12 sessions and 3 practices from Bell & Silence 2026-11-30.json. You had two called “Evening”; one is now “Evening 2”.',
+  nothing:'Bell & Silence 2026-11-30.json has nothing new.',
+  notours:'Could not import notes.json: it is not a file Bell & Silence wrote. Choose one made with Export. Nothing here was changed.',
+  newerfile:'Could not import Bell & Silence 2026-11-30.json: a newer Bell & Silence made it. Update, then import it again. Nothing here was changed.'}[st];
+ return {row:r,said,bad:st==='notours'||st==='newerfile'}}
+function files(s,st){const f=rowFile(s,st),phone=s.place==='iphone'||s.place==='android';
+ return `${f.row?place(f.row):''}<div class="acts"><div><p>One file with everything kept here: sessions, notes, practices, bells, sounds and pictures. ${s.place==='browser'?'Your browser saves it.':'You choose where it goes.'} Anyone who has it can read it.${phone?' Other apps’ sessions are not in it.':''}</p>${word('Export everything','export')}</div><div><p>Adds what a file holds to what is here: an export, or one practice, session or bell. Where both have the same thing, the later change stays, a deletion too.</p>${word('Import','import',st==='merging'?'disabled':'')}${f.said?`<p class="say ${f.bad?'bad':''}" role="status" style="color:${f.bad?'var(--warn)':'var(--onland)'};padding:0;margin-top:0">${f.said}</p>`:''}</div></div>`}
+/** The one sentence: what is wrong first, then what is behind, then who has everything. */
+function glance(s){const h=HERE[s.place],H=health(s),hs=s.place==='iphone'||s.place==='android'?s.health:'',has=['on','none','month','noread','owed'].includes(hs);
+ if(s.kept==='new')return `Have Bell & Silence on another device? Join it here, and what it has comes to this ${h}.`;
+ const d=s.dev;
+ if(d==='fail'||d==='refuse')return 'Your iPad could not sync. It is 6 sessions behind.';
+ if(d==='blocked')return `This ${h} may not use your network, so it cannot meet your other devices.`;
+ if(d==='late')return s.place==='browser'?'Your Mac is 6 sessions behind this browser.':'Your iPad is 6 sessions behind.';
+ if(d==='old')return 'Your iPad needs a newer Bell & Silence.';
+ if(d==='newer')return `This ${h} needs a newer Bell & Silence.`;
+ if(d==='sync')return `Your ${s.place==='browser'?'Mac':'iPad'} is being brought up to date.`;
+ if(hs==='owed')return `1 session is not in ${H} yet.`;
+ if(d==='step')return `Your ${good(s)} has everything this ${h} has.`;
+ const f=s.file!=='never';
+ if(has)return f?`${H} has your sessions. Your last export was on 12 December.`:`${H} has your sessions. Your practices have no copy yet.`;
+ return f?`Your last export was on 12 December. What came after is on this ${h} only.`:`No copies yet. What you have made and played is on this ${h}.`}
+const body=()=>document.documentElement.dataset.theme==='night'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#3b4160"/><path d="M12 0A12 12 0 0 0 12 24Z" fill="#e4e9f2"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#ffc24a"/></svg>';
+function screen(s){const hs=s.place==='iphone'||s.place==='android',dev=s.dev;
+ const list=[rowHere(s)];
+ if(s.kept!=='new'&&!['none','blocked'].includes(dev)){if(['late','sync','fail','refuse','old'].includes(dev)&&s.place!=='browser'&&!s.joined)list.push(rowDevice(s,'step'));list.push(rowDevice(s,dev))}
+ const blocked='<p class="say">To allow it: Settings › Apps › Bell & Silence › Permissions › Nearby devices.</p>';
+ return `<div class="scroll"><div class="safe"></div><div class="col"><div class="chead"><button aria-label="Back" data-act="toast:Back goes to Home, or to Time if you came from there.">${svg(I.back)}</button><h3>Copies</h3></div>
+ <div class="glance"><p role="status">${glance(s)}</p><span class="body">${body()}</span></div>
+ <div class="sec" style="margin-top:0"><h4>Devices</h4><button aria-label="Join a device" title="Join a device" data-act="join">${svg(I.plus)}</button></div>${list.map(place).join('')}${dev==='blocked'?blocked:''}${dev==='none'||s.kept==='new'?word('Join a device','join'):''}
+ ${hs?`<div class="sec"><h4>Health</h4></div>${place(rowHealth(s,s.health))}`:''}</div>
+ <svg class="hills" viewBox="0 0 390 112" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 46C70 22 130 54 210 50S330 18 390 36V112H0Z"/><path class="b" d="M0 74C80 90 150 64 230 70S340 90 390 72V112H0Z"/></svg>
+ <div class="land"><div class="col"><div class="sec" style="margin-top:0"><h4>Files</h4></div>${files(s,s.file)}</div><div class="safe"></div></div></div>
+ <div class="over" aria-hidden="true">${joinPage(s)}</div><div class="toast" role="status"><span></span><button aria-label="Close" data-act="untoast">${svg(I.close)}</button></div>`}
+function fakeQr(){let n=77,o='';const N=33,f=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9)||Math.hypot(x-16,y-16)<5.6;for(let y=0;y<N;y++)for(let x=0;x<N;x++){n=(n*16807)%2147483647;if(!f(x,y)&&n%100<47)o+=`<circle cx="${x+.5}" cy="${y+.5}" r=".43"/>`}
+ const e=(x,y)=>`<rect x="${x+.5}" y="${y+.5}" width="6" height="6" rx="1.8" fill="none" stroke="#1f4a43"/><rect x="${x+2}" y="${y+2}" width="3" height="3" rx=".9"/>`;
+ return `<svg viewBox="0 0 33 33" fill="#1f4a43" aria-hidden="true">${o}${e(0,0)}${e(26,0)}${e(0,26)}<g transform="translate(12 13.4) scale(.09)"><circle cx="50" cy="13" r="12" fill="#ffc24a"/><path d="M8 34H92A42 38 0 0 1 8 34Z"/></g></svg>`}
+function joinPage(s){const p=s.place,h=HERE[p];
+ return `<div class="safe"></div><div class="col"><div class="chead"><button aria-label="Back" data-act="unjoin">${svg(I.back)}</button><h3>Join a device</h3></div>${p==='browser'?
+ `<p class="big">A browser joins with the camera of the phone or tablet it is on.</p><p>On your other device, open the Bell & Silence app, then Copies, then + beside Devices. Point this phone’s camera at the QR code it shows. The link opens here.</p><p>A computer’s browser has no such camera. Use the desktop app there.</p>`:
+ `<p class="big">Join them once. Then they stay up to date by themselves.</p><p>Each gets what the other has. Where both have the same thing, the later change stays. They meet when Bell & Silence is open on both, on the same network. Nothing goes over the internet.</p>
+ <button class="qr" data-act="joined" aria-label="QR code that joins another device to this one">${fakeQr()}</button><p class="cen">On the other device: Copies, then +, then Scan.<br>Or point its camera here, to use the website.</p>
+ ${p==='computer'?'':`<p class="cen" style="margin-bottom:0">${word('Scan the other one’s code','joined')}</p>`}<p class="cen" style="color:var(--muted)">This code works once, for two minutes. Then a new one takes its place.</p>`}</div><div class="safe"></div>`}
+/* ---- the working mock ---- */
+function mount(app,get,set){
+ const $=(q)=>app.querySelector(q);let t=0;
+ const lines=()=>{for(const e of app.querySelectorAll('[data-ln]'))lineInto(e)};
+ const draw=(keep=true)=>{const y=keep&&$('.scroll')?$('.scroll').scrollTop:0;const s=get();app.classList.toggle('large',s.size==='large');app.innerHTML=screen(s);lines();$('.scroll').scrollTop=y;$('.over').inert=true;
+  const g=$('[data-ln*="grow"]');if(g){const o=JSON.parse(g.dataset.ln);const t0=performance.now();const step=()=>{if(!g.isConnected)return;const k=Math.min(1,(performance.now()-t0)/1700);g.dataset.ln=JSON.stringify({to:Math.expm1(Math.log1p(o.grow)*(1-k))});lineInto(g);if(k<1)requestAnimationFrame(step);else{clearTimeout(t);t=setTimeout(()=>{if(get().dev==='sync'&&!get().hold){set({dev:'step'})}},900)}};requestAnimationFrame(step)}};
+ const toast=(w)=>{const c=$('.toast');c.firstElementChild.textContent=w;c.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>c.classList.remove('on'),5200)};
+ const over=(on)=>{const o=$('.over');o.classList.toggle('on',on);o.inert=!on;o.setAttribute('aria-hidden',String(!on));$('.scroll').inert=on;if(on){o.scrollTop=0;o.querySelector('button').focus({preventScroll:true})}};
+ const ask=(title,p,opts)=>{const d=document.createElement('div');d.className='ask';d.innerHTML=`<div role="dialog" aria-label="${title}"><small>${title}</small><p>${p}</p>${opts.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('')}</div>`;d.addEventListener('click',(e)=>{e.stopPropagation();const b=e.target.closest('[data-i]');if(!b)return;d.remove();opts[+b.dataset.i][1]()});app.append(d);d.querySelector('button').focus({preventScroll:true})};
+ app.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;const s=get();
+  if(b.dataset.fold){const id=b.dataset.fold;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);draw();$(`[data-fold="${id}"]`).focus({preventScroll:true});return}
+  const a=b.dataset.act||'';
+  if(a.startsWith('toast:'))return toast(a.slice(6));
+  if(a==='untoast')return $('.toast').classList.remove('on');
+  if(a==='join')return over(true);if(a==='unjoin')return over(false);
+  if(a==='joined'){over(false);setTimeout(()=>{set({dev:'sync',kept:'yes',hold:false,joined:['none','blocked'].includes(get().dev)||get().kept==='new'});toast('iPad joined.')},480);return}
+  if(a==='sync')return set({dev:'sync',hold:false});
+  if(a==='time')return toast('Time opens, with the other apps’ sessions on it.');
+  if(a==='health'){const H=health(s);const ok=(st,w)=>()=>{set({health:st});toast(w)};const d='Showing 1,045 sessions from 5 other apps.',w=`Your sessions are in ${H} as mindful minutes.`;
+   return ask(`${H}’s own question (a stand-in)`,'Allow “Bell & Silence” to:',[['Add sessions, and show other apps’',ok('on',`${w} ${d}`)],['Add sessions only',ok(s.place==='android'?'noread':'none',w)],['Show other apps’ only',ok('nowrite',d)],['Neither',ok(s.place==='android'?'off':'nowrite',`${H} didn’t allow it.`)]])}
+  if(a==='export'){const go=()=>{set({file:'fresh'});toast('Saved Bell & Silence 2026-12-31.json.')};return s.place==='browser'?go():ask('The system’s own sheet (a stand-in)','Bell & Silence 2026-12-31.json',[['Save to Files',go],['Cancel',()=>{}]])}
+  if(a==='import')return ask('The system’s own file list (a stand-in)','Choose a file',[['Bell & Silence 2026-11-30.json',()=>{set({file:'merging'});setTimeout(()=>{if(get().file==='merging')set({file:'brought'})},1500)}],['notes.json',()=>set({file:'notours'})],['Cancel',()=>{}]]);
+ });
+ new ResizeObserver(lines).observe(app);return draw}
+
+const Q=new URLSearchParams(location.search);
+const root=document.documentElement;
+const S={place:'iphone',kept:'yes',dev:'late',health:'on',file:'made',size:'normal',hold:false};
+for(const k of Object.keys(S))if(Q.has(k))S[k]=k==='hold'?true:Q.get(k);
+root.dataset.theme=Q.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day');
+if(Q.has('only'))document.body.classList.add('only');
+if(Q.has('open'))for(const x of Q.get('open').split(','))OPEN.add(x);
+const LIST={place:[['iphone','iPhone or iPad'],['android','Android phone'],['computer','Computer (the app)'],['browser','A browser']],
+ dev:[['none','None yet'],['step','One, up to date'],['late','One not met for 9 days'],['sync','Syncing'],['fail','Did not answer'],['refuse','Refused'],['old','Its version is too old'],['newer','This one is too old'],['blocked','Network not allowed (Android)']],
+ health:[['ask','Not asked yet'],['on','Allowed: 1,045 from 5 apps'],['none','Allowed, and none found'],['nowrite','Adding refused'],['owed','One session still to send'],['noread','Showing refused (Android)'],['month','30 days only (Android)'],['off','Both refused (Android)'],['update','Install or update (Android)'],['cant','Phone cannot (Android)']],
+ file:[['never','Never exported'],['made','Exported 12 December'],['fresh','Exported just now'],['merging','Import: merging'],['brought','Import: merged'],['nothing','Import: nothing new'],['notours','Import: refused'],['newerfile','Import: from a newer app']],
+ size:[['normal','Usual'],['large','Large']]};
+const LABEL={place:'On',dev:'Devices',health:'Health',file:'Files',size:'Text'};
+const ANDROID=['noread','month','off','update','cant'];
+const fit=()=>{if(S.place!=='android'&&ANDROID.includes(S.health))S.health='ask';if(S.place!=='android'&&S.dev==='blocked')S.dev='none';if(S.place==='browser'&&['old','newer','refuse'].includes(S.dev))S.dev='late'};
+const PRE=[['A full phone',{place:'iphone',kept:'yes',dev:'step',health:'on',file:'made'}],['Something is behind',{place:'iphone',kept:'yes',dev:'late',health:'on',file:'made'}],['No copies yet',{place:'iphone',kept:'yes',dev:'none',health:'ask',file:'never'}],['A new phone',{place:'iphone',kept:'new',dev:'none',health:'ask',file:'never'}],['Something failed',{place:'iphone',kept:'yes',dev:'fail',health:'owed',file:'notours'}],['Android',{place:'android',kept:'yes',dev:'step',health:'update',file:'never'}],['Computer',{place:'computer',kept:'yes',dev:'late',file:'made'}],['Browser',{place:'browser',kept:'yes',dev:'late',file:'never'}]];
+const ctl=document.getElementById('ctls'),chips=document.getElementById('chips');
+let draw=()=>{};
+const set=(x,keep=true)=>{Object.assign(S,x);fit();draw(keep);ctls()};
+function ctls(){
+ chips.innerHTML=PRE.map(([n,p],i)=>`<button class="chip" data-p="${i}" aria-pressed="${Object.entries(p).every(([k,v])=>S[k]===v)}">${n}</button>`).join('');
+ const phone=S.place==='iphone'||S.place==='android';
+ ctl.innerHTML=Object.entries(LIST).filter(([k])=>k!=='health'||phone).map(([k,o])=>`<label>${LABEL[k]}<select data-k="${k}">${o.filter(([v])=>S.place==='android'||!(ANDROID.includes(v)||v==='blocked')).map(([v,t])=>`<option value="${v}" ${S[k]===v?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}
+chips.addEventListener('click',(e)=>{const b=e.target.closest('[data-p]');if(b){const i=b.dataset.p;OPEN.clear();set({hold:false,joined:false,...PRE[+i][1]},false);chips.querySelector(`[data-p="${i}"]`).focus()}});
+ctl.addEventListener('change',(e)=>{const k=e.target.dataset.k;set({[k]:e.target.value,hold:e.target.value==='sync',...(k==='dev'?{joined:false}:{}),...(k==='dev'||k==='file'?{kept:'yes'}:{})});ctl.querySelector(`[data-k="${k}"]`)?.focus()});
+draw=mount(document.getElementById('app'),()=>S,set);fit();draw();ctls();
+/* every state, drawn by the same code as the page above */
+const st=(name,html)=>`<div class="st"><small>${name}</small><div class="app">${html}</div></div>`;
+const A={place:'iphone',kept:'yes'},B={place:'android',kept:'yes'},W={place:'browser',kept:'yes'};
+document.getElementById('s-dev').innerHTML=[st('This phone, always first',place(rowHere(A))),st('Up to date',place(rowDevice(A,'step'))),st('Not met for 9 days',place(rowDevice(A,'late'))),st('Syncing (its line grows to now)',place(rowDevice(A,'sync')).replace(',"grow":216','')),st('Did not answer',place(rowDevice(A,'fail'))),st('Refused',place(rowDevice(A,'refuse'))),st('Its version is too old',place(rowDevice(A,'old'))),st('This one is too old',place(rowDevice(A,'newer'))),st('In a browser',place(rowDevice(W,'late')))].join('');
+document.getElementById('s-health').innerHTML=[['iPhone, not asked yet',A,'ask'],['iPhone, allowed; 5 other apps found',A,'on'],['iPhone, none found (it never says if showing was refused)',A,'none'],['iPhone, adding refused',A,'nowrite'],['One session still to send',A,'owed'],['Android, install or update',B,'update'],['Android, the phone cannot',B,'cant'],['Android, showing refused',B,'noread'],['Android, both refused',B,'off'],['Android, older sessions not given',B,'month']].map(([n,s,k])=>st(n,place(rowHealth(s,k)))).join('');
+document.getElementById('s-file').innerHTML=[['Exported 12 December',place(rowFile(A,'made').row)],['Exported just now',place(rowFile(A,'fresh').row)],...['merging','brought','nothing','notours','newerfile'].map(k=>[{merging:'Import: merging',brought:'Import: merged',nothing:'Import: nothing new',notours:'Import: not its file',newerfile:'Import: from a newer app'}[k],`<p class="say" style="${k.includes('our')||k.includes('newer')?'color:var(--warn)':''}">${rowFile(A,k).said}</p>`])].map(([n,h])=>st(n,h)).join('');
+document.querySelectorAll('.st [data-fold]').forEach(b=>{b.disabled=true;b.style.cursor='default'});document.querySelectorAll('.st .word').forEach(b=>{b.disabled=true;b.style.opacity=1});
+document.getElementById('glances').innerHTML=[[{dev:'step'},'Everything is up to date'],[{dev:'late'},'Something is behind'],[{dev:'fail'},'Something failed'],[{dev:'sync'},'Syncing'],[{health:'owed'},'A session still to send'],[{health:'on'},'Health, no device, no export'],[{file:'made'},'An export only'],[{},'Nothing connected'],[{kept:'new'},'A new phone'],[{dev:'old'},'Its version is too old'],[{dev:'newer'},'This one is too old'],[{dev:'blocked',place:'android'},'Network not allowed']].map(([x,n])=>`<tr><td class="q">${n}</td><td style="font-family:var(--read);font-size:20px">${glance({...A,dev:'none',health:'ask',file:'never',...x})}</td></tr>`).join('');
+const all=()=>document.querySelectorAll('[data-ln]').forEach(e=>{if(!e.closest('#app'))lineInto(e)});
+all();document.fonts.ready.then(all);addEventListener('resize',all);
+const th=document.getElementById('theme');const nameTh=()=>{th.textContent=root.dataset.theme==='night'?'Day':'Night'};nameTh();
+th.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='night'?'day':'night';nameTh();draw()});
+document.querySelectorAll('[data-i]').forEach(e=>{if(I[e.dataset.i])e.innerHTML=svg(I[e.dataset.i])});
+document.querySelectorAll('.menu[data-items]').forEach(u=>{const G={Night:'<path d="M19 14.5A8 8 0 1 1 10 4.6a6.5 6.5 0 0 0 9 9.9z"/>','Export everything':'<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>',Import:'<path d="M12 3.5V15M7.5 10.5L12 15l4.5-4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>','Health Connect':'<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',Vibration:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 8.5v7M1.8 10.5v3M19.5 8.5v7M22.2 10.5v3"/>','Do Not Disturb during practice':'<circle cx="12" cy="12" r="8.5"/><path d="M7.5 12h9"/>',Devices:'<rect x="3" y="5" width="13" height="9.5" rx="1.2"/><path d="M1.5 17.5h11"/><rect x="16" y="9" width="6" height="11" rx="1.5"/>',Copies:I.copies,Privacy:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',About:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5M12 7.9h.01"/>'};
+ const goes=['Export everything','Import','Health Connect','Devices'];const before=u.id==='mbefore';
+ u.innerHTML=u.dataset.items.split('|').map(x=>{const [n,c]=x.split('*');return `<li class="${before&&goes.includes(n)?'go':''}">${svg(G[n])}<span>${n}${n==='Copies'?'<small>Devices, health and files</small>':''}</span>${c!==undefined?'<i>✓</i>':''}</li>`}).join('')});
+document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(x=>x.textContent);if(h.length)t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==='TD')c.dataset.l=h[i]}))});
+</script></body></html>

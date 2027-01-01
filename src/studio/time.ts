@@ -4,7 +4,7 @@
 import { builtins } from '../catalog.ts';
 import { $, CALM_MS, closest, el, fail, reducedMotion, revealIn, shownOf, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
-import type { Item, Layout, Obj, Store } from '../score/index.ts';
+import type { Item, Layout, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import { besideOurs, isOther, type OnLine, type OtherSession, spans, startedAt } from '../time/other.ts';
@@ -227,8 +227,11 @@ const layoutOf = (top: Item): Layout => ({
   closingAt: null,
 });
 /** A store of what drawing needs: the kinds, and each object named as it is shown (as built: nothing in it is a change). */
-const storeOf = (names: Record<string, Obj>): Store =>
-  K.createStore([...builtins.filter((o) => !names[o.id]), ...structuredClone(Object.values(names))]);
+const BUILT = new Set(builtins.map((o) => o.id));
+function storeOf(s: T.Session): Store {
+  const names = T.objectsIn(s, (id) => BUILT.has(id));
+  return K.createStore([...builtins.filter((o) => !names[o.id]), ...structuredClone(Object.values(names))]);
+}
 /**
  * What played, as it happened: each repeat unrolled into the runs that played, one after another;
  * each length that was chosen in playing (a fill, a length by chance) the exact silence it was.
@@ -370,7 +373,7 @@ const closeButton = (): HTMLButtonElement =>
 /** A label's page: a session, or a group of them (narrowed to one of it by `l.one`). */
 /** The practice a session was made from, once gone: its row as it was played (its name and glyph then), nothing to open. */
 function goneRow(s: T.Session): HTMLElement {
-  const st = storeOf(s.objects);
+  const st = storeOf(s);
   const b = el('button', 'citem');
   b.type = 'button';
   b.disabled = true;
@@ -590,19 +593,27 @@ function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, 
     canvas.appendChild(notation);
     if (made) sheet.appendChild(made);
     sheet.appendChild(canvas);
-    renderNotation({
-      store: storeOf(s.objects),
-      layout: layoutOf(asPlayed(T.playedPart(s))),
-      box: notation,
-      scroller: canvas,
-      sel: null,
-      want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
-      stamp: (t) => clockAt(s, t),
-      form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
-      // what it showed, where it played (a moment End skipped was chosen, not shown)
-      choice: (it) => (it.t != null && T.playedAt(s, it.t) ? it.choice : undefined),
-      across: false,
-    });
+    const draw = (): unknown =>
+      renderNotation({
+        store: storeOf(s),
+        layout: layoutOf(asPlayed(T.playedPart(s))),
+        box: notation,
+        scroller: canvas,
+        sel: null,
+        want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
+        stamp: (t) => clockAt(s, t),
+        form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
+        // what it showed, where it played (a moment End skipped was chosen, not shown)
+        choice: (it) => (it.t != null && T.playedAt(s, it.t) ? it.choice : undefined),
+        across: false,
+      });
+    // one that cannot be drawn says so, and the rest of its page, and of Time, stays
+    try {
+      draw();
+    } catch (err) {
+      canvas.remove();
+      fail('draw what this session played', err);
+    }
   }
 }
 /**

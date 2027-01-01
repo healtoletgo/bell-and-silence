@@ -225,3 +225,35 @@ test('undo of a discard keeps the play as Done would, written after the discard'
   assert.equal(T.timePlayed(undone), 20);
   assert.ok(undone.written > 20_000, 'later than the drop, so a merge keeps it');
 });
+
+test('a session whose silence filled the time left was never kept with it: its page still has every object it names', () => {
+  const S = K.createStore(structuredClone(builtins));
+  S.user['o:fill'] = { id: 'o:fill', proto: 'silence', own: { duration: 'fill' } };
+  S.user['o:mine'] = {
+    id: 'o:mine',
+    proto: 'score',
+    own: { name: 'Mine', contents: ['bell', 'o:fill', 'bell'] },
+    catalog: true,
+  };
+  const layout = K.layout(S, 'o:mine', { min: 600, max: 600 });
+  const s = T.start(S, 'o:mine', layout.item, { min: 600, max: 600 }, 0, 0);
+  const named: string[] = [];
+  const visit = (it: K.Item): void => {
+    named.push(it.id);
+    for (const c of [...(it.children ?? []), ...(it.runs ?? [])]) visit(c);
+  };
+  visit(s.played);
+  assert.ok(named.includes('o:fill') && !s.objects['o:fill'], 'it is named, and not kept: what this is about');
+  const built = new Set(builtins.map((o) => o.id));
+  const all = T.objectsIn(s, (id) => built.has(id));
+  const store = K.createStore([...builtins.filter((o) => !all[o.id]), ...Object.values(all)]);
+  for (const id of [...named, s.of]) assert.doesNotThrow(() => K.nameParts(store, id), id);
+  assert.equal(K.nameParts(store, 'o:fill').base, 'Silence');
+  // the plain bell in it was kept as made from itself, which has no end
+  assert.ok(Object.values(s.objects).some((o) => o.id === 'bell' && o.proto === 'bell'));
+  for (const id of named) assert.ok(K.kindOf(store, id), id);
+  // and when the practice itself is not among them, it has the session's name
+  const { 'o:mine': _gone, ...rest } = s.objects;
+  const without = Object.values(T.objectsIn({ ...s, objects: rest }, (id) => built.has(id)));
+  assert.equal(without.find((o) => o.id === 'o:mine')?.own.name, 'Mine');
+});

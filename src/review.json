@@ -132,6 +132,12 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
+          "name": "One page for export, import, Health and devices",
+          "what": "A proposal, not built. The four rows of the menu become one page, Copies: each place that has what you have made and played, with the line of your sessions under its name. Where the line stops is how far that copy goes. The page works: tap through it, by day and by night.",
+          "look": [["The proposal", "https://bell.healtoletgo.com/review/copies/"]],
+          "judge": "The name first: Copies, or Sync. Then whether you can tell at a glance what is behind."
+        },
+        {
           "name": "The stores",
           "what": "New descriptions and pictures, and the privacy page. Apple's privacy manifest is done.",
           "look": [],
