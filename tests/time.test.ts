@@ -3,7 +3,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Days, workOut } from '../src/time/days.ts';
-import { dayAt, layOut, onScreen, scalesFor, yAt } from '../src/time/layout.ts';
+import {
+  between,
+  dayAt,
+  distanceOf,
+  layOut,
+  onScreen,
+  pinched,
+  scaleAt,
+  scalesFor,
+  settleAt,
+  yAt,
+} from '../src/time/layout.ts';
 import type { OtherSession } from '../src/time/other.ts';
 import { sameSessions } from '../src/time/same.ts';
 import type { Session } from '../src/time/session.ts';
@@ -188,4 +199,33 @@ test('3,000 records are worked out quickly', () => {
   process.stdout.write(`3,000 records worked out in ${ms.toFixed(1)} ms\n`);
   assert.equal(d.sits.length, 3000);
   assert.ok(ms < 500, `${ms} ms`);
+});
+
+test('between two distances everything is between: heights move, and nothing jumps', () => {
+  assert.deepEqual(
+    ['all', 'year', 'days'].map((s) => distanceOf(s as 'all')),
+    [0, 1, 2],
+  );
+  assert.deepEqual([0, 0.4, 0.6, 1.4, 1.6, 2].map(scaleAt), ['all', 'all', 'year', 'year', 'days', 'days']);
+  assert.equal(between(0.5, 2, 4, 10), 3);
+  assert.equal(between(1.5, 2, 4, 10), 7);
+  const days = workedOut([ours('y', [[0, 20]])], [], 'UTC', T0 + 900 * DAY);
+  let last = layOut(days, 0, 600, 1).full;
+  for (let t = 0.05; t <= 2.001; t += 0.05) {
+    const l = layOut(days, t, 600, 1);
+    assert.ok(l.full > last && l.full < last * 1.6 + 60, `${t}: ${last} then ${l.full}`);
+    last = l.full;
+  }
+  assert.equal(layOut(days, 2, 600, 1).full, layOut(days, 'days', 600, 1).full);
+});
+
+test('a pinch: four times as far apart is one distance; letting go goes on or back', () => {
+  assert.equal(pinched(4), 1);
+  assert.equal(pinched(1 / 4), -1);
+  assert.equal(settleAt(2, 1.9, 3), 2, 'a small movement goes back');
+  assert.equal(settleAt(2, 1.7, 3), 1, 'more goes on');
+  assert.equal(settleAt(2, 0.4, 3), 0, 'as far as it went');
+  assert.equal(settleAt(0, 0.3, 3), 1);
+  assert.equal(settleAt(2, 0.2, 2), 1, 'no further than there is');
+  assert.equal(settleAt(2, 3, 3), 2);
 });

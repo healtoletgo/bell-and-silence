@@ -17,12 +17,9 @@ public, so no keys and nothing private. Last written 2026-12-31.
 
 - **TestFlight has build 718** (2026-12-31): Sky; Time quick with years of sessions, yours told from other apps'; **Sync**, one page for Export, Import,
   Health and Devices (`review/sync/`, and DESIGN.md over it); removing a device. Google's testers still have 597.
-- **The new Time** (`review/time/`, which Shawn said yes to): step 1 (days down, hours across, Days Year All) is built on the branch, not merged or
-  published; not yet tried on a phone. Then Find; then pinching. Branch
-  `time`, worktree `../bellandsilence-sync`. Orin reviews it first.
-
-**Waits for Shawn**
-
+- **The new Time** (`review/time/`, which Shawn said yes to): all of it is built on branch `time` (worktree
+  `../bellandsilence-sync`), not merged or published; not yet tried on a phone (the keyboard over Find, a real pinch).
+  Step 2 (Find) ends at commit 2f7a38b; step 3 (pinch, slide on All, moving between distances) is the commit after.
 - Play Console's Health apps form: Google refuses any new Android build before it. Then `npm run release android`, from the main checkout.
 - The privacy page's words: Wear OS (a draft is in `docs/design/wear.md`; its first paragraph says nothing goes to any server, which the Data Layer
   makes untrue), Android under Devices, and what an NFC tag is given. Don't publish them before a yes.

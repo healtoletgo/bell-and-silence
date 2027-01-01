@@ -7,7 +7,20 @@ import { ICONS } from '../icons.ts';
 import { civil, type Days, type Month, only, type Sit, workOut } from '../time/days.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import { listsOf, matches, termsOf, wordsOf } from '../time/find.ts';
-import { dayAt, type Laid, layOut, onScreen, SCALE_SAID, SCALES, type Scale, scalesFor, yAt } from '../time/layout.ts';
+import {
+  dayAt,
+  distanceOf,
+  type Laid,
+  layOut,
+  onScreen,
+  SCALE_SAID,
+  SCALES,
+  type Scale,
+  scaleAt,
+  scalesFor,
+  settleAt,
+  yAt,
+} from '../time/layout.ts';
 import { sameSessions } from '../time/same.ts';
 import type * as T from '../time/session.ts';
 import { countSaid, dayName, listSaid, MONTHS, totalSaid, whenSaid } from '../time/words.ts';
@@ -16,6 +29,7 @@ import { onOthers, others, othersSettled, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
 import { pushUndo } from './store.ts';
 import { drawHours, drawRows, paint, type Rows, type Shown, sizeCanvas } from './time-draw.ts';
+import { installHands } from './time-gesture.ts';
 import { appsOf, dayPage, sessionPage } from './time-sheet.ts';
 import { exportSession } from './transfer.ts';
 import { ui } from './ui.ts';
@@ -125,6 +139,7 @@ function noteSoon(): void {
   noting = window.setTimeout(note, 400);
 }
 function openFind(): void {
+  finishMotion();
   if (!v) return;
   if (place.sel !== null || place.day !== null) shut(false);
   if (!v) return;
@@ -139,6 +154,7 @@ function openFind(): void {
 }
 /** Back to where one was; after a reload there is no "was", and the day at the top stays. */
 function closeFind(): void {
+  finishMotion();
   if (place.find === null) return;
   shut(false);
   place.find = null;
@@ -156,6 +172,7 @@ function closeFind(): void {
 }
 /** What was typed, or a listed line pressed: the latest found, in Days. */
 function find(said: string): void {
+  finishMotion();
   if (place.find === null || said === place.find) return;
   const same = termsOf(said).join(' ') === termsOf(place.find).join(' ');
   if (place.sel !== null || place.day !== null) shut(false);
@@ -217,6 +234,9 @@ function textScale(): { k: number; zoom: number } {
 
 /** Lay out, draw, and say where one is. Cheap when nothing changed: layout once per size, text and distance. */
 export function renderTime(): void {
+  // under two fingers nothing else draws: what came in meanwhile is drawn when they lift
+  if (pinch) return;
+  motion?.();
   const all = daysNow();
   const root = $('time');
   const field = $('timeField');
@@ -278,6 +298,8 @@ function standOf(days: Days, id: string): string | null {
 function draw(force: boolean): void {
   if (!v) return;
   const s = scroller().scrollTop;
+  // All is never longer than the screen: a finger slid on it names places, and scrolls nothing
+  scroller().classList.toggle('far', v.laid.scale === 'all');
   if (force || Math.abs(s - painted) > v.H * 0.7) {
     painted = s;
     paint($('timeCanvas'), v, dpr, s);
@@ -367,28 +389,131 @@ function sayScales(): void {
 }
 
 // ---------- moving ----------
+/** A change of distance on its way: finished at once when something else needs the page. */
+let motion: (() => void) | null = null;
+/** Two fingers down: where it began, where it is, and the day kept under them. */
+let pinch: { from: number; t: number; d: number; y: number; raf: number } | null = null;
+function finishMotion(): void {
+  if (pinch) {
+    cancelAnimationFrame(pinch.raf);
+    pinch = null;
+    stopped();
+  }
+  motion?.();
+}
+function stopped(): void {
+  $('time').classList.remove('moving');
+  rows.held = [];
+  rowsFor = '';
+  laidFor = '';
+}
+/** One picture of it, at distance `t`, with day `d` `y` pixels down. */
+function frame(t: number, d: number, y: number): void {
+  if (!v) return;
+  const laid = layOut(v.days, t, v.H, v.k);
+  v = { ...v, laid };
+  $('timeAll').style.height = `${Math.max(1, laid.full + over)}px`;
+  scroller().scrollTop = yAt(laid, d) - y;
+  draw(true);
+}
+/** From distance `t0` to `t1`, day `d` going from `y0` to `y1` down the screen. Each picture is of the
+ * time it is drawn, so a slow one drops some and none waits. With reduced motion, a cut. */
+function move(t0: number, t1: number, d: number, y0: number, y1: number, then?: () => void): void {
+  let raf = 0;
+  const done = (): void => {
+    cancelAnimationFrame(raf);
+    motion = null;
+    frame(t1, d, y1);
+    stopped();
+    place.scale = scaleAt(t1);
+    place.at = v && !atEnd() ? v.days.first + dayAt(v.laid, scroller().scrollTop) : null;
+    renderTime();
+    note();
+    then?.();
+  };
+  if (reducedMotion() || Math.abs(t1 - t0) < 0.001) {
+    done();
+    return;
+  }
+  motion = done;
+  $('time').classList.add('moving');
+  const long = 420 + 160 * Math.abs(t1 - t0);
+  const began = performance.now();
+  const step = (now: number): void => {
+    const u = Math.max(0, Math.min(1, (now - began) / long));
+    if (u >= 1) {
+      done();
+      return;
+    }
+    const k = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+    frame(t0 + (t1 - t0) * k, d, y0 + (y1 - y0) * k);
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
 /** Go to a distance, with day `d` (a row, or part way down one) `at` pixels down. */
-function to(scale: Scale, d: number, at = 0): void {
+function to(scale: Scale, d: number, at = 0, then?: () => void): void {
+  finishMotion();
   if (!v) return;
   moved_ = true;
-  place.scale = scale;
-  place.at = v.days.first + d;
-  const laid = layOut(v.days, scale, v.H, v.k);
-  // set before drawing, which then keeps it
-  v = { ...v, laid };
-  laidFor = [scale, v.W, v.H, v.k, v.days.first, v.days.N, v.days.found, over].join();
-  rowsFor = '';
-  $('timeAll').style.height = `${Math.max(1, laid.full + over)}px`;
-  scroller().scrollTop = yAt(laid, d) - at;
-  renderTime();
-  note();
+  const s = scroller().scrollTop;
+  const there = layOut(v.days, scale, v.H, v.k);
+  const s1 = Math.max(0, Math.min(yAt(there, d) - at, there.full + over - v.H));
+  // what moves from here to there is a day on the screen now: the one asked for, else the middle one
+  let a = d;
+  if (yAt(v.laid, a) < s || yAt(v.laid, a) > s + v.H) a = dayAt(v.laid, s + v.H / 2);
+  move(v.laid.t, distanceOf(scale), a, yAt(v.laid, a) - s, yAt(there, a) - s1, then);
 }
 const toEnd = (scale: Scale): void => {
-  if (!v) return;
-  to(scale, v.days.N - 0.001, v.H);
-  place.at = null;
-  note();
+  if (v) to(scale, v.days.N - 0.001, v.H);
 };
+/** Fingers: the day under them stays under them. */
+function grab(y: number, on: EventTarget[]): boolean {
+  finishMotion();
+  if (!v || scalesFor(v.days.N).length < 2 || $('time').classList.contains('asking')) return false;
+  moved_ = true;
+  pinch = { from: v.laid.t, t: v.laid.t, d: dayAt(v.laid, scroller().scrollTop + y), y, raf: 0 };
+  rows.held = on;
+  $('time').classList.add('moving');
+  return true;
+}
+function spread(by: number, y: number): void {
+  if (!v || !pinch) return;
+  const p = pinch;
+  p.t = Math.max(SCALES.length - scalesFor(v.days.N).length, Math.min(2, p.from + by));
+  p.y = y;
+  // with reduced motion nothing follows the fingers; letting go cuts
+  if (reducedMotion() || p.raf) return;
+  // one picture at a time, of where the fingers are by then
+  p.raf = requestAnimationFrame(() => {
+    p.raf = 0;
+    if (pinch === p) frame(p.t, p.d, p.y);
+  });
+}
+function release(): void {
+  const p = pinch;
+  if (!v || !p) return;
+  cancelAnimationFrame(p.raf);
+  pinch = null;
+  rows.held = [];
+  const t = settleAt(p.from, p.t, scalesFor(v.days.N).length);
+  move(reducedMotion() ? t : p.t, t, p.d, p.y, p.y);
+}
+/** The place under a finger or a pointer, named: its month at All, its date nearer. */
+function nameAt(y: number): void {
+  if (!v) return;
+  const { days, laid, H } = v;
+  const date = new Date((days.first + Math.floor(dayAt(laid, y + scroller().scrollTop))) * DAY_MS);
+  const m = MONTHS[date.getUTCMonth()] ?? '';
+  const at = $('timeAt');
+  at.hidden = false;
+  at.style.transform = `translateY(${Math.max(0, Math.min(H, y))}px)`;
+  at.classList.toggle('low', y < 70);
+  setText(
+    at.firstElementChild as HTMLElement,
+    laid.scale === 'all' ? `${m} ${date.getUTCFullYear()}` : `${m.slice(0, 3)} ${date.getUTCDate()}`,
+  );
+}
 /** The days round a place pointed at: its month from the top, or the day itself where the month is longer than the screen. */
 function near(d: number): void {
   if (!v) return;
@@ -404,6 +529,7 @@ function focusRow(key: string): void {
 }
 /** Days, Year or All, by its button or + and -. */
 function toScale(scale: Scale): void {
+  finishMotion();
   if (!v || scale === v.laid.scale) return;
   const s = scroller().scrollTop;
   if (atEnd() && scale !== 'all') toEnd(scale);
@@ -427,6 +553,7 @@ export function stepScale(by: 1 | -1): void {
   if (next) toScale(next);
 }
 function goToday(): void {
+  finishMotion();
   closeFind();
   if (!v) return;
   moved_ = true;
@@ -713,6 +840,7 @@ export const redrawTime = (): void => {
 };
 /** Show Time where it was left. */
 export function showTime(p: TimePlace): void {
+  finishMotion();
   ui.view = 'time';
   place = { ...p };
   // drawn afresh for the place: nothing of where it was scrolled before is kept
@@ -758,15 +886,16 @@ export function installTime(draw_: () => void): void {
     pointed: () => pointed,
     // from a key or a screen reader: the keyboard goes with it, to the first row arrived at
     goMonth: (m) => {
-      to('days', m.d);
-      let d = m.d;
-      while (v && d < m.end && !v.days.form[d]) d++;
-      focusRow(d < m.end ? `d${d}` : 'today');
+      to('days', m.d, 0, () => {
+        let d = m.d;
+        while (v && d < m.end && !v.days.form[d]) d++;
+        focusRow(d < m.end ? `d${d}` : 'today');
+      });
     },
     goYear: (y) => {
-      to('year', y.d);
-      focusRow(`year${y.d}`);
+      to('year', y.d, 0, () => focusRow(`year${y.d}`));
     },
+    held: [],
   };
   // theirs read again, and changed (or read at last: none found is news)
   onOthers(() => {
@@ -781,7 +910,8 @@ export function installTime(draw_: () => void): void {
   s.addEventListener(
     'scroll',
     () => {
-      if (!v || ui.view !== 'time') return;
+      // while the distance changes, each picture draws itself
+      if (!v || ui.view !== 'time' || motion || pinch) return;
       draw(false);
       // written once settled: a browser allows few rewrites in a while
       clearTimeout(noting);
@@ -806,6 +936,20 @@ export function installTime(draw_: () => void): void {
   });
   s.addEventListener('pointercancel', () => {
     pointed = false;
+  });
+  installHands($('time'), s, {
+    begin: grab,
+    pinch: spread,
+    settle: release,
+    far: () => !motion && !pinch && v?.laid.scale === 'all',
+    near: () => !motion && !pinch && !!v && v.laid.scale !== 'days',
+    name: nameAt,
+    unname: () => {
+      $('timeAt').hidden = true;
+    },
+    go: (y) => {
+      if (v) near(dayAt(v.laid, y + s.scrollTop));
+    },
   });
   // a pointer's press on Year or All is a place: its days
   s.addEventListener('click', (e) => {

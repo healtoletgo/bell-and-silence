@@ -2125,6 +2125,17 @@ the keyboard the page ends where the keyboard begins (the visual viewport), and 
 Measured in Chrome slowed four times with 3,000 records: 0.13 s to open, at most 40 ms a keystroke. A reload keeps Find
 but not where one was before it, so closing it then keeps the day at the top. Not measured with a real keyboard.
 
+**Hands** (`studio/time-gesture.ts`). Two fingers, or a trackpad's pinch (a wheel with Control, Safari's gesture), go
+nearer and further: the day under them stays under them, a spread of four times is one distance, and letting go goes on
+to the next (more than a fifth of the way) or back. The page is never zoomed. On All, one finger slid names the month
+under it and letting go goes to its days; All is never longer than the screen, so no scroll is taken from it. A mouse
+over All names the month too, over Year the date. Every change of distance, by a pinch, a button, `+`, `-` or a press,
+moves: the marks and the rows' room go from one to the other, a row's words uncovered as its room opens (a cut of month
+names and years half way). Nothing fades. With reduced motion it is a cut, and nothing follows the fingers. One picture
+is drawn at a time, of the time it is drawn, so a slow phone drops pictures and none waits; what arrives from elsewhere
+while two fingers are down is drawn when they lift. Measured in headless Chrome slowed four times, with ten years and
+with 3,000 records: no frame over 33 ms. Not measured on a phone.
+
 **Speed.** Sessions and days are worked out once for each pair of lists, zone and today (3,000 records: about 25 ms on
 a Mac); the layout once for each size, text size and distance; one date formatter for each zone; only rows and marks
 near the screen are made, on a canvas of three screens held under 16 megapixels. Measured in Chrome slowed four times
@@ -2140,8 +2151,8 @@ Language check: words new: Days, Year, All, Today; reused: sessions, with notes,
 "Practices and bells" here. Find adds no word of the app's own but its lines' heads: Practices, Notes and rating, Time of
 day, Other apps. Kinds: none added; the group becomes the day. Kernel: one list, and one number, how tall a
 day is. Second paths closed: the line down or across, the group's own line, the catalog in two places. Left open: a
-place pressed on All goes to its days, while a year's name pressed with no place goes to that year. **Still to come:**
-pinching, sliding on All, and the change of distance moving (a cut with reduced motion).
+place pressed on All goes to its days, while a year's name pressed with no place goes to that year. Every step of the
+design is built.
 
 ## Leaving the player (Shawn, 2026-12-01)
 

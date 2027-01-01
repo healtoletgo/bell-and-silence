@@ -24,6 +24,7 @@ export const IDS = {
   timeQ: 'input',
   timeFind: 'button',
   timeAsk: 'div',
+  timeAt: 'div',
   timeFoot: 'div',
   timeScales: 'div',
   timeToday: 'button',
