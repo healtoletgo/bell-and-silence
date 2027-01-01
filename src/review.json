@@ -145,9 +145,9 @@
       "items": [
         {
           "name": "A Time you can find things in",
-          "what": "How to see a week, a year or ten years, find a session you remember, and make sense of your history. A proposal is being drawn.",
-          "look": [],
-          "judge": "Nothing yet."
+          "what": "A proposal, not built. Days go down and hours go across, and every session is a mark where it happened. Days, Year and All show more or less of the same picture, and Find looks for a practice, a word in your notes, stars, or a time of day. It is a working drawing: press it.",
+          "look": [["The proposal", "https://bell.healtoletgo.com/review/time/"]],
+          "judge": "Whether you can find a session you remember, and whether the page tells you something about your practice without explaining itself."
         },
         {
           "name": "The stores",
