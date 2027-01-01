@@ -159,6 +159,12 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
+          "name": "The whole look: headers, sky, sun and ground",
+          "what": "An adversarial review of every page beside the others. It finds that the sky belongs to sitting, and proposes one header for all pages, a plain ground for Sync, + and Time, and a sun on Home that waits where the player's rises. Before and after on real screens, and a second direction that was drawn and turned down.",
+          "look": [["The review", "https://bell.healtoletgo.com/review/whole/"]],
+          "judge": "The rule itself first, then the ten recommendations at its end."
+        },
+        {
           "name": "Joining a device by its name",
           "what": "A working drawing of two devices side by side, and every case. + holds Apple Health, the devices on this Wi-Fi, and the code itself, with a way to scan the other's. Under the cases, ten recommendations from two adversarial reviews, each with what speaks for and against it.",
           "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],

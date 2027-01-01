@@ -4041,10 +4041,13 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   align-items: center;
   gap: 4px;
   margin: 0 auto;
-  background: linear-gradient(#9cc4e4 78%, transparent);
+  /* as wide as the sky behind it, not as its words: painted past its sides, which makes nothing scroll */
+  background: none;
+  border-image: linear-gradient(#9cc4e4 78%, transparent) fill 0 / 0 / 0 100vw;
 }
 :root:not([data-theme="day"]) .about.sync > .phead {
-  background: linear-gradient(#070b1c 78%, transparent);
+  background: none;
+  border-image: linear-gradient(#070b1c 78%, transparent) fill 0 / 0 / 0 100vw;
 }
 .sync > .phead h2 {
   font-size: var(--t-title);
