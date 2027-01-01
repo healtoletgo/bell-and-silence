@@ -3,9 +3,10 @@
 
 import { $, el } from '../dom.ts';
 import { shell } from '../native.ts';
+import { list } from '../row.ts';
 import * as K from '../score/index.ts';
 import { themeColor } from '../theme.ts';
-import { changedDraft, renderList, row } from './catalog.ts';
+import { catalogRow, changedDraft, renderList } from './catalog.ts';
 import { open, openNew } from './edit.ts';
 import { paintSky, ridge } from './look.ts';
 import { importBell } from './sheet.ts';
@@ -53,11 +54,11 @@ function land(sheet: HTMLElement): void {
  * its right (Play, Strike); a tap opens it as the page; + on Practices, a new one.
  */
 function catalogPage(sheet: HTMLElement): void {
-  const cont = continueButton();
+  const cont = continuePart();
   if (cont) sheet.appendChild(cont);
-  const list = el('div', 'clist');
-  sheet.appendChild(list);
-  renderList(list, {
+  const box = el('div', 'clist');
+  sheet.appendChild(box);
+  renderList(box, {
     sections: ['practice', 'bell'],
     tap: (id) => open(id),
     sound: true,
@@ -74,20 +75,22 @@ function catalogPage(sheet: HTMLElement): void {
 }
 
 /**
- * The draft last open, a row as every other is (its glyph, its name, its notes, its length with the
- * dot of changes not saved, its Play), Continue above its name, on its own ground: a tap opens it,
- * Play plays it.
+ * Continue: the draft last open, a part of its own with its one row (its name, its length with the dot
+ * of changes not saved, its Play): a tap opens it, Play plays it.
  */
-function continueButton(): HTMLElement | null {
+function continuePart(): HTMLElement | null {
   const cont = doc.root;
   if (!(cont && K.get(S, cont) && isDraft(cont) && K.isModified(S, cont))) return null;
   const base = baseOf(cont);
-  const r = row(K.get(S, base) ? base : cont, { tap: () => open(cont), sound: true, brief: true, changed: () => cont });
-  r.classList.add('continue');
-  // its name, as the draft's own is; Continue said above it, small, in the dot's colour: what you
-  // were doing with it, not part of its name
-  const name = r.querySelector('.cname');
-  if (name?.firstChild) name.firstChild.textContent = K.resolve(S, base, 'name') || K.displayName(S, cont);
-  name?.before(el('span', 'ckicker', 'Continue'));
-  return r;
+  const r = catalogRow(
+    K.get(S, base) ? base : cont,
+    { tap: () => open(cont), sound: true, brief: true, changed: () => cont },
+    // its name, as the draft's own is
+    K.resolve(S, base, 'name') || K.displayName(S, cont),
+  );
+  const box = el('section', 'cpart continue');
+  const h = el('h4', 'csec');
+  h.append(el('span', 'csectitle', 'Continue'));
+  box.append(h, list([r]));
+  return box;
 }

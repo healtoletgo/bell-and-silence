@@ -52,6 +52,9 @@
   --onland: #eef1f8;
   --onland2: #a9b2cb;
   --played: var(--gilded);
+  /* a list's own ground, and the line between two of its rows: felt more than seen, yet a list */
+  --pane: rgba(190, 205, 255, 0.05);
+  --between: rgba(214, 224, 255, 0.13);
   font-variant-numeric: lining-nums;
   color-scheme: dark;
 }
@@ -78,6 +81,8 @@
   --onland: #f4f7ee;
   --onland2: #c5d5c8;
   --played: #e08a00;
+  --pane: rgba(255, 255, 255, 0.26);
+  --between: rgba(20, 37, 47, 0.13);
   color-scheme: light;
 }
 * {
@@ -126,7 +131,7 @@ body {
   line-height: 1.4;
 }
 body,
-:root :is(button, input, .ptime, .clen, .durshow, .head h2, .stamp) {
+:root :is(button, input, .ptime, .clen, .durshow, .head h2, .stamp, .ropen) {
   font-variant-numeric: lining-nums;
 }
 h1,
@@ -1914,7 +1919,7 @@ body.dragging {
   margin: 0;
   top: var(--csec-top, 0);
   z-index: 1;
-  font-family: var(--f-display);
+  font-family: var(--f-read);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1925,74 +1930,152 @@ body.dragging {
   position: static;
   color: var(--ink);
   letter-spacing: 0;
-  font-size: 17px;
+  font-size: var(--t-title);
   font-weight: 500;
 }
-.citem {
+/* ---------- the one row (row.ts): every list is a pale ground with its rows on it ---------- */
+.rows {
+  list-style: none;
+  margin: 8px var(--bleed, -12px) 0;
+  padding: 4px 0;
+  background: var(--pane);
+  border-radius: 18px;
+}
+.ritem {
+  position: relative;
   display: flex;
-  /* a length with no room beside its name goes under it */
-  flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+}
+li:not(.led) > .ritem {
+  padding-left: 12px;
+}
+/* the line between two rows, from the names' edge to the ground's */
+.rows > li:not(:last-child)::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 0 14px 0 12px;
+  background: var(--between);
+}
+.rows > li.led:not(:last-child)::after {
+  margin-left: 60px;
+}
+.ritem > .ract {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.ropen {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 9px;
   background: none;
   border: 0;
-  cursor: pointer;
   text-align: left;
+  text-decoration: none;
   color: var(--ink);
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  min-height: 62px;
-  padding: 6px 0;
-  gap: 14px;
 }
-.citem .glyph {
+button.ropen,
+a.ropen {
+  cursor: pointer;
+}
+button.ropen:disabled {
+  cursor: default;
+}
+.rlead {
   flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.rlead svg {
+  width: 25px;
+  height: 25px;
+}
+.rlead .glyph {
   width: 40px;
   height: 40px;
 }
-.ctext {
-  /* never narrower than its longest word, so the length goes under before a word is cut */
-  flex: 1 1 0;
-  min-width: auto;
-  max-width: 100%;
+.rbody {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
-/* only the name says how wide the row's words must be: its drawn line and notes take what there is */
-.ctext > :not(.cname) {
-  contain: inline-size;
+/* the name, and at its end how long or when: under it where there is no room */
+.rtop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 10px;
 }
-.cname {
-  /* a name of one long word breaks rather than run over its length */
-  overflow-wrap: break-word;
+.rname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 21px / 1.2 var(--f-read);
   hyphens: auto;
-  font-size: 21px;
-  font-weight: 500;
-  line-height: 1.2;
+}
+.rword {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+/* the line and the words under it take the row's width and never widen it */
+.rline,
+.rsay {
+  display: block;
+  contain: inline-size;
+  min-width: 0;
+}
+.rsay {
+  font-size: var(--t-small);
+  line-height: 1.3;
+  color: var(--muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.rchev {
+  flex: none;
+  color: var(--muted);
+}
+.rchev svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.ropen[aria-expanded="true"] .rchev {
+  transform: rotate(180deg);
+}
+.rmore {
+  padding: 0 20px 12px 12px;
+}
+li.led > .rmore {
+  padding-left: 60px;
 }
 .cnotes {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-style: normal;
-  color: var(--muted);
-  font-family: var(--f-body);
-  font-size: 16px;
-  line-height: 1.25;
-  text-wrap: pretty;
 }
 .clen {
-  flex: none;
-  margin-left: auto;
-  font-size: 18px;
   color: var(--ink);
 }
 /* only where there is a pointer: a finger leaves its hover behind, and the name stayed gold */
 @media (hover: hover) {
-  .citem:hover .cname {
-    color: var(--accent);
+  button.ropen:enabled:hover .rname,
+  a.ropen:hover .rname {
+    color: var(--select);
   }
 }
 .cnone {
@@ -2022,24 +2105,6 @@ body.dragging {
   font: inherit;
   font-size: var(--t-body);
   color: var(--ink);
-}
-/* the draft last open: a row as the others are, on its own ground */
-.crow.continue .ckicker {
-  display: block;
-  font-family: var(--f-display);
-  font-size: var(--t-caption);
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gilded);
-  margin-bottom: 2px;
-}
-.crow.continue {
-  margin: 0 -12px 12px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--r-l);
-  background: color-mix(in srgb, var(--leaf) 22%, var(--bg));
 }
 /* the grip: the selected object's handle; the one place a drag in the score starts */
 .grip {
@@ -2856,6 +2921,10 @@ body.widening {
   gap: 12px;
 }
 /* ---------- catalog sections: the title narrows, its + makes one from nothing ---------- */
+/* a sheet's ground is plain: its list is a shade of the ink */
+.sheet {
+  --pane: color-mix(in srgb, var(--ink) 4%, transparent);
+}
 .csectitle {
   font: inherit;
   letter-spacing: inherit;
@@ -3127,7 +3196,7 @@ button.csectitle:hover {
   color: var(--bg);
   opacity: 1;
 }
-.crow > .play.short:disabled {
+.ritem > .play.short:disabled {
   background: none;
   color: var(--warn);
 }
@@ -3167,13 +3236,13 @@ button.csectitle:hover {
   opacity: 0.7;
 }
 /* a row that adds says so where it is pointed at: a + at its end */
-.citem[data-proto] {
+.ropen[data-proto] {
   position: relative;
 }
-.citem[data-proto]::after {
+.ropen[data-proto]::after {
   content: "+";
   position: absolute;
-  right: 10px;
+  right: 0;
   top: 50%;
   translate: 0 -50%;
   width: 26px;
@@ -3189,12 +3258,12 @@ button.csectitle:hover {
   transition: opacity 0.15s;
   pointer-events: none;
 }
-.citem[data-proto]:hover::after,
-.citem[data-proto]:focus-visible::after {
+.ropen[data-proto]:hover::after,
+.ropen[data-proto]:focus-visible::after {
   opacity: 1;
 }
-.citem[data-proto]:hover .clen,
-.citem[data-proto]:focus-visible .clen {
+.ropen[data-proto]:hover .rword,
+.ropen[data-proto]:focus-visible .rword {
   visibility: hidden;
 }
 /* a name that can be typed in keeps room to type in, however short */
@@ -3313,36 +3382,13 @@ body::before {
   box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
 }
-/* a row of the list with its sound at its right (a practice's Play, a bell's Strike): the row is the
-   row's own button, the sound a button beside it */
-.crow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.crow,
-.citem {
-  border-bottom: 0;
-}
-.crow > .citem {
-  flex: 1;
-  min-width: 0;
-  border-bottom: 0;
-}
-.crow > button:last-child,
-.crow > button:nth-child(2) {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-right: -11px;
-}
 /* a row's Play is a secondary act, as its Strike is: the icon alone, no disc (a screen's one filled
    disc is its main act) */
-.crow > .play {
+.ritem > .play {
   background: none;
   color: var(--ink);
 }
-.crow > .play:hover {
+.ritem > .play:hover {
   background: var(--hover-ground);
 }
 /* anything but a score opened (a bell) is its page alone: its head and body, scrolled; no notation,
@@ -3407,9 +3453,6 @@ body::before {
 .csecplus {
   margin: 0 -13px 0 0;
 }
-.home .crow > button:last-child {
-  margin-right: -11px;
-}
 /* the last line, in a browser: there is an app */
 #homeSheet > .getapp {
   /* on the land's ground, to the edges and the foot of the page */
@@ -3425,10 +3468,6 @@ body::before {
 #homeSheet > .getapp a {
   color: var(--onland);
   white-space: nowrap;
-}
-#homeSheet > .continue {
-  margin-top: 4px;
-  margin-bottom: 12px;
 }
 /* typing in a sheet: the keyboard leaves little room, so the sheet takes all that is left of the
    screen and what is under it is hidden (see installTyping); the layout stays as it was */
@@ -3455,15 +3494,6 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   margin: 0;
   padding-left: var(--hl);
   padding-right: var(--hr);
-}
-.home .csec ~ .crow {
-  margin: 0;
-}
-.ckicker {
-  color: var(--muted) !important;
-  letter-spacing: 0 !important;
-  text-transform: none !important;
-  font-size: var(--t-small) !important;
 }
 .pill::before,
 .bellmore .ctl:not(:has(select))::before {
@@ -3584,6 +3614,8 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   --muted: var(--onland2);
   --accent: var(--gilded);
   --hover-ground: rgba(255, 255, 255, 0.08);
+  --pane: rgba(255, 255, 255, 0.08);
+  --between: rgba(255, 255, 255, 0.16);
   color: var(--ink);
   background: var(--land);
   padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
@@ -3614,6 +3646,8 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   --warn: #ff9f7a;
   --leaf: #5a6ca0;
   --played: var(--gilded);
+  --pane: rgba(190, 205, 255, 0.05);
+  --between: rgba(214, 224, 255, 0.13);
   --ink: #f3f5fb;
   --muted: #c3cbdf;
   --line: rgba(255, 255, 255, 0.42);
@@ -3884,30 +3918,11 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   mask-image: linear-gradient(to right, #000 78%, transparent);
 }
 /* a practice and a bell: the name leads, its line is under it, and there is air before the next */
-.ctext:has(> .hline) {
-  overflow: visible;
-}
-.ctext:has(> .hline) > .cname {
-  font: 500 23px / 1.15 var(--f-read);
-}
-.citem:has(.hline) {
-  min-height: 66px;
-  padding: 4px 0 10px;
-  overflow: visible;
-}
-.crow > .play svg {
-  width: 18px;
-  height: 18px;
-  opacity: 0.75;
-}
 .player :is(.pcontrols, .ptime) {
   z-index: 4;
 }
 .player :is(.pname, .ptime) {
   text-shadow: none !important;
-}
-.home .continue {
-  margin-top: 10px;
 }
 .practice.dark .pstart .ph {
   color: var(--ink);
@@ -4788,25 +4803,15 @@ button.stop .sname {
   text-wrap: pretty;
 }
 .tpage > .sof {
-  box-sizing: border-box;
+  --bleed: 0;
   width: 100%;
   min-width: 0;
-  margin-top: 10px;
-  border-bottom: 0;
-}
-.tpage > .sof > .citem,
-.tpage > .sof.citem {
-  border-bottom: 0;
 }
 .tpage .sof .clen {
-  flex: 0 1 auto;
-  min-width: 0;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.tpage > .sof:disabled {
-  cursor: default;
 }
 .tpage > .canvas.played {
   overflow: visible;
