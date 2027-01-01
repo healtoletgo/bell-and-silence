@@ -105,6 +105,8 @@ export async function imageMedia(file: File): Promise<Media> {
   if (!blob) throw new Error('it could not be made into a picture');
   return { name: file.name, src: ASSET + (await putAsset(blob)) };
 }
+/** How long a video's first frame is waited for (s). */
+const FRAME_WAIT_S = 10;
 /** A video's first frame, as a picture's URL ('' when its pixels may not be read); it fails when the video cannot be. */
 export function firstFrame(url: string): Promise<string> {
   return new Promise((res, rej) => {
@@ -113,7 +115,14 @@ export function firstFrame(url: string): Promise<string> {
     v.playsInline = true;
     v.preload = 'auto';
     if (/^https?:/.test(url)) v.crossOrigin = 'anonymous';
+    // one that never shows a frame (and never fails either) is not waited for without end
+    const limit = setTimeout(() => {
+      v.removeAttribute('src');
+      v.load();
+      rej(new Error(`the video showed no picture in ${FRAME_WAIT_S} seconds`));
+    }, FRAME_WAIT_S * 1000);
     v.onloadeddata = () => {
+      clearTimeout(limit);
       const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
       const cv = document.createElement('canvas');
       cv.width = Math.round(v.videoWidth * k);
@@ -129,7 +138,10 @@ export function firstFrame(url: string): Promise<string> {
       v.load();
       res(out);
     };
-    v.onerror = () => rej(v.error ?? new Error('the video could not be read'));
+    v.onerror = () => {
+      clearTimeout(limit);
+      rej(v.error ?? new Error('the video could not be read'));
+    };
     v.src = url;
   });
 }

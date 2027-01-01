@@ -71,7 +71,7 @@ struct Record: Codable {
 
 final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate {
     let practice: Practice
-    private let library: Library
+    let library: Library
     @Published private(set) var state: SessionState = .playing
     /** what has gone wrong while it plays, said on the player (it plays on) */
     @Published private(set) var problem: String?
@@ -103,6 +103,7 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
     }
 
     func start() {
+        library.note = nil
         Sound.shared.prepare(Set(bells.map(\.bell)), from: library)
         let r = WKExtendedRuntimeSession()
         r.delegate = self

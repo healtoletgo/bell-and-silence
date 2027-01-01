@@ -222,17 +222,8 @@ function veiled(word: number[], p: Plan): number[] {
   });
 }
 
-/** the strikes' symbols a payload makes (for testing) */
-export function wordOf(payload: Uint8Array, v: Voice = VOICE): number[] {
-  const p = planOf(v);
-  return veiled(rsEncode(p.field, symbolsOf(payload, p), v.parity), p);
-}
-
 /** strikes in a phrase, after its opening */
 export const strikesOf = (v: Voice): number => planOf(v).strikes;
-
-/** seconds the chime lasts, its last ring included */
-export const lengthOf = (v: Voice): number => (planOf(v).strikes + 1) * v.period + 4 * v.ring;
 
 /** The chime carrying `payload` (PAYLOAD_BYTES), as samples at `rate`. */
 export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Float32Array<ArrayBuffer> {

@@ -4,7 +4,7 @@
 // catalog's Darkness (image:darkness), not a copy of it. Scenes change by crossfade, emerge
 // from black at the start and dissolve to black at the end; nothing changes abruptly (ease.ts).
 
-import { fail } from '../dom.ts';
+import { fail, noteError } from '../dom.ts';
 import { cosEase, type Eased, eased, toward } from '../ease.ts';
 import type { Media } from '../score/index.ts';
 import { drawBreathViz } from './breathviz.ts';
@@ -33,11 +33,18 @@ export type SceneSpec =
   | { draw: 'colour'; colour: RGB }
   | { draw: 'picture'; media: Media };
 const SCENE = 'scene:';
+/** Scenes asked for that there are none of, each noted once. */
+const unknown = new Set<string>();
 export function sceneOf(m: Media): SceneSpec {
   if (!m.src.startsWith(SCENE)) return { draw: 'picture', media: m };
   const rest = m.src.slice(SCENE.length);
   if (rest.startsWith('colour:')) return { draw: 'colour', colour: rgb(rest.slice('colour:'.length)) };
-  return { draw: 'drawn', name: rest in DRAWN ? (rest as DrawnName) : 'hills' };
+  if (Object.hasOwn(DRAWN, rest)) return { draw: 'drawn', name: rest as DrawnName };
+  if (!unknown.has(rest)) {
+    unknown.add(rest);
+    noteError('draw a scene', new Error(`There is no scene called ${rest}: Hills is shown in its place`));
+  }
+  return { draw: 'drawn', name: 'hills' };
 }
 /** A picture's src: an app-drawn scene has none to load. */
 export const isDrawn = (m: Media): boolean => m.src.startsWith(SCENE);

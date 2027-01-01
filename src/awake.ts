@@ -5,12 +5,15 @@ import { fail, noteError } from './dom.ts';
 
 let wanted = false;
 let lock: WakeLockSentinel | null = null;
+/** One is being asked for: a second would be held for ever. */
+let asking = false;
 
 /** Asked again on the next tap: a browser may refuse until somebody has touched the page. */
 const again = (): void => void take();
 
 async function take(): Promise<void> {
-  if (!wanted || lock || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+  if (!wanted || lock || asking || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+  asking = true;
   try {
     const l = await navigator.wakeLock.request('screen');
     // let go while it was being asked for
@@ -27,6 +30,8 @@ async function take(): Promise<void> {
     // practice plays on; a note, and asked again on the next tap
     noteError('keep the screen awake', err);
     addEventListener('pointerdown', again, { once: true });
+  } finally {
+    asking = false;
   }
 }
 

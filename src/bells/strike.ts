@@ -3,7 +3,7 @@
 
 import { fail } from '../dom.ts';
 import { atUnitForce, type Patch } from '../engine/index.ts';
-import { ensureAudio, sampleRate } from './audio.ts';
+import { ensureAudio, sampleRate, started } from './audio.ts';
 import { feelNow } from './motor.ts';
 import {
   Cancelled,
@@ -77,6 +77,7 @@ export function strike(slot: Slot, match: number | null = null): void {
   if (!plan) return;
   feelNow(p);
   const v = makeVoice(p, plan, { match, room: !aud.ablate.includes('room'), slot });
+  if (!following) following = requestAnimationFrame(frame);
   const key = keyOf(p, aud, ctx.sampleRate);
   const hit = cached(key);
   if (hit) {
@@ -107,18 +108,18 @@ export function strike(slot: Slot, match: number | null = null): void {
 }
 
 let lastDraw = 0;
+let following = 0;
+/** While a strike rings, its pictures follow it; then nothing runs. */
 function frame(nowMs: number): void {
-  // while a strike rings, its pictures follow it
   const v = latestVoice();
-  if (picturesShown() && v && !v.stopped && nowMs - lastDraw > 66) {
-    lastDraw = nowMs;
-    drawDecay();
-    drawWave();
-  }
-  requestAnimationFrame(frame);
+  const over = !v || v.stopped || (started()?.ctx.currentTime ?? 0) > v.t0 + v.length;
+  following = over ? 0 : requestAnimationFrame(frame);
+  if (!picturesShown() || (!over && nowMs - lastDraw <= 66)) return;
+  lastDraw = nowMs;
+  drawDecay();
+  drawWave();
 }
 
 export function installStrike(): void {
   onChange(() => prefetch());
-  requestAnimationFrame(frame);
 }
