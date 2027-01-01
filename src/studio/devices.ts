@@ -437,7 +437,8 @@ const joiner = joinerOf({
   },
   joined: (other, came) => {
     const sessions = came ? ` ${came} session${came === 1 ? '' : 's'} came from it.` : '';
-    toast(`${other.name} joined.${sessions}`, openSync);
+    // on Sync already, there is nowhere for it to lead
+    toast(`${other.name} joined.${sessions}`, nearbyPage.shown() ? undefined : openSync);
     joinedNow(other.name, came);
     popup?.say(`${other.name} joined.${sessions}`, true);
     meet().catch((err: unknown) => fail('reach your other devices', err));

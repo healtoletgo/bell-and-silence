@@ -623,7 +623,18 @@ function copyWords(about?: HTMLElement): HTMLElement[] {
 
 // ---------- which stands ----------
 /** How the last join ended, by number or by code. */
-const lastSaid = (): CodeView['said'] => joinNow().said ?? nearbyNow().said;
+/** By code and by number each keep their own: the later of the two is what is said. */
+let byCode: CodeView['said'] = null;
+let byNumber: CodeView['said'] = null;
+let latest: CodeView['said'] = null;
+function lastSaid(): CodeView['said'] {
+  const [c, n] = [joinNow().said, nearbyNow().said];
+  if (c !== byCode) latest = c ?? latest;
+  if (n !== byNumber) latest = n ?? latest;
+  byCode = c;
+  byNumber = n;
+  return latest && (latest === c || latest === n) ? latest : (c ?? n);
+}
 /** One already gone from the screen: + was pressed after it. */
 let heard: CodeView['said'] = null;
 function saidNow(): string | null {
@@ -695,10 +706,16 @@ function scanPage(): void {
     },
     files: () => copyWords(),
   });
+  // what is under it cannot be reached by keyboard or screen reader
+  under(true);
   $('sync').append(camera.box);
   camera.box.querySelector<HTMLElement>('.cc')?.focus({ preventScroll: true });
 }
+const under = (inert: boolean): void => {
+  for (const e of $('sync').querySelectorAll<HTMLElement>(':scope > header.head, :scope > .words')) e.inert = inert;
+};
 function closeCamera(): void {
+  if (camera) under(false);
   camera?.close();
   camera = null;
 }
@@ -715,8 +732,11 @@ function leave(): void {
 
 /** Draw the page as it is now (nothing, when it is not shown), keeping its place and the keyboard. */
 export function drawSync(): void {
-  if (ui.view !== 'sync') return;
+  // on the way back to Sync after a join, the pages passed are not drawn or said
+  if (ui.view !== 'sync' || (toMain && part !== null)) return;
   const q = asked();
+  // a question since then says more than a scan that failed before it
+  if (q) scanFailed = '';
   // a question takes a page of its own, so that Back, Escape and a swipe answer No
   if (q && part !== 'ask' && !leaving) {
     go({ view: 'sync', part: 'ask' }, part === 'scan');
@@ -811,7 +831,8 @@ export function installSync(): void {
   const live = el('p', 'vh');
   live.id = 'syncLive';
   live.setAttribute('aria-live', 'polite');
-  $('sync').append(live);
+  // outside the page: its words are moved and replaced as it is drawn
+  document.body.append(live);
   nearbyOn({
     shown: () => ui.view === 'sync',
     adding: () => ui.view === 'sync' && part === 'add' && !asked(),

@@ -172,6 +172,21 @@ test('a join’s own request with the code’s token, sent before Yes, opens not
   assert.equal(b.sessions.length, 1);
 });
 
+test('after a No, the code shown next asks anew', async () => {
+  const { a, b } = await scan();
+  await a.j.yes();
+  await settle();
+  b.j.no();
+  await second(a, b);
+  b.token = makeToken();
+  const link = joinOf(linkOf(b));
+  assert.ok(link);
+  a.j.arrived(link);
+  await a.j.yes();
+  await settle();
+  assert.equal(stage(b), 'showing ask iPhone');
+});
+
 test('No on the shown one, silence, time over: each a state, and nothing shared', async () => {
   let { a, b } = await scan();
   await a.j.yes();

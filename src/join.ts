@@ -494,7 +494,8 @@ export function joinerOf(host: JoinerHost): Joiner {
       if (!host.onScreen()) return null;
       const say = (what: 'wait' | 'yes' | 'no' | 'busy'): Promise<Uint8Array> =>
         seal(key, { knock: { from: me, name: cleanName(host.me().name) || 'A device', say: what } });
-      if (turned && now < turned.until && turned.from === from) return say('no');
+      // only the code that was refused: a new one, shown since, asks anew
+      if (turned && now < turned.until && turned.from === from && turned.token === token) return say('no');
       const a = at;
       if (a?.role === 'showing') {
         if (a.from !== from) return say('busy');
