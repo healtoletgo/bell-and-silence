@@ -507,10 +507,12 @@ export function joinerOf(host: JoinerHost): Joiner {
         return say(a.yes ? 'yes' : 'wait');
       }
       if (k['no'] === true) return say('wait');
-      if (!host.adding()) return null;
-      // a code already let go begins nothing; one join at a time: a number or a question stands
+      // one join at a time: a number or a question stands (then + is gone, and the one who asks is still told)
+      const busy = nearby.busy() || (a?.role === 'scanned' && a.stage !== 'ask');
+      if (!busy && !host.adding()) return null;
+      // a code already let go begins nothing
       if (token !== host.showing()) return say('no');
-      if (nearby.busy() || (a?.role === 'scanned' && a.stage !== 'ask')) return say('busy');
+      if (busy) return say('busy');
       at = { role: 'showing', from, name, token, started: now, heard: now, yes: false, yesAt: 0, used: null };
       said = null;
       host.changed();

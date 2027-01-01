@@ -121,6 +121,8 @@ async function sendOwed(): Promise<void> {
   changed();
   try {
     for (const [id, what] of m) {
+      // disconnected meanwhile: what is owed waits, and is not written
+      if (healthDisconnected()) break;
       const why = await send(kept.get(id) ?? { id, deleted: Date.now() }, what);
       if (why) refused.push(why);
       left--;

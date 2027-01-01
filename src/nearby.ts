@@ -456,6 +456,8 @@ export function nearbyOf(host: NearbyHost): Nearby {
       }
       if (!host.onScreen()) return null;
       if ('public' in x) return revealed(x['public']);
+      // joining, this device is off + and still answers who asks: both pressed at once, or it is busy
+      if ('ask' in x && (at || host.engaged?.())) return asked(x['ask']);
       if (!host.adding()) return null;
       if (x['look'] === host.me().id) return json({ name: named(host.me().name) });
       if ('ask' in x) return asked(x['ask']);

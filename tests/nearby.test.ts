@@ -44,7 +44,8 @@ function side(id: string, name: string, carry: Carry = direct, more: Partial<Nea
     me: () => ({ id, name }),
     now: () => clock.now,
     onScreen: () => s.shown,
-    adding: () => true,
+    // as the page is: + is gone once a join has its own screen
+    adding: () => s.shown && !s.n.view().attempt,
     changed: () => undefined,
     post: (peer, body, start) => (start() ? carry(peer, body) : Promise.reject(new Error('no longer wanted'))),
     join: (_, token) => {
@@ -213,6 +214,17 @@ test('both press at once: the lower id’s ask stands', async () => {
   assert.equal(shownOf(a).number, shownOf(b).number);
 });
 
+test('a third device that asks during a join hears that it is busy, and changes nothing', async () => {
+  const { a, b } = await asked();
+  const number = shownOf(b).number;
+  const c = side('d-ccc', 'Mac');
+  await c.n.press({ id: b.id, name: 'iPad' });
+  await settle();
+  assert.equal(c.n.view().said?.outcome, 'busy');
+  assert.equal(shownOf(b).number, number);
+  assert.equal(shownOf(a).number, number);
+});
+
 test('No on either side ends both, and there is no token', async () => {
   for (const who of ['a', 'b'] as const) {
     const s = await asked();
@@ -294,6 +306,10 @@ test('malformed and oversized bodies are not nearby’s', async () => {
 
 test('nothing but ids, device names and keys crosses in the open', async () => {
   const { a, b } = await asked();
+  // its name is given only on +, not while it joins
+  assert.equal(await a.n.look(b.id), null);
+  a.n.cancel();
+  await second(a, b);
   assert.equal(await a.n.look(b.id), 'iPad');
   const keys = new Set<string>();
   const walk = (x: unknown): void => {

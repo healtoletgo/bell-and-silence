@@ -543,7 +543,8 @@ function tick(): void {
   }
   joiner.tick();
   // with no key there is no one to be found by, once + is closed and no join is under way
-  if (meeting && !key && keyKnown && !nearbyPage.adding() && !joiner.busy()) rest();
+  // (a question standing, its network may be being asked for)
+  if (meeting && !key && keyKnown && !nearbyPage.adding() && !joiner.busy() && !joiner.view().attempt) rest();
   if (shown && !looking && !joiner.busy() && Date.now() - lookedAt >= LOOK_MS) {
     looking = true;
     lookedAt = Date.now();
