@@ -15,8 +15,10 @@ public, so no keys and nothing private. Last written 2026-12-31.
   before and after are the same. Not yet done on real phones.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
-- **Build 701 went to TestFlight** (2026-12-31), the first with Sky and all of the above. The App Group is made, and the app and its Session
-  extension sign with it. Google's testers still have 597.
+- **TestFlight has build 718** (2026-12-31): Sky; Time quick with years of sessions, yours told from other apps'; **Sync**, one page for Export, Import,
+  Health and Devices (`review/sync/`, and DESIGN.md over it); removing a device. Google's testers still have 597.
+- **Being built: the new Time** (`review/time/`, which Shawn said yes to): days down, hours across, a day one row; then Find; then pinching. Branch
+  `time`, worktree `../bellandsilence-sync`. Orin reviews it first.
 
 **Waits for Shawn**
 
