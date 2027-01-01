@@ -303,7 +303,7 @@ async function reach<T>(addresses: readonly string[], f: (carry: Carrier) => Pro
   const s = shell;
   if (!s) throw new Error('a browser cannot call a device by itself');
   let last: unknown = new Error('it has no address');
-  for (const a of addresses)
+  for (const a of addresses.filter(isPrivate))
     try {
       return await f((body) =>
         s.post(a, body).catch((err: unknown) => {
@@ -380,13 +380,14 @@ function syncFound(): void {
 /** A device found on the network (or found again): synced with soon, if it is new or its addresses changed. */
 function heard(d: Pick<Device, 'id' | 'addresses'>): void {
   if (d.id === deviceId()) return;
-  if (!d.addresses.length) {
+  const addresses = d.addresses.filter(isPrivate);
+  if (!addresses.length) {
     found.delete(d.id);
     return;
   }
   const was = found.get(d.id)?.join(',');
-  found.set(d.id, d.addresses);
-  if (was !== d.addresses.join(',')) soon();
+  found.set(d.id, addresses);
+  if (was !== addresses.join(',')) soon();
 }
 let soonTimer = 0;
 /** A few seconds after something is kept: one sync for all of it. */
@@ -397,7 +398,11 @@ function soon(): void {
 // ---------- joining one nearby, by its name (nearby.ts) ----------
 /** The page that shows Nearby, as it says: whether it is the page in front, and what to draw again.
  * Until one does, nothing is looked for and no ask is answered. */
-let nearbyPage: { shown(): boolean; changed(): void } = { shown: () => false, changed: () => undefined };
+let nearbyPage: { shown(): boolean; adding(): boolean; changed(): void } = {
+  shown: () => false,
+  adding: () => false,
+  changed: () => undefined,
+};
 export const nearbyOn = (page: typeof nearbyPage): void => {
   nearbyPage = page;
 };
@@ -416,6 +421,7 @@ const joiner = joinerOf({
   me: () => ({ id: deviceId(), name: deviceName() }),
   now: () => Date.now(),
   onScreen,
+  adding: () => nearbyPage.adding(),
   changed: joinChanged,
   showing: () => (shownToken && Date.now() < shownToken.until ? shownToken.token : null),
   spent: () => {
@@ -509,10 +515,10 @@ let lookedAt = 0;
 let wasShown = false;
 async function look(): Promise<void> {
   const before = JSON.stringify([...names]);
-  const ids = [...found.keys()].filter(stranger);
+  const ids = nearbyPage.adding() ? [...found.keys()].filter(stranger) : [];
   for (const id of names.keys()) if (!ids.includes(id)) names.delete(id);
   for (const id of ids) {
-    if (!onScreen() || joiner.busy()) break;
+    if (!onScreen() || !nearbyPage.adding() || joiner.busy()) break;
     const name = await nearby.look(id);
     if (name === null) names.delete(id);
     else names.set(id, name);
@@ -534,6 +540,8 @@ function tick(): void {
     joiner.no();
   }
   joiner.tick();
+  // with no key there is no one to be found by, once + is closed and no join is under way
+  if (meeting && !key && keyKnown && !nearbyPage.adding() && !joiner.busy()) rest();
   if (shown && !looking && !joiner.busy() && Date.now() - lookedAt >= LOOK_MS) {
     looking = true;
     lookedAt = Date.now();
@@ -573,12 +581,21 @@ let meeting = false;
 let joinOpen = false;
 /** Whether the shell has said where this device can be called. */
 let said = false;
+/** Stop saying this device is here, and stop looking. */
+let resting: Promise<void> | null = null;
+function rest(): void {
+  meeting = false;
+  found.clear();
+  names.clear();
+  resting = (shell?.rest() ?? Promise.resolve()).catch((err: unknown) => fail('stop being found on the network', err));
+}
 /** Be here and meet the others, if the local network is allowed (`ask`: the person is asked first); not allowed, only this device's name is known. */
 async function meet(ask = false): Promise<void> {
   const s = shell;
   if (!s) return;
   // an iPhone asks for the local network as soon as it listens: not for someone with no device to meet
   await keyRead;
+  await resting;
   if (!ask && !key && !joinOpen) return;
   const may = s.network ? await s.network(ask) : true;
   if (ask) asking = false;
@@ -607,6 +624,8 @@ async function meet(ask = false): Promise<void> {
   } else {
     allowed = true;
     await say();
+    // looking stops while the app is away, on a phone
+    await s.find(heard);
   }
   changed();
   syncFound();

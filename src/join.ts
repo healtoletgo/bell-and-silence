@@ -10,9 +10,10 @@
 // Both are sealed with the token's key, as the join's first request is.
 import { base64Of, bytesOf } from './merge.ts';
 import { type Nearby, type NearbyHost, nearbyOf, type Outcome } from './nearby.ts';
-import { answer, type Carrier, cleanName, type Here, open, seal, sync, tokenKey } from './sync.ts';
+import { answer, type Carrier, cleanName, type Here, isPrivate, open, seal, sync, tokenKey } from './sync.ts';
 
 export type { Outcome };
+export { isPrivate };
 
 // ---------- the code's link ----------
 /** The official site: where a browser keeps its data, and the only links a code may carry. */
@@ -30,14 +31,6 @@ export interface Join {
 }
 const url64 = (b: Uint8Array): string => base64Of(b).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 const from64 = (s: string): Uint8Array => bytesOf(s.replaceAll('-', '+').replaceAll('_', '/'));
-/**
- * Whether an address is on a private network (10/8, 172.16/12, 192.168/16): the only places your
- * devices are called, so a link made elsewhere cannot carry what is kept off your network.
- */
-export const isPrivate = (address: string): boolean => {
-  const [a = -1, b = -1] = address.split(/[.:]/).map(Number);
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-};
 /** The bytes a code of 57 modules holds at correction Q (version 10, qr.ts): a link is never longer,
  * so a code is never finer than an ordinary camera reads at a slant, shown 200 points across. */
 const CODE_BYTES = 151;
@@ -122,6 +115,8 @@ export interface JoinerHost {
   now(): number;
   /** whether Sync (the page, Add, the code) is in front of the person */
   onScreen(): boolean;
+  /** whether + is in front: only then does a new question begin (nearby.ts) */
+  adding(): boolean;
   /** what view() says has changed */
   changed(): void;
   /** the token of the code shown now (null: none shown) */
@@ -144,6 +139,7 @@ interface Scanned {
   role: 'scanned';
   link: Join;
   stage: 'ask' | 'waiting' | 'joining';
+  /** when it was read, then when Join was pressed, then when joining began */
   started: number;
   heard: number;
   sending: boolean;
@@ -156,6 +152,8 @@ interface Showing {
   started: number;
   heard: number;
   yes: boolean;
+  /** when Yes was pressed */
+  yesAt: number;
   /** when the token was used */
   used: number | null;
 }
@@ -260,7 +258,7 @@ export function joinerOf(host: JoinerHost): Joiner {
   function shownToken(): Uint8Array | null {
     const a = at;
     if (a?.role !== 'showing' || !a.yes || a.used !== null || !host.onScreen()) return null;
-    return host.now() - a.heard <= BEGIN_MS ? a.token : null;
+    return host.now() - a.yesAt <= BEGIN_MS ? a.token : null;
   }
 
   /** The join itself, as the one that calls: by a code's token or a number's. */
@@ -274,6 +272,7 @@ export function joinerOf(host: JoinerHost): Joiner {
     me: () => host.me(),
     now: () => host.now(),
     onScreen: () => host.onScreen(),
+    adding: () => host.adding(),
     changed: () => host.changed(),
     post: (peer, body, start) =>
       host.reach(peer, null, (carry) => (start() ? carry(body) : Promise.reject(new Error('it is no longer wanted')))),
@@ -312,6 +311,7 @@ export function joinerOf(host: JoinerHost): Joiner {
   /** The scanned side joins, once the other has said Yes. */
   async function go(a: Scanned): Promise<void> {
     a.stage = 'joining';
+    a.started = host.now();
     host.changed();
     try {
       const joined = await call(a.link.id, a.link.addresses, a.link.token);
@@ -391,7 +391,7 @@ export function joinerOf(host: JoinerHost): Joiner {
         await host.ensureKey();
         if (at !== a) return;
         a.yes = true;
-        a.heard = host.now();
+        a.yesAt = a.heard = host.now();
         host.changed();
         return;
       }
@@ -420,7 +420,10 @@ export function joinerOf(host: JoinerHost): Joiner {
       if (!a) return;
       const now = host.now();
       if (a.role === 'scanned') {
-        if (a.stage === 'joining') return;
+        if (a.stage === 'joining') {
+          if (now - a.started > EXCHANGE_MS) end('silent');
+          return;
+        }
         // a question never answered does not stand for ever
         if (a.stage === 'ask') {
           if (now - a.started > WAIT_MS) end(null);
@@ -444,7 +447,11 @@ export function joinerOf(host: JoinerHost): Joiner {
       } else if (!a.yes && now - a.started > WAIT_MS) {
         host.spent();
         end('time');
-      } else if (now - a.heard > (a.yes ? BEGIN_MS : SILENT_MS)) end('silent');
+      } else if (a.yes && now - a.yesAt > BEGIN_MS) {
+        // however much the other side still knocks, a join that does not begin ends
+        host.spent();
+        end('silent');
+      } else if (!a.yes && now - a.heard > SILENT_MS) end('silent');
     },
     opened: () => {
       said = null;
@@ -500,10 +507,11 @@ export function joinerOf(host: JoinerHost): Joiner {
         return say(a.yes ? 'yes' : 'wait');
       }
       if (k['no'] === true) return say('wait');
+      if (!host.adding()) return null;
       // a code already let go begins nothing; one join at a time: a number or a question stands
       if (token !== host.showing()) return say('no');
       if (nearby.busy() || (a?.role === 'scanned' && a.stage !== 'ask')) return say('busy');
-      at = { role: 'showing', from, name, token, started: now, heard: now, yes: false, used: null };
+      at = { role: 'showing', from, name, token, started: now, heard: now, yes: false, yesAt: 0, used: null };
       said = null;
       host.changed();
       return say('wait');

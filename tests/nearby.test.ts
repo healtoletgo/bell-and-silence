@@ -44,6 +44,7 @@ function side(id: string, name: string, carry: Carry = direct, more: Partial<Nea
     me: () => ({ id, name }),
     now: () => clock.now,
     onScreen: () => s.shown,
+    adding: () => true,
     changed: () => undefined,
     post: (peer, body, start) => (start() ? carry(peer, body) : Promise.reject(new Error('no longer wanted'))),
     join: (_, token) => {

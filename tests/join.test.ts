@@ -1,9 +1,10 @@
 // join: one join at a time, by a code (two Yeses) or a number, between two stores talking through the
 // real code (join.ts, nearby.ts, sync.ts), carried here by a function, with a clock that is set.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { encode } from 'uqr';
-import { type Joiner, joinerOf, joinLink, joinOf, SITE } from '../src/join.ts';
+import { isPrivate, type Joiner, joinerOf, joinLink, joinOf, SITE } from '../src/join.ts';
 import { type Bundle, FORMAT, type Kept, merge } from '../src/merge.ts';
 import { chosenName, cleanName, type Device, makeKey, makeToken, mergeDevices, seal, tokenKey } from '../src/sync.ts';
 import type { Session } from '../src/time/session.ts';
@@ -17,6 +18,7 @@ interface Side {
   name: string;
   j: Joiner;
   shown: boolean;
+  adding: boolean;
   token: Uint8Array | null;
   key: Uint8Array | null;
   keys: number;
@@ -32,6 +34,7 @@ function side(id: string, name: string, sessions: string[] = []): Side {
     id,
     name,
     shown: true,
+    adding: true,
     token: null,
     key: null,
     keys: 0,
@@ -69,6 +72,7 @@ function side(id: string, name: string, sessions: string[] = []): Side {
     me: () => ({ id, name: s.name }),
     now: () => clock.now,
     onScreen: () => s.shown,
+    adding: () => s.adding,
     changed: () => undefined,
     showing: () => s.token,
     spent: () => {
@@ -336,4 +340,68 @@ test('a link that is not another device’s code is not read', () => {
   ])
     assert.equal(joinOf(x), null, x);
   assert.equal(joinOf(`#join=10.0.0.2/8742/d-a/${t}/aVBhZA`)?.name, 'iPad');
+});
+
+test('a name is given and asked for only while + shows; an ask already standing goes on', async () => {
+  net.clear();
+  const a = side('d-aaa', 'iPhone');
+  const b = side('d-bbb', 'iPad');
+  b.adding = false;
+  assert.equal(await a.j.nearby.look(b.id), null);
+  await a.j.nearby.press({ id: b.id, name: 'iPad' });
+  await settle();
+  assert.equal(b.j.nearby.view().attempt, null);
+  b.adding = true;
+  b.token = makeToken();
+  const link = joinOf(linkOf(b));
+  assert.ok(link);
+  b.adding = false;
+  a.j.nearby.cancel();
+  a.j.arrived(link);
+  await a.j.yes();
+  await settle();
+  assert.equal(b.j.view().attempt, null);
+  b.adding = true;
+  await second(a);
+  assert.equal(stage(b), 'showing ask iPhone');
+  b.adding = false;
+  await b.j.yes();
+  await second(a, b);
+  assert.deepEqual(b.done, ['iPhone 0']);
+});
+
+test('after Yes, knocks that never join end it, and the token is closed', async () => {
+  const { a, b } = await scan();
+  const token = b.token ?? makeToken();
+  const knock = async (): Promise<Uint8Array> =>
+    seal(await tokenKey(token), { knock: { from: a.id, name: 'iPhone', to: b.id } });
+  await b.j.answer(await knock());
+  await b.j.yes();
+  for (let i = 0; i < 40; i++) {
+    clock.now += 1000;
+    // answered while it stands, refused once it has ended
+    await b.j.answer(await knock()).catch(() => undefined);
+    b.j.tick();
+  }
+  assert.equal(stage(b), '- silent');
+  assert.equal(b.j.here.token(), null);
+});
+
+test('only a plain private address passes, in a code and in another device’s records', () => {
+  for (const x of ['010.8.8.8', '0172.16.1.1', '10.0.0.01', '8.8.8.8', '10.0.0', '10.0.0.256', '0x0a.0.0.1'])
+    assert.equal(isPrivate(`${x}:8742`), false, x);
+  for (const x of ['10.0.0.2:8742', '172.31.255.255:1', '192.168.1.23']) assert.equal(isPrivate(x), true, x);
+  assert.equal(isPrivate('10.0.0.2:99999'), false);
+  const t = Buffer.from(makeToken()).toString('base64url');
+  assert.equal(joinOf(`${SITE}join/#010.8.8.8,0172.16.1.1/8742/d-x/${t}/eA`), null);
+});
+
+// the shells are not run here: held by their source
+test('every shell can stop being found, and stops looking when told to rest', () => {
+  const text = (f: string): string => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(text('src/studio/devices.ts'), /!key && keyKnown && !nearbyPage\.adding\(\)[^\n]*rest\(\)/);
+  assert.match(text('android/app/src/main/java/com/healtoletgo/bellsilence/Devices.java'), /stopServiceDiscovery/);
+  assert.match(text('ios/App/App/Devices.swift'), /didEnterBackgroundNotification[\s\S]{0,300}stopLooking/);
+  assert.match(text('desktop/shell.ts'), /handle\('rest'/);
+  assert.match(text('desktop/mdns.ts'), /host: /);
 });

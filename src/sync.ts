@@ -49,6 +49,22 @@ export function chosenName(typed: string, system: string | null): string | null 
   return name === '' || name === system ? null : name;
 }
 
+const OCTET = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const ADDRESS = new RegExp(`^${OCTET}\\.${OCTET}\\.${OCTET}\\.${OCTET}(?::([1-9]\\d{0,4}))?$`);
+/**
+ * Whether an address (IPv4, with a port or not) is on a private network (10/8, 172.16/12,
+ * 192.168/16): the only places anything is sent, so a link or a record made elsewhere cannot carry
+ * what is kept off your network. Only the plain form passes, four numbers with no leading zero, so
+ * that what is judged here is what a URL reads (to it, 010 is 8).
+ */
+export function isPrivate(address: string): boolean {
+  const m = ADDRESS.exec(address);
+  if (!m || Number(m[5] ?? 1) > 65_535) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
 /** What a device is, as its icon draws it. */
 export const KINDS = ['computer', 'phone', 'tablet', 'browser'] as const;
 /**
@@ -224,7 +240,9 @@ function messageOf(x: unknown): Message {
     // a name from elsewhere is held to what a name may be
     devices: x['devices']
       .filter(isDevice)
-      .map((d) => (isGone(d) ? d : { ...d, name: cleanName(d.name) || 'A device' })),
+      .map((d) =>
+        isGone(d) ? d : { ...d, name: cleanName(d.name) || 'A device', addresses: d.addresses.filter(isPrivate) },
+      ),
     ...(isDigest(have) ? { have } : {}),
     ...(isRecord(give) ? { give: give as unknown as Bundle } : {}),
     ...(strings(want) ? { want } : {}),

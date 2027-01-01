@@ -67,6 +67,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "took", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "say", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "find", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "rest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "serve", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "answer", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "post", returnType: CAPPluginReturnPromise),
@@ -119,6 +120,9 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             case .failure(let err): call.fail(err)
             }
         }
+    }
+    @objc func rest(_ call: CAPPluginCall) {
+        devices.rest { call.resolve() }
     }
     @objc func find(_ call: CAPPluginCall) {
         devices.find()

@@ -6,6 +6,7 @@ import type { DesktopShell } from '../src/native.ts';
 
 const shell: DesktopShell = {
   say: (o) => ipcRenderer.invoke('say', o),
+  rest: () => ipcRenderer.invoke('rest'),
   find: (f) => {
     ipcRenderer.on('found', (_e, d: Parameters<typeof f>[0]) => f(d));
     return ipcRenderer.invoke('find');

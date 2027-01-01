@@ -113,6 +113,7 @@ interface NativePlugin {
   // written a slice at a time with `file`, read at their file addresses, so no bridge string is large)
   say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
   find(): Promise<void>;
+  rest(): Promise<void>;
   serve(): Promise<void>;
   answer(o: { n: number; body?: string; name?: string }): Promise<void>;
   post(o: { address: string; body?: string; name?: string }): Promise<{ body?: string; file?: string }>;
@@ -148,6 +149,7 @@ type Phone = Pick<
   | 'share'
   | 'say'
   | 'find'
+  | 'rest'
   | 'serve'
   | 'answer'
   | 'post'
@@ -170,6 +172,8 @@ export interface Shell {
   say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
   /** hear each device found on the network: found again, its addresses changed; gone, none */
   find(f: (d: Pick<Device, 'id' | 'addresses'>) => void): Promise<void>;
+  /** stop saying this device is here, and stop looking (say and find begin again) */
+  rest(): Promise<void>;
   /** listen (port 8742; the next free one if it is taken): each request to /window or /sync handed to `answer`, its answer returned (throwing: refused) */
   serve(answer: (path: '/window' | '/sync', body: Uint8Array) => Promise<Uint8Array>): Promise<void>;
   /** POST a body to another native's /sync (an address: IPv4 and port), and its answer */
@@ -186,6 +190,7 @@ const pluginShell = (p: Phone): Shell => {
       ? { network: async (ask: boolean) => (await p.network({ ask })).allowed }
       : {}),
     say: (o) => p.say(o),
+    rest: () => p.rest(),
     find: async (f) => {
       finding ??= p.addListener('found', f);
       await finding;
@@ -253,6 +258,7 @@ export type Answered<T> = { value: T } | { failed: { message: string; stack: str
 /** The desktop's preload, as the page reads it. */
 export interface DesktopShell {
   say(o: { id: string; v: number }): Promise<Answered<Pick<Device, 'name' | 'kind' | 'addresses'>>>;
+  rest(): Promise<Answered<void>>;
   find(f: (d: Pick<Device, 'id' | 'addresses'>) => void): Promise<Answered<void>>;
   serve(answer: (path: '/window' | '/sync', body: Uint8Array) => Promise<Uint8Array>): Promise<Answered<void>>;
   post(address: string, body: Uint8Array): Promise<Answered<Uint8Array>>;
@@ -265,6 +271,7 @@ async function answered<T>(call: Promise<Answered<T>>): Promise<T> {
 }
 const desktopShell = (d: DesktopShell): Shell => ({
   say: (o) => answered(d.say(o)),
+  rest: () => answered(d.rest()),
   find: (f) => answered(d.find(f)),
   serve: (f) => answered(d.serve(f)),
   post: (address, body) => answered(d.post(address, body)),

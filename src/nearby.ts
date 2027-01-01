@@ -31,6 +31,9 @@ export interface NearbyHost {
   now(): number;
   /** whether Sync (the page or its Join) is in front of the person: only then is anything asked or answered */
   onScreen(): boolean;
+  /** whether + (where devices are added) is in front: only then is a name given or asked for, and a
+   * new ask answered. An ask already standing goes on with onScreen() */
+  adding(): boolean;
   /** what view() says has changed */
   changed(): void;
   /** POST to a found device, when its turn comes: `start` says then whether it is still wanted */
@@ -397,7 +400,7 @@ export function nearbyOf(host: NearbyHost): Nearby {
     busy: () => at !== null,
     look: async (id) => {
       try {
-        const x = plain(await host.post(id, json({ look: id }), () => host.onScreen()));
+        const x = plain(await host.post(id, json({ look: id }), () => host.onScreen() && host.adding()));
         return x && isName(x['name']) ? x['name'] : null;
       } catch (err) {
         host.note('look at a device nearby', err);
@@ -429,7 +432,9 @@ export function nearbyOf(host: NearbyHost): Nearby {
     },
     tick: () => {
       const a = at;
-      if (!a || a.joining) return;
+      if (!a) return;
+      // however it goes, a join that does not end is given up
+      if (a.joining) return host.now() - a.started > 2 * ATTEMPT_MS ? end('silent') : undefined;
       if (!host.onScreen()) return cancel();
       const now = host.now();
       if (a.role === 'b' && !a.agreed) {
@@ -450,9 +455,10 @@ export function nearbyOf(host: NearbyHost): Nearby {
         return await matched(body);
       }
       if (!host.onScreen()) return null;
+      if ('public' in x) return revealed(x['public']);
+      if (!host.adding()) return null;
       if (x['look'] === host.me().id) return json({ name: named(host.me().name) });
       if ('ask' in x) return asked(x['ask']);
-      if ('public' in x) return revealed(x['public']);
       return null;
     },
     token: () => {

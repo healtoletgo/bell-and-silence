@@ -52,6 +52,11 @@ final class DevicesShell {
         config.timeoutIntervalForRequest = Self.waitS
         config.waitsForConnectivity = false
         session = URLSession(configuration: config)
+        // out of front, no one is looked for (the page asks again when it is back)
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            self.queue.async { self.stopLooking() }
+        }
     }
 
     // ---------- serve ----------
@@ -248,6 +253,25 @@ final class DevicesShell {
             self.browse()
         }
     }
+    /// Stop looking; what was found stays, so that devices joined are still synced with.
+    private func stopLooking() {
+        browser?.cancel()
+        browser = nil
+        present.removeAll()
+    }
+    /// Stop saying this device is here, and stop looking: say and find begin again.
+    func rest(_ done: @escaping () -> Void) {
+        queue.async {
+            self.stopLooking()
+            self.found.removeAll()
+            self.listener?.cancel()
+            self.listener = nil
+            self.service = nil
+            self.said = -1
+            self.settle(.failure(DevicesError("stopped")))
+            done()
+        }
+    }
     /// Browsing, started again a few seconds after it fails.
     private func browse() {
         let b = NWBrowser(for: .bonjour(type: Self.type, domain: nil), using: .tcp)
@@ -309,7 +333,7 @@ final class DevicesShell {
     // ---------- post ----------
     /// POST a body to another device's /sync (an address: IPv4 and port), and its answer (refused past the cap).
     func post(_ address: String, _ body: Data, _ done: @escaping (Result<Data, Error>) -> Void) {
-        guard address.range(of: #"^\d+\.\d+\.\d+\.\d+:\d+$"#, options: .regularExpression) != nil,
+        guard address.range(of: #"^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d):[1-9]\d{0,4}$"#, options: .regularExpression) != nil,
               let url = URL(string: "http://\(address)/sync") else { return done(.failure(DevicesError("not an address"))) }
         var rq = URLRequest(url: url)
         rq.httpMethod = "POST"

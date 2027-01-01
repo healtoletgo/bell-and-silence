@@ -418,6 +418,12 @@ public class NativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void rest(PluginCall call) {
+        devices.rest();
+        call.resolve();
+    }
+
+    @PluginMethod
     public void find(PluginCall call) {
         devices.find();
         call.resolve();

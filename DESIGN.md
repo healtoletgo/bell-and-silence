@@ -2702,9 +2702,17 @@ share; `devices.ts` gives it the network, the clock and what is kept.
 `sync(here, carry, token)`, unchanged. `src/nearby.ts` (pure; tests/nearby.test.ts) is the exchange,
 `devices.ts` what gives it the network, the clock and your key.
 
-- **Only while Sync is on screen** (the page or its Join, no player over it, never during a sit): a
-  found device is asked, and an ask answered. Nothing is added to what is broadcast. Until a page
-  calls `nearbyOn`, neither happens.
+- **Names only while + shows.** A found device is asked its name, and a new ask (by number or code)
+  answered, only while + is in front (`adding()`); an ask already standing goes on while its screen
+  is (`shown()`). Nothing is added to what is broadcast. With no key, the advertisement and the
+  search stop once + is closed and no join is under way; with a key they go on, for the devices
+  joined. Out of front a phone stops looking (an iPhone keeps answering while it runs; Android rests
+  whole, unless a sit plays).
+- **What the network sees.** The advertisement holds a random id, a version and a port, no name.
+  Its host record is the system's: on an iPhone and a Mac it is the computer's mDNS name
+  ("Robins-iPhone.local"), which comes from the device's name, so anyone on the network who looks
+  can read it (neither NWListener nor `dns-sd -R` takes another). On Windows and Linux the host is
+  the id.
 - **Bodies** go over `/sync`, JSON with binary in base64, under 4 KB. A presses, B is asked:
 
   | | A sends | B answers |

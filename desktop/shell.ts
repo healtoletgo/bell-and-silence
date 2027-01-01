@@ -138,7 +138,7 @@ export function installShell(page: () => WebContents | null): () => void {
   });
   handle('serve', () => listening);
 
-  const bonjour = mdns();
+  let bonjour = mdns();
   let said: string | null = null;
   handle('say', async (o: { id: string; v: number }) => {
     await listening;
@@ -165,6 +165,13 @@ export function installShell(page: () => WebContents | null): () => void {
     }
     finding = true;
     bonjour.find(heard);
+  });
+  handle('rest', () => {
+    bonjour.stop();
+    bonjour = mdns();
+    said = null;
+    finding = false;
+    found.clear();
   });
   handle(
     'post',

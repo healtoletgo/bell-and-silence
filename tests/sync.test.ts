@@ -124,6 +124,21 @@ test('digest and lacking: what one lacks or holds differently is given; what the
   assert.deepEqual(lacking(mine, mine), { give: [], want: [] });
 });
 
+test('another device’s records keep only plain private addresses', async () => {
+  const { a, b } = pair();
+  const theirs: Device = {
+    id: 'c',
+    name: 'C',
+    kind: 'phone',
+    addresses: ['010.8.8.8:80', '8.8.8.8:80', '10.0.0.9:8742'],
+    met: 5,
+  };
+  a.d.known = [theirs];
+  await sync(a.here, b.carrier);
+  const kept = b.d.known.find((d) => d.id === 'c');
+  assert.deepEqual(kept && 'addresses' in kept ? kept.addresses : null, ['10.0.0.9:8742']);
+});
+
 test('seal and open: a body opens only with its key, and is never the same twice', async () => {
   const k = makeKey();
   const x = { version: 7, devices: [], have: { objects: {}, sessions: {}, files: [] } };

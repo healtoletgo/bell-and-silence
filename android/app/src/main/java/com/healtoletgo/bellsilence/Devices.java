@@ -75,7 +75,7 @@ final class Devices {
     private static final String TYPE = "_bellsilence._tcp";
     private static final String CSP =
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-    private static final Pattern ADDRESS = Pattern.compile("\\d+\\.\\d+\\.\\d+\\.\\d+:\\d+");
+    private static final Pattern ADDRESS = Pattern.compile("((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d):[1-9]\\d{0,4}");
 
     private final Context context;
     private final Tell page;
@@ -597,13 +597,21 @@ final class Devices {
         hush();
         if (server != null) closeQuietly(server);
         server = null;
+        // looking stops too: the page asks again coming to the front
+        line.execute(() -> {
+            if (finding != null) nsd.stopServiceDiscovery(finding);
+            finding = null;
+            toResolve.clear();
+            if (Build.VERSION.SDK_INT >= 34) for (NsdManager.ServiceInfoCallback f : new ArrayList<>(followed.values())) nsd.unregisterServiceInfoCallback(f);
+            followed.clear();
+            present.clear();
+            found.clear();
+        });
     }
 
     /** The page is gone: nothing answers here any more. */
     synchronized void close() {
         rest();
-        if (finding != null) nsd.stopServiceDiscovery(finding);
-        if (Build.VERSION.SDK_INT >= 34) for (NsdManager.ServiceInfoCallback f : new ArrayList<>(followed.values())) nsd.unregisterServiceInfoCallback(f);
         lines.shutdown();
         line.shutdown();
     }
