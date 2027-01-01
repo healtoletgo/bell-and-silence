@@ -8,7 +8,7 @@ import type { CodeView } from '../join.ts';
 import { digest, isGone } from '../merge.ts';
 import { appKind, shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
-import { type Page, page, part as section } from '../pages.ts';
+import { focusTitle, type Page, page, part as section } from '../pages.ts';
 import { list, row } from '../row.ts';
 import * as K from '../score/index.ts';
 import type { Device } from '../sync.ts';
@@ -483,7 +483,7 @@ function allow(): void {
 }
 const toAdd = (): void => {
   // what ended before is not said again on a new visit
-  heard = lastSaid();
+  hush();
   scanFailed = '';
   go({ view: 'sync', part: 'add' });
 };
@@ -560,7 +560,7 @@ function mainPage(): void {
     .map((d, i) => deviceRow(d, i === 0, now));
   if (hr) rows.push(healthRowOf(hr));
   rows.sort((a, b) => a.far - b.far);
-  const mine_ = section('', [list([rowOf(me)])], true);
+  const mine_ = section(here, [list([rowOf(me)])], true);
   mine_.classList.add('here');
   words.push(mine_);
 
@@ -635,12 +635,16 @@ function lastSaid(): CodeView['said'] {
   byNumber = n;
   return latest && (latest === c || latest === n) ? latest : (c ?? n);
 }
-/** One already gone from the screen: + was pressed after it. */
-let heard: CodeView['said'] = null;
+/** Those gone from the screen: + was pressed after them, or a question has stood since. */
+const heard = new WeakSet<object>();
+/** What has ended so far is not said again. */
+function hush(): void {
+  for (const s of [joinNow().said, nearbyNow().said]) if (s) heard.add(s);
+}
 function saidNow(): string | null {
   if (scanFailed) return `Could not join: ${scanFailed.replace(/\.$/, '')}.`;
   const s = lastSaid();
-  return s && s !== heard ? nearbyEnded(s.outcome, s.name) : null;
+  return s && !heard.has(s) ? nearbyEnded(s.outcome, s.name) : null;
 }
 const asked = (): Question | null => question(joinNow(), nearbyNow(), !shell);
 
@@ -735,8 +739,11 @@ export function drawSync(): void {
   // on the way back to Sync after a join, the pages passed are not drawn or said
   if (ui.view !== 'sync' || (toMain && part !== null)) return;
   const q = asked();
-  // a question since then says more than a scan that failed before it
-  if (q) scanFailed = '';
+  // a question says more than what ended, or a scan that failed, before it
+  if (q) {
+    scanFailed = '';
+    hush();
+  }
   // a question takes a page of its own, so that Back, Escape and a swipe answer No
   if (q && part !== 'ask' && !leaving) {
     go({ view: 'sync', part: 'ask' }, part === 'scan');
@@ -766,9 +773,10 @@ export function drawSync(): void {
   if (!held) return;
   const to =
     (key ? root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) : null) ??
-    // what was held is gone: Back, which answers nothing by a stray press
-    (held.isConnected ? held : root.querySelector<HTMLElement>('header.head button'));
-  to?.focus({ preventScroll: true });
+    (held.isConnected ? held : null);
+  // what was held is gone: the title, which answers nothing by a stray press
+  if (to) to.focus({ preventScroll: true });
+  else focusTitle(root);
   if (caret && to instanceof HTMLInputElement) to.setSelectionRange(caret[0] ?? null, caret[1] ?? null);
 }
 
@@ -811,6 +819,8 @@ export function showSync(next: Part): void {
   render();
   const words = $('sync').querySelector('.words');
   if (turned && words) words.scrollTop = 0;
+  // another page of Sync: its title, as an opened page's (the camera keeps its Cancel)
+  if (turned && !came && next !== 'scan') focusTitle($('sync'));
   devicesOpened(next === 'add');
   if (next === 'add') lookForCamera();
   lookHealth();

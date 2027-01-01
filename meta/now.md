@@ -36,8 +36,9 @@ public, so no keys and nothing private. Last written 2027-01-01.
   Decided: design as if it is granted, ask when the screens are built. Every device's name can also be changed in the app, by a pencil on Sync, whatever the system says.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
   Disconnect, not Remove, everywhere. Decided: the device that shows the code asks Yes too, and nothing goes over before it; an older app is never joined.
-- **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
-  privacy page needs a line for it, which waits for Shawn.
+- **Built on branch `nearby`, not merged or released:** the exchange and the joining screens (Add, the question, the website's camera, the
+  pencil, Disconnect). Walked with two copies over a faked network in headless Chrome; no real phone, camera or network yet. Nothing of it
+  goes out before the privacy page's words.
 
 **Waits for Shawn**
 
