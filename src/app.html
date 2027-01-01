@@ -10,81 +10,6 @@
     >
     <!-- head -->
     <style>
-    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts; its pictures are beside it */
-    :root {
-      --bg: #edf4f9;
-      --ink: #14252f;
-      --muted: #465a67;
-      --line: #c3d3de;
-      --select: #0d6480;
-      --button: #ffc24a;
-      --button-ink: #241a02;
-      color-scheme: light dark;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0b1022;
-        --ink: #eef1f8;
-        --muted: #a9b2cb;
-        --line: #313a5e;
-        --select: #7fd0e6;
-        --button: #ffcb5c;
-        --button-ink: #1a1404;
-      }
-    }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font:
-        18px / 1.55 "Alegreya Sans",
-        "Segoe UI",
-        ui-sans-serif,
-        sans-serif;
-    }
-    .mark {
-      display: block;
-      width: 46px;
-      margin-bottom: 14px;
-    }
-    main {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 48px 16px 64px;
-    }
-    h1 {
-      margin: 0 0 4px;
-      font-size: 34px;
-      font-family: "Alegreya", Georgia, serif;
-      font-weight: 500;
-    }
-    h2 {
-      margin: 32px 0 4px;
-      font-size: 24px;
-      font-family: "Alegreya", Georgia, serif;
-      font-weight: 500;
-    }
-    p,
-    li {
-      margin: 0 0 10px;
-    }
-    ul {
-      padding-left: 20px;
-    }
-    .when {
-      color: var(--muted);
-      font-size: 14px;
-    }
-    a {
-      color: var(--select);
-    }
-    footer {
-      margin-top: 40px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 14px;
-    }
     p {
       text-wrap: pretty;
     }
@@ -294,7 +219,7 @@
       padding: 13px 24px;
       border-radius: 999px;
       background: var(--button);
-      color: var(--button-ink);
+      color: var(--sage-ink);
       font-weight: 600;
       text-decoration: none;
     }
