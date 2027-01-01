@@ -1,14 +1,14 @@
 // The Sync page (DESIGN.md, "Sync"), from Home's ⋯: this device, your other devices and Apple Health or
 // Health Connect, each a name, how it stands and a line of your sessions; + to add one (Add, Join);
-// and Export everything and Import at the foot. What it says is worked out in sync-state.ts; your
+// and Export everything and Import at the foot, under a line. What it says is worked out in sync-state.ts; your
 // devices are devices.ts, Health is health.ts.
 import { $, el, fail, noteError } from '../dom.ts';
-import { ICONS, moonIcon, SUN_ICON } from '../icons.ts';
+import { ICONS } from '../icons.ts';
 import { digest, isGone } from '../merge.ts';
 import { appKind, shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
+import { type Page, page } from '../pages.ts';
 import * as K from '../score/index.ts';
-import { theme } from '../theme.ts';
 import { everything, onKept } from '../time/db.ts';
 import { isOther, type OtherSession } from '../time/other.ts';
 import { type Sat, sameSessions } from '../time/same.ts';
@@ -47,7 +47,6 @@ import {
   showHealthConnect,
 } from './health.ts';
 import { keptFiles } from './media.ts';
-import { moonPhase } from './moon.ts';
 import { back, go } from './nav.ts';
 import { onOthers, others, othersRead } from './others.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
@@ -153,18 +152,9 @@ function word(text: string, run: () => void): HTMLButtonElement {
   b.addEventListener('click', run);
   return b;
 }
-function head(title: string, plus?: HTMLElement): HTMLElement {
-  const h = el('header', 'phead shead2');
-  const b = el('button', 'iconbtn');
-  b.type = 'button';
-  b.setAttribute('aria-label', 'Back');
-  b.title = 'Back';
-  b.innerHTML = ICONS.back;
-  b.addEventListener('click', back);
-  h.append(b, el('h2', null, title));
-  if (plus) h.append(plus);
-  return h;
-}
+/** The page's head, and its shell (pages.ts). */
+const head = (title: string, line = '', acts: HTMLElement[] = []): Page =>
+  page('sync', { title, line, acts, column: '592px' });
 interface Row {
   key: string;
   name: string;
@@ -444,7 +434,6 @@ function mainPage(root: HTMLElement): void {
   const owed = healthOwed();
   const owes = owed.length;
   const hr = isPhone() ? healthRow(h, owed, healthWrote()) : null;
-  // no claim before what it rests on is read
   const ready = keptRead && (!isPhone() || healthKnown());
   const can = adds(h, healthWrote());
   const more = can.length > 1 || healthCannot(h);
@@ -466,23 +455,15 @@ function mainPage(root: HTMLElement): void {
     health: { name: healthName(), row: hr, owed: owes },
     ...(wasRemoved() ? { removed: removedSaid() } : {}),
   };
-  const top = el('div', 'sglance');
-  const said = el('p', null, sentence(glance));
+  // no claim before what it rests on is read
+  const said = head('Sync', ready ? sentence(glance) : '', [plus]).line;
   said.setAttribute('role', 'status');
-  const sky = el('span', 'sbody');
-  sky.setAttribute('aria-hidden', 'true');
-  sky.innerHTML = theme() === 'day' ? SUN_ICON : moonIcon(moonPhase(now));
-  top.append(said, sky);
   if (!ready) {
-    said.textContent = '';
-    const col = el('div', 'acol');
-    col.append(top);
-    root.append(head('Sync', plus), col, foot());
+    root.append(foot());
     return;
   }
 
   const col = el('div', 'acol');
-  col.append(top);
   if (glance.blocked) col.append(el('p', 'ssay', NEARBY()));
 
   const me: Row = { key: 'here', name: `This ${hereSaid()}`, line: { mine: myLine(new Set()), others: [] }, far: 0 };
@@ -500,13 +481,11 @@ function mainPage(root: HTMLElement): void {
         ? word(`Add a device or ${healthName()}`, () => go({ view: 'sync', part: 'add' }))
         : word('Join a device', () => toJoin()),
     );
-  root.append(head('Sync', plus), col, foot());
+  root.append(col, foot());
 }
 
 function foot(): HTMLElement {
   const land = el('div', 'sland');
-  land.innerHTML =
-    '<svg viewBox="0 0 390 112" preserveAspectRatio="none" aria-hidden="true"><path class="h2" d="M0 46C70 22 130 54 210 50S330 18 390 36V112H0Z"/><path class="h3" d="M0 74C80 90 150 64 230 70S340 90 390 72V112H0Z"/></svg>';
   const acts = el('div', 'acol sacts');
   const exp = el('div');
   exp.append(
@@ -575,7 +554,8 @@ function addPage(root: HTMLElement): void {
         'This phone’s Health Connect cannot keep meditation sessions yet. A system update may add it.',
       ),
     );
-  root.append(head('Add'), list);
+  head('Add');
+  root.append(list);
 }
 
 function joinPage(root: HTMLElement): void {
@@ -597,7 +577,7 @@ function joinPage(root: HTMLElement): void {
       el(
         'p',
         'sbig',
-        `Bell & Silence is not allowed to use your local network, so this ${here} cannot meet your other devices.`,
+        `Bell & Silence is not allowed to use your local network, so this ${here} cannot reach your other devices.`,
       ),
       el('p', null, NEARBY()),
     );
@@ -636,7 +616,8 @@ function joinPage(root: HTMLElement): void {
     if (scanFailed) col.append(el('p', 'ssay warn scen', `Could not join: ${scanFailed.replace(/\.$/, '')}.`));
     if (code.qr) col.append(el('p', 'scen dim', 'Works once, for two minutes. Then a new one shows.'));
   }
-  root.append(head('Join a device'), col);
+  head('Join a device');
+  root.append(col);
 }
 
 /** Draw the page as it is now (nothing, when it is not shown), keeping its place and focus. */
@@ -646,7 +627,6 @@ export function drawSync(): void {
   const at = root.scrollTop;
   const focus = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['key'] : undefined;
   root.replaceChildren();
-  root.setAttribute('aria-label', part === 'add' ? 'Add' : part === 'join' ? 'Join a device' : 'Sync');
   if (part === 'add') addPage(root);
   else if (part === 'join') joinPage(root);
   else mainPage(root);

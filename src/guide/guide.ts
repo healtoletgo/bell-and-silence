@@ -101,10 +101,10 @@ function colours(): void {
 const TYPE: readonly (readonly [string, string, string])[] = [
   [
     'Wordmark',
-    '<header class="hhead g-flat"><h1 class="logo"><span class="wordmark"><span class="wm">Bell &amp; Silence</span><span class="sub">Meditation timer</span></span></h1></header>',
-    '.wm',
+    '<header class="head g-flat"><div class="htitle"><h2><span class="hname">Bell &amp; Silence</span></h2></div></header>',
+    '.hname',
   ],
-  ['Score title', '<header class="ehead"><div class="shead"><h3>Loving-kindness</h3></div></header>', 'h3'],
+  ['Page title', '<header class="head g-flat"><div class="htitle"><h2>Loving-kindness</h2></div></header>', 'h2'],
   ['Fixed duration', '<span class="lenfixed">120<span class="u">m</span></span>', '.lenfixed'],
   ['Sheet title', '<div class="shead"><h3>Focus and rest</h3></div>', 'h3'],
   [

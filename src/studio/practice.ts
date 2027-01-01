@@ -2,16 +2,15 @@
 // "The practice page". It works on the open score (doc.root), as the editor does.
 
 import { $, el, fail } from '../dom.ts';
-import { iconButton } from '../icons.ts';
+import { page } from '../pages.ts';
 import * as K from '../score/index.ts';
 import { themeColor } from '../theme.ts';
 import { openEditor } from './edit.ts';
 import { arcMarks, darkScene, footOf, paintStill, shapeOf } from './look.ts';
-import { back } from './nav.ts';
 import { layOut } from './notation.ts';
 import { soundButton } from './player.ts';
 import { bellsSaid } from './ringing.ts';
-import { durationEditor, moreOf, nameDot, pageCtx, redrawPage, shownName } from './sheet.ts';
+import { changedSaid, durationEditor, moreOf, pageCtx, redrawPage, shownName } from './sheet.ts';
 import { doUndo, needsText, root, S } from './store.ts';
 
 /** Draw the practice page. */
@@ -19,21 +18,22 @@ export function renderPractice(): void {
   const host = $('practice');
   redrawPage(host, renderPractice, () => {
     const id = root();
-    const head = el('header', 'phead');
-    const name = el('h2', 'ptitle', shownName(id));
     const words = el('div', 'pwords');
-    const title = el('div', 'pnameline');
-    title.append(name);
-    const dot = nameDot(id);
-    if (dot) title.append(dot);
-    words.append(title);
     for (const line of (K.resolve(S, id, 'notes') ?? '').split('\n'))
       if (line.trim()) words.append(el('p', null, line));
 
     const start = el('div', 'pstart');
     const c = pageCtx(start);
-    head.append(iconButton('back', 'Back', back), moreOf(c, name));
-    host.append(head, words, start);
+    const head = page('practice', {
+      title: shownName(id),
+      label: 'Practice',
+      changed: changedSaid(id),
+      acts: [],
+      column: '512px',
+    });
+    // its … asks for a name where the name stands
+    head.head.append(moreOf(c, head.name));
+    host.append(words, start);
     // laid out first: the duration reads what the whole comes to
     try {
       start.append(...figureOf(id, host));
@@ -41,7 +41,7 @@ export function renderPractice(): void {
       durationEditor(c);
       if (L && !L.fits) start.append(el('p', 'pshort', `Too short to play: this ${needsText(L.required)}.`));
     } catch (err) {
-      fail(['work out the times of', name.textContent ?? 'this practice'], err, { label: 'Undo', run: doUndo });
+      fail(['work out the times of', shownName(id)], err, { label: 'Undo', run: doUndo });
     }
     const edit = el('button', 'pedit', 'Edit');
     edit.type = 'button';

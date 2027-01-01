@@ -3,7 +3,7 @@
 import build from 'virtual:build';
 import { $, copyButton, el } from '../dom.ts';
 import { ICONS } from '../icons.ts';
-import { back } from './nav.ts';
+import { page } from '../pages.ts';
 import { stateText } from './state.ts';
 import { render, ui } from './ui.ts';
 
@@ -14,8 +14,7 @@ export function showAbout(): void {
 }
 
 export function installAbout(): void {
-  $('aboutBack').addEventListener('click', back);
-  $('aboutHead').append(copyButton('Copy the state of the app', stateText));
+  page('about', { title: 'About', acts: [], column: '592px' });
   const date = new Date(build.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
   // the build's own line leads to what it was made from: that commit, whatever has changed since
   const source = el('p', 'afull');
@@ -31,10 +30,7 @@ export function installAbout(): void {
     el('p', 'aversion', `Version ${build.name}`),
     el('p', null, `Build ${build.build}, ${date}`),
     source,
-    el(
-      'p',
-      'anote',
-      'The copy button above takes everything the app keeps, your practices, sessions and notes, for when something fails.',
-    ),
+    copyButton('Copy a report', stateText, true),
+    el('p', 'anote', 'All the app keeps: practices, sessions and notes. For when something fails.'),
   );
 }
