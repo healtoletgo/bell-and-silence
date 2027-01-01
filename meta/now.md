@@ -17,7 +17,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
 
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note on a session is saved at each pause in writing; a reload within half a second of the last letter loses only what came after the last pause.
-- **TestFlight and Google's internal testers both have 756**, with this Time and a mended address check in sync links. The closed test still has 577.
+- **TestFlight and Google's internal testers were sent 793** (2027-01-01): the new look, the safe store, the watch's sessions kept until they arrive; no joining. The closed test still has 577.
 - **Live (2027-01-01): the new look** (`review/look/`): one header, a sky at half speed behind pages of words, List 2 on a paler ground, Sync, + and About laid
   out anew. An opened page's title takes the focus. Not tried on a real phone: the sky under a finger, the swipe back.
 - **Shawn, 2027-01-01, then left: "I accept all recommendations. Please proceed without me."**
