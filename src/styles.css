@@ -4429,13 +4429,13 @@ button.stop .sname {
 }
 .timehead {
   display: flex;
-  align-items: center;
+  /* the arrow where every page's is: at the top of the head, as far down as theirs */
+  align-items: flex-start;
   gap: 4px;
   flex: none;
-  min-height: calc(64px * var(--k));
-  padding: max(8px, env(safe-area-inset-top, 0px), var(--bar-top))
-    max(8px, env(safe-area-inset-right, 0px), var(--bar-right)) 4px
-    max(6px, env(safe-area-inset-left, 0px), var(--bar-left));
+  min-height: calc(var(--head-top) + 54px * var(--k));
+  padding: var(--head-top) max(10px, env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+    max(10px, env(safe-area-inset-left, 0px), var(--bar-left));
 }
 .tplace {
   flex: 1;
