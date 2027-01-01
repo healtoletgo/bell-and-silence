@@ -29,7 +29,7 @@ import { onOthers, others, othersSettled, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
 import { pushUndo } from './store.ts';
 import { drawHours, drawRows, paint, type Rows, type Shown, sizeCanvas } from './time-draw.ts';
-import { installHands } from './time-gesture.ts';
+import { installGestures } from './time-gesture.ts';
 import { appsOf, dayPage, sessionPage } from './time-sheet.ts';
 import { exportSession } from './transfer.ts';
 import { ui } from './ui.ts';
@@ -90,6 +90,10 @@ function shownDays(days: Days): Days {
 const query = (): HTMLInputElement => $('timeQ');
 /** The list of what there is to find, made for these sessions. */
 let listed: Days | null = null;
+/** Made before other apps had answered: its lines have no numbers yet. */
+let unsure = false;
+/** A finger or the mouse is down on the list, which is then left as it is. */
+let onList = false;
 /** The head and the field, as `find` says. */
 function drawFind(days: Days): void {
   const q = place.find;
@@ -110,9 +114,16 @@ function drawFind(days: Days): void {
   if (q !== null && input.value !== q) input.value = q;
   const ask = $('timeAsk');
   ask.hidden = !asking;
+  // the number found is said as it changes, while Find is open
+  $('timeSum').setAttribute('aria-live', q === null ? 'off' : 'polite');
   // made once for these sessions, and kept while hidden: clearing the field is a keystroke too
-  if (asking && listed !== days) {
+  const settled = othersSettled();
+  if (asking && (listed !== days || unsure === settled) && !(onList && listed)) {
     listed = days;
+    unsure = !settled;
+    const held = ask.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement).dataset['q']
+      : undefined;
     ask.replaceChildren(
       ...listsOf(days.sits, wordsNow(days)).flatMap((list) => [
         el('h3', null, list.head),
@@ -120,11 +131,13 @@ function drawFind(days: Days): void {
           const b = el('button');
           b.type = 'button';
           b.dataset['q'] = x.said;
-          b.append(el('span', null, x.said), el('span', null, x.n.toLocaleString('en')));
+          b.append(el('span', null, x.said), el('span', null, settled ? x.n.toLocaleString('en') : ''));
           return b;
         }),
       ]),
     );
+    if (held !== undefined)
+      [...ask.querySelectorAll('button')].find((b) => b.dataset['q'] === held)?.focus({ preventScroll: true });
   }
 }
 /** Made again from the place, nothing kept of where it was scrolled. */
@@ -294,12 +307,17 @@ function standOf(days: Days, id: string): string | null {
   return (days.sits.find((s) => s.id === id) ?? days.sits.find((s) => s.also.some((x) => x.id === id)))?.id ?? null;
 }
 
+/** At All with nothing to scroll to: a sheet's room under it makes it longer than the screen. */
+const allShown = (): boolean => !!v && v.laid.scale === 'all' && v.laid.full + over <= v.H + 1;
+const unname = (): void => {
+  $('timeAt').hidden = true;
+};
 /** Draw what is near the scroll, and the words of the head. */
 function draw(force: boolean): void {
   if (!v) return;
   const s = scroller().scrollTop;
-  // All is never longer than the screen: a finger slid on it names places, and scrolls nothing
-  scroller().classList.toggle('far', v.laid.scale === 'all');
+  // with all of All on the screen, a finger slid on it names places and scrolls nothing
+  scroller().classList.toggle('far', allShown());
   if (force || Math.abs(s - painted) > v.H * 0.7) {
     painted = s;
     paint($('timeCanvas'), v, dpr, s);
@@ -324,8 +342,8 @@ function say(s: number): void {
     return `${(MONTHS[m.m] ?? '').slice(0, 3)} ${m.y}`;
   };
   if (days.found) {
-    // not shown: the field is the head then, with the count and hours of all found under it
-    title = 'Found';
+    // no title: the field is the head then, with the count and hours of all found under it
+    title = '';
   } else if (laid.scale === 'days') {
     const m = monthAt(Math.floor(dayAt(laid, s + 4)));
     title = `${MONTHS[m.m]} ${m.y}`;
@@ -420,11 +438,14 @@ function frame(t: number, d: number, y: number): void {
  * time it is drawn, so a slow one drops some and none waits. With reduced motion, a cut. */
 function move(t0: number, t1: number, d: number, y0: number, y1: number, then?: () => void): void {
   let raf = 0;
+  unname();
   const done = (): void => {
     cancelAnimationFrame(raf);
     motion = null;
     frame(t1, d, y1);
     stopped();
+    // left on the way: the place is as it was last written, not where a hidden page says
+    if (!v || !$('timeField').clientWidth) return;
     place.scale = scaleAt(t1);
     place.at = v && !atEnd() ? v.days.first + dayAt(v.laid, scroller().scrollTop) : null;
     renderTime();
@@ -467,7 +488,7 @@ function to(scale: Scale, d: number, at = 0, then?: () => void): void {
 const toEnd = (scale: Scale): void => {
   if (v) to(scale, v.days.N - 0.001, v.H);
 };
-/** Fingers: the day under them stays under them. */
+/** Two fingers: the day under them stays under them. */
 function grab(y: number, on: EventTarget[]): boolean {
   finishMotion();
   if (!v || scalesFor(v.days.N).length < 2 || $('time').classList.contains('asking')) return false;
@@ -910,6 +931,8 @@ export function installTime(draw_: () => void): void {
   s.addEventListener(
     'scroll',
     () => {
+      // what was named under the pointer is no longer there
+      unname();
       // while the distance changes, each picture draws itself
       if (!v || ui.view !== 'time' || motion || pinch) return;
       draw(false);
@@ -937,16 +960,14 @@ export function installTime(draw_: () => void): void {
   s.addEventListener('pointercancel', () => {
     pointed = false;
   });
-  installHands($('time'), s, {
+  installGestures($('time'), s, {
     begin: grab,
     pinch: spread,
     settle: release,
-    far: () => !motion && !pinch && v?.laid.scale === 'all',
+    far: () => !motion && !pinch && allShown(),
     near: () => !motion && !pinch && !!v && v.laid.scale !== 'days',
     name: nameAt,
-    unname: () => {
-      $('timeAt').hidden = true;
-    },
+    unname,
     go: (y) => {
       if (v) near(dayAt(v.laid, y + s.scrollTop));
     },
@@ -978,13 +999,34 @@ export function installTime(draw_: () => void): void {
   query().addEventListener('input', () => find(query().value));
   // the keyboard's own search key puts it away
   query().addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') query().blur();
+    if (e.key === 'Enter' && !e.isComposing) query().blur();
   });
+  const ask = $('timeAsk');
+  for (const type of ['touchstart', 'mousedown'])
+    ask.addEventListener(
+      type,
+      () => {
+        onList = true;
+      },
+      { passive: true },
+    );
+  // not pointerup: a finger that scrolls the list is still down when the pointer is cancelled
+  for (const type of ['touchend', 'touchcancel', 'mouseup'])
+    window.addEventListener(type, () => {
+      if (!onList) return;
+      onList = false;
+      // after the press this ends
+      window.setTimeout(() => {
+        if (ui.view === 'time' && unsure && othersSettled()) renderTime();
+      });
+    });
   $('timeAsk').addEventListener('click', (e) => {
     const said = closest(e.target, 'button')?.dataset['q'];
     if (said === undefined) return;
     query().blur();
     find(said);
+    // the line pressed is hidden now: the keyboard goes to what it found
+    scroller().focus({ preventScroll: true });
   });
   // the page could not be made again while it was typed in: now it can (after the press that left it)
   sheet().addEventListener('focusout', () => {

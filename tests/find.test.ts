@@ -59,6 +59,31 @@ test('"3 stars" is one word, never "3"', () => {
   assert.ok(!matches(wordsOf({ ...(days.sits[0] as Sit), day: 0, secs: 600, notes: '' }), termsOf('3')));
 });
 
+const one = (more: Partial<Sit>): string => wordsOf({ ...(days.sits[1] as Sit), ...more });
+const has = (hay: string, q: string): boolean => matches(hay, termsOf(q));
+
+test('a length is one word, however it is said', () => {
+  const long = one({ secs: 4200 });
+  assert.ok(!has(long, '10m'), '1h 10m is not 10m');
+  for (const q of ['1h 10m', '1h10m', '1 hour', '1 hour 10 minutes', '1h']) assert.ok(has(long, q), q);
+  for (const q of ['45m', '45 min', '45 mins', '45 minutes', '45']) assert.ok(has(one({ secs: 2700 }), q), q);
+  assert.ok(has(one({ notes: 'a 10 minute walk' }), '10 min'));
+});
+
+test('quotes and punctuation do not hide a word; an emoji is one', () => {
+  const hay = one({ notes: "“It’s” 'open', calm&quiet 🙏" });
+  for (const q of ['open', 'quiet', 'calm', 'its', "it's", '‘open’', '🙏']) assert.ok(has(hay, q), q);
+  assert.ok(!has(one({}), '🙏'));
+  assert.deepEqual(termsOf('🙏').length, 1);
+});
+
+test('"5 St James" in a note is not 5 stars', () => {
+  const note = one({ notes: 'at 5 St James' });
+  assert.ok(has(note, '5 St James'));
+  assert.ok(!has(note, '5 stars'));
+  assert.ok(!has(one({ notes: '', rating: 5 }), '5 St James'));
+});
+
 test('what a list counts is what pressing it finds', () => {
   const lists = listsOf(days.sits, words);
   assert.deepEqual(

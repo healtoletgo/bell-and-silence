@@ -333,6 +333,8 @@ export function installStudio(): void {
     if (ui.view === 'time' && e.key === 'Escape') {
       // in Find's field, Esc is Find's: not the browser's clearing of it
       if (closest(e.target, '#timeQ')) {
+        // an input method's Esc is its own
+        if (e.isComposing) return;
         e.preventDefault();
         closeSheet();
         return;

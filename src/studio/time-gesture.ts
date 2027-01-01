@@ -3,7 +3,7 @@
 // time.ts's; this only says where the fingers are, in pixels down the list.
 import { pinched } from '../time/layout.ts';
 
-export interface Hands {
+export interface Gestures {
   /** Two fingers down at `y`, on `on` (what must stay in the page while they are). False: nothing to do. */
   begin(y: number, on: EventTarget[]): boolean;
   /** So much nearer (or further, below 0) than when they came down, and where they are now. */
@@ -24,7 +24,7 @@ const AFTER = 400;
 const NOTCH = 50;
 
 /** `page`: Time's whole page, which is never zoomed; `list`: the scrolled list. */
-export function installHands(page: HTMLElement, list: HTMLElement, h: Hands): void {
+export function installGestures(page: HTMLElement, list: HTMLElement, h: Gestures): void {
   const y = (clientY: number): number => clientY - list.getBoundingClientRect().top;
   let until = 0;
   const ate = (): void => {
@@ -47,15 +47,23 @@ export function installHands(page: HTMLElement, list: HTMLElement, h: Hands): vo
     if (e.cancelable) e.preventDefault();
   };
 
+  /** Which two fingers it began with. */
+  let pair = '';
+  const pairOf = (e: TouchEvent): string => `${e.touches[0]?.identifier},${e.touches[1]?.identifier}`;
+  /** Begun, or begun again when the first two fingers are no longer the same. */
+  const start = (e: TouchEvent, at: { gap: number; y: number }): void => {
+    drop();
+    pair = pairOf(e);
+    const on = [...e.touches].map((t) => t.target);
+    gap = h.begin(at.y, on) ? Math.max(1, at.gap) : 0;
+  };
   list.addEventListener(
     'touchstart',
     (e) => {
       const at = two(e);
       if (!at || e.touches.length !== 2) return;
       stop(e);
-      drop();
-      const on = [...e.touches].map((t) => t.target);
-      gap = h.begin(at.y, on) ? Math.max(1, at.gap) : 0;
+      start(e, at);
     },
     { passive: false },
   );
@@ -65,12 +73,19 @@ export function installHands(page: HTMLElement, list: HTMLElement, h: Hands): vo
       const at = two(e);
       if (!at) return;
       stop(e);
+      if (gap && pairOf(e) !== pair) start(e, at);
       if (gap) h.pinch(pinched(Math.max(1, at.gap) / gap), at.y);
     },
     { passive: false },
   );
   const lifted = (e: TouchEvent): void => {
-    if (!gap || e.touches.length >= 2) return;
+    if (!gap) return;
+    const at = two(e);
+    if (at) {
+      // one of the two lifted with more still down
+      if (pairOf(e) !== pair) start(e, at);
+      return;
+    }
     gap = 0;
     ate();
     h.settle();
@@ -119,7 +134,7 @@ export function installHands(page: HTMLElement, list: HTMLElement, h: Hands): vo
   };
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) page.addEventListener(type, gesture);
 
-  // one finger on All (which is never longer than the screen, so no scroll is taken from it)
+  // one finger on All, when all of it is on the screen, so that no scroll is taken from it
   list.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary) {
       drop();
@@ -131,14 +146,17 @@ export function installHands(page: HTMLElement, list: HTMLElement, h: Hands): vo
     h.name(y(e.clientY));
   });
   list.addEventListener('pointermove', (e) => {
-    if (sliding || (e.pointerType === 'mouse' && h.near())) h.name(y(e.clientY));
+    // the page may have gone elsewhere since the finger came down (a key, a button)
+    if (sliding && !h.far()) drop();
+    else if (sliding || (e.pointerType === 'mouse' && h.near())) h.name(y(e.clientY));
   });
   list.addEventListener('pointerup', (e) => {
     if (!sliding || !e.isPrimary) return;
     const at = Math.max(0, Math.min(list.clientHeight - 1, y(e.clientY)));
+    const there = h.far();
     drop();
     ate();
-    h.go(at);
+    if (there) h.go(at);
   });
   list.addEventListener('pointercancel', drop);
   list.addEventListener('pointerleave', () => {
