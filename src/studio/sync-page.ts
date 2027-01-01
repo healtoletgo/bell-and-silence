@@ -7,7 +7,7 @@ import { ICONS, type IconName } from '../icons.ts';
 import { digest, isGone } from '../merge.ts';
 import { appKind, shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
-import { type Page, page } from '../pages.ts';
+import { type Page, page, part as section } from '../pages.ts';
 import { list, row } from '../row.ts';
 import * as K from '../score/index.ts';
 import type { Device } from '../sync.ts';
@@ -74,6 +74,8 @@ import { zones } from './zones.ts';
 
 type Part = 'add' | 'join' | null;
 let part: Part = null;
+/** Whether Import was pressed: its words and the file's button show, until the page is left. */
+let importing = false;
 /** What an Import brought or why it failed, until the page is left. */
 let imported: Imported | null = null;
 /** The rows unfolded, by key. */
@@ -146,17 +148,25 @@ const NEARBY = (): string =>
     : 'To allow it: Settings › Privacy & Security › Local Network › Bell & Silence.';
 
 // ---------- the parts ----------
-/** A button that looks like words with the accent under them. */
-function word(text: string, run: () => void): HTMLButtonElement {
+/** A button of words, in a pill. */
+function word(text: string, run: () => void, icon?: IconName): HTMLButtonElement {
   const b = el('button', 'sword');
   b.type = 'button';
+  if (icon) b.insertAdjacentHTML('afterbegin', ICONS[icon]);
   b.append(el('span', null, text));
   b.addEventListener('click', run);
   return b;
 }
+/** Buttons side by side, and a quiet line of words. */
+const buttons = (...b: HTMLElement[]): HTMLElement => {
+  const d = el('div', 'btns');
+  d.append(...b);
+  return d;
+};
+const quiet = (text: string, cls = 'plede'): HTMLElement => el('p', cls, text);
 /** The page's head, and its shell (pages.ts); where its words go. */
-const head = (title: string, line = '', acts: HTMLElement[] = []): Page =>
-  page('sync', { title, line, acts, column: '592px', sky: true });
+const head = (title: string, line = '', acts: HTMLElement[] = [], column = '592px'): Page =>
+  page('sync', { title, line, acts, column, sky: true });
 interface Row {
   key: string;
   /** its sign: what kind of thing it is */
@@ -474,21 +484,26 @@ function mainPage(): void {
     ...(wasRemoved() ? { removed: removedSaid() } : {}),
   };
   // no claim before what it rests on is read
-  const made = head('Sync', ready ? sentence(glance) : '', [plus]);
+  const made = head('Sync', ready ? sentence(glance) : '', [plus], '900px');
   const said = made.line;
   said.setAttribute('role', 'status');
   if (!ready) {
-    fill(made, foot());
+    fill(made, copyPart());
     return;
   }
 
-  const col = el('div', 'acol');
-  if (glance.blocked) col.append(el('p', 'ssay', NEARBY()));
+  const words: HTMLElement[] = [];
+  if (glance.blocked) words.push(quiet(NEARBY(), 'plede warn'));
 
+  // on a native this device has a name of its own, and its kind stands beside it (or at its end)
+  const here = `This ${hereSaid()}`;
+  const own = shell ? devices()[0] : undefined;
+  const named = own && !isGone(own) && own.kind !== 'browser' ? own.name : '';
   const me: Row = {
     key: 'here',
     lead: isPhone() ? 'phone' : shell ? 'computer' : 'browser',
-    name: `This ${hereSaid()}`,
+    name: named || here,
+    ...(named ? { when: here } : {}),
     line: { mine: myLine(new Set()), others: [] },
     far: 0,
   };
@@ -498,51 +513,68 @@ function mainPage(): void {
     .map((d, i) => deviceRow(d, i === 0, now));
   if (hr) rows.push(healthRowOf(hr));
   rows.sort((a, b) => a.far - b.far);
-  col.append(list([me, ...rows].map(rowOf)));
-  if (joinPending()) col.append(word('Sync now', syncPressed));
-  else if (!rows.length)
-    col.append(
-      more
-        ? word(`Add a device or ${healthName()}`, () => go({ view: 'sync', part: 'add' }))
-        : word('Join a device', () => toJoin()),
+  const here_ = section(named ? here : '', [list([rowOf(me)])], true);
+  here_.classList.add('here');
+  words.push(here_);
+
+  const pending = joinPending() ? [buttons(word('Sync now', syncPressed))] : [];
+  if (rows.length) words.push(section('Syncs with', [list(rows.map(rowOf)), ...pending]));
+  else {
+    const add = more
+      ? word(`Add a device or ${healthName()}`, () => go({ view: 'sync', part: 'add' }))
+      : word('Join a device', () => toJoin());
+    add.classList.add('go');
+    words.push(
+      section('Your other devices', [
+        quiet('Each gets what the others have, over your own network. Nothing goes over the internet.'),
+        buttons(...(pending.length ? [word('Sync now', syncPressed)] : [add])),
+      ]),
     );
-  fill(made, col, foot());
+  }
+  fill(made, ...words, copyPart());
 }
 
-function foot(): HTMLElement {
-  const land = el('div', 'sland');
-  const acts = el('div', 'acol sacts');
-  const exp = el('div');
-  exp.append(
-    word('Export everything', exportEverything),
-    el('p', null, 'Saves all that is yours in one file. Anyone who has it can read it.'),
+/** A copy of everything in one file: out, and back in. */
+function copyPart(): HTMLElement {
+  const out = word('Export', exportEverything, 'out');
+  out.title = 'Export everything';
+  const into = word(
+    'Import',
+    () => {
+      importing = !importing;
+      if (!importing && !imported?.busy) imported = null;
+      drawSync();
+    },
+    'into',
   );
-  const imp = el('div');
-  const run = word('Import', () =>
-    importFile(
-      (i) => {
-        imported = i;
-        drawSync();
-      },
-      () => {
-        render();
-        refresh();
-      },
-    ),
-  );
-  run.disabled = !!imported?.busy;
-  imp.append(
-    run,
-    el('p', null, 'Adds what is in a file. Where both have the same thing, the later change or deletion stays.'),
-  );
-  if (imported) {
-    const out = el('p', `sout${imported.bad ? ' warn' : ''}`, imported.words);
-    out.setAttribute('role', 'status');
-    imp.append(out);
+  into.setAttribute('aria-expanded', String(importing));
+  into.dataset['key'] = 'import';
+  const words: HTMLElement[] = [quiet('Everything of yours. Anyone who has the file can read it.'), buttons(out, into)];
+  if (importing || imported) {
+    const run = word('Choose a file', () =>
+      importFile(
+        (i) => {
+          imported = i;
+          drawSync();
+        },
+        () => {
+          render();
+          refresh();
+        },
+      ),
+    );
+    run.disabled = !!imported?.busy;
+    words.push(
+      quiet('Import adds what is in a file. Where both have the same thing, the later change or deletion stays.'),
+      buttons(run),
+    );
   }
-  acts.append(exp, imp);
-  land.append(acts);
-  return land;
+  if (imported) {
+    const done = quiet(imported.words, `sout${imported.bad ? ' warn' : ''}`);
+    done.setAttribute('role', 'status');
+    words.push(done);
+  }
+  return section('A copy in one file', words);
 }
 
 function addPage(): void {
@@ -569,21 +601,14 @@ function addPage(): void {
         'Needed before your sessions can go there. Google Play opens; then come back.',
         allow,
       );
-  const col = el('div', 'acol');
-  col.append(list(items));
+  const words: HTMLElement[] = [section('', [list(items)])];
   if (healthCannot(h))
-    col.append(
-      el(
-        'p',
-        'ssay dim',
-        'This phone’s Health Connect cannot keep meditation sessions yet. A system update may add it.',
-      ),
-    );
-  fill(head('Add'), col);
+    words.push(quiet('This phone’s Health Connect cannot keep meditation sessions yet. A system update may add it.'));
+  fill(head('Add'), ...words);
 }
 
 function joinPage(): void {
-  const col = el('div', 'acol sjoin');
+  const col = el('div', 'sjoin');
   const here = hereSaid();
   const net = network();
   if (!shell)
@@ -662,6 +687,7 @@ export function showSync(next: Part): void {
   const came = ui.view !== 'sync';
   if (came) {
     imported = null;
+    importing = false;
     unfolded.clear();
     asking = null;
     keptRead = false;

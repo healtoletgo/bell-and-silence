@@ -2650,140 +2650,224 @@ li.led > .rmore {
   }
 }
 /* ---------- About: which build this is, and whose words, letters and stars it shows ---------- */
-.acol {
+/* a page of words: its column, its parts (pages.ts part), their words and buttons */
+.skied {
+  --pad: 20px;
+}
+.skied > .words > .col {
   width: 100%;
-  max-width: 640px;
+  max-width: calc(var(--words) + 2 * var(--pad));
   margin: 0 auto;
-  padding: 0 max(24px, env(safe-area-inset-right, 0px), var(--bar-right)) 0
-    max(24px, env(safe-area-inset-left, 0px), var(--bar-left));
+  padding: 6px max(var(--pad), env(safe-area-inset-right, 0px), var(--bar-right))
+    calc(56px + env(safe-area-inset-bottom, 0px)) max(var(--pad), env(safe-area-inset-left, 0px), var(--bar-left));
 }
-/* the mark, and beside it the name and what it is */
-.ahero {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 20px;
-  align-content: center;
-  align-items: center;
-  padding: 12px 0 20px;
+.part {
+  padding-top: 30px;
 }
-.ahero svg {
-  grid-row: span 2;
-  width: 62px;
-  height: 45px;
+.part:first-child,
+.part.here {
+  padding-top: 4px;
 }
-.ahero .wm {
-  align-self: end;
+.part > h3 {
   margin: 0;
-  font: 500 var(--t-title) / 1.25 var(--f-read);
+  font: 500 var(--t-title) / 1.2 var(--f-read);
   color: var(--ink);
 }
-.ahero > p {
-  align-self: start;
+.plede,
+.sout {
+  margin: 6px 0 0;
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.sout {
+  color: var(--ink);
+}
+.btns + .plede,
+.btns + .sout {
+  margin-top: 12px;
+}
+.plede.warn,
+.sout.warn {
+  color: var(--warn);
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.skied .sword {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 19px;
+  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  border-radius: 22px;
+  background: var(--pane);
+  font: 500 var(--t-body) var(--f-body);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.skied .sword.go {
+  border-color: transparent;
+  background: var(--button);
+  color: #14252f;
+}
+.skied .sword.danger {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.skied .sword:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sword > svg {
+  width: 20px;
+  height: 20px;
+}
+@media (min-width: 900px) {
+  .part:has(> h3) {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    column-gap: 30px;
+    padding-top: 44px;
+  }
+  .part:has(> h3):first-child,
+  .part.here:has(> h3) {
+    padding-top: 20px;
+  }
+  .part > * {
+    grid-column: 2;
+  }
+  .part > h3 {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    align-self: start;
+  }
+  .part > h3 + .rows {
+    margin-top: -8px;
+  }
+  .part.here .rword {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .part > .wideonly {
+    display: none;
+  }
+}
+/* About: a title page, then its parts */
+.atitle {
+  text-align: center;
+  padding: 14px 0 8px;
+}
+.atitle > svg {
+  display: block;
+  width: 112px;
+  height: 81px;
+  margin: 0 auto 14px;
+}
+.atitle .wm {
   margin: 0;
-  font: italic 300 var(--t-body) / 1.3 var(--f-accent);
+  font: 500 var(--t-display) / 1.1 var(--f-read);
+  color: var(--ink);
+}
+.atag {
+  margin: 4px 0 0;
+  font: italic 400 var(--t-lead) / 1.3 var(--f-read);
   color: var(--muted);
 }
-.abuild {
+#aboutBuild p {
+  margin: 0;
   font-size: var(--t-small);
   color: var(--muted);
-  padding-bottom: 12px;
 }
-.abuild > p {
-  margin: 0;
-}
-.abuild > .aversion {
+#aboutBuild .aversion {
+  margin-top: 18px;
   font-size: var(--t-body);
   color: var(--ink);
 }
-.abuild > .afull {
+#aboutBuild .afull {
   font: 400 var(--t-note) / 1.6 var(--f-mono);
+  overflow-wrap: anywhere;
   user-select: text;
   -webkit-user-select: text;
 }
-/* the build leads to its source: quiet, as the line is, in a target a finger can find */
-.afull > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
+#aboutBuild .btns,
+.aend .btns {
+  justify-content: center;
 }
-.afull > a > svg {
-  width: 16px;
-  height: 16px;
-}
-@media (hover: hover) {
-  .afull > a:hover {
-    color: var(--ink);
-  }
-}
-.abuild > .anote {
-  max-width: 400px;
-  margin: 4px 0 0;
-  font-size: var(--t-note);
+#aboutBuild .anote {
+  max-width: 20em;
+  margin: 10px auto 0;
   text-wrap: balance;
 }
-.acol h3 {
-  margin: 48px 0 14px;
-  text-align: center;
-  color: var(--ink);
-  font:
-    500 26px / 1.2 "Alegreya",
-    Georgia,
-    serif;
-  letter-spacing: 0;
-  text-transform: none;
+.prose p,
+.aend > p {
+  margin: 8px 0 0;
+  max-width: 33em;
+  font: 400 19px / 1.5 var(--f-read);
+  text-wrap: pretty;
+  /* a typeface's notice holds a long address */
+  overflow-wrap: anywhere;
 }
-/* each part opens under a gilded dot, the logo's sun */
-.acol h3::before {
-  content: "";
-  display: block;
-  width: 6px;
-  height: 6px;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  background: var(--gilded);
-}
-.acol > p {
-  font: 400 var(--t-lead) / 1.6 var(--f-accent);
-  margin: 0 0 16px;
-}
-.acol a {
+.skied .prose a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--gilded);
-  text-decoration-thickness: 1px;
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
 }
-.acol a:hover {
-  color: var(--select);
-}
-.acol summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: var(--t-small);
-  color: var(--muted);
-}
-.acol pre {
-  white-space: pre-wrap;
-  margin: 0;
-  padding: 16px;
-  border-radius: var(--r-m);
-  background: var(--surface);
-  font: 400 var(--t-caption) / 1.6 var(--f-mono);
-}
-.acol > .awrite {
-  margin: 56px 0 24px;
+.aend {
+  padding-top: 56px;
   text-align: center;
+}
+.aend > p {
+  margin: 0 auto;
   text-wrap: balance;
+}
+.skied details {
+  margin-top: 12px;
+}
+.skied summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+.skied summary::-webkit-details-marker {
+  display: none;
+}
+.skied summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1.75px 1.75px 0;
+  translate: 0 -2px;
+  rotate: 45deg;
+}
+.skied details[open] > summary::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+.skied pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 400 var(--t-caption) / 1.5 var(--f-mono);
+  color: var(--muted);
 }
 /* copied: the check is drawn in one stroke, and stands a moment (dom.ts copyButton) */
 .iconbtn.copied,
-.about .sword.copied {
+.skied .sword.copied {
   color: var(--verdigris);
 }
 .copied path {
@@ -4025,19 +4109,6 @@ html.typing .canvas:not(.sheet *, .tpage *) {
 }
 
 /* ---------- Sync: this device, your devices, Health; Export and Import on the land (studio/sync-page.ts) ---------- */
-.sync > .acol {
-  align-self: start;
-  padding-bottom: 16px;
-}
-.about button.sword {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-}
 .sync p {
   margin: 0;
   text-wrap: pretty;
@@ -4103,56 +4174,8 @@ html.typing .canvas:not(.sheet *, .tpage *) {
 .smore p {
   margin-bottom: 8px;
 }
-.about .sword {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-right: 28px;
-}
-.sword > span {
-  border-bottom: 1px solid var(--accent);
-  padding-bottom: 2px;
-  font-weight: 500;
-}
-.about .sword.danger {
-  color: var(--warn);
-}
-.about .sword.danger > span {
-  border-color: var(--warn);
-}
 .smore .sask {
   color: var(--ink);
-}
-.sword:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.sland {
-  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
-}
-.sacts {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  border-top: 1px solid var(--line);
-  padding-top: 16px;
-}
-.sacts p {
-  font-size: var(--t-small);
-  color: var(--muted);
-}
-.sacts .sout {
-  color: var(--ink);
-  margin-top: 8px;
-}
-.sync .sacts .sout.warn {
-  color: var(--warn);
-}
-@media (min-width: 600px) {
-  .sacts {
-    grid-template-columns: 1fr 1fr;
-    gap: 36px;
-  }
 }
 .sync .sjoin p {
   margin-bottom: 14px;

@@ -115,6 +115,15 @@ function skied(section: HTMLElement): HTMLElement {
   return body;
 }
 
+/** A part of a page of words: its name (beside it on a wide window, over it otherwise), then what is in
+ * it. `wide`: the name is only said where it stands beside. */
+export function part(title: string, nodes: readonly Node[], wide = false): HTMLElement {
+  const s = el('section', 'part');
+  if (title) s.append(el('h3', wide ? 'wideonly' : null, title));
+  s.append(...nodes);
+  return s;
+}
+
 /**
  * Make a page's shell, or make its head again: the section (in page.html, with the page's own body) gets
  * its label and column, and its head is put first, or where the head it had stands.

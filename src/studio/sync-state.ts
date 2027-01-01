@@ -141,7 +141,11 @@ export function sentence(g: Glance): string {
   if (owed && (row === 'owed' || row === 'update'))
     return `${count(owed)} ${owed === 1 ? 'is' : 'are'} not sent to ${name} yet.`;
   const news = g.devices.filter((d) => d.news);
-  if (news.length) return `New here since your ${names(news)} last synced.`;
+  if (news.length) {
+    const all = news.map((d) => d.name);
+    const who = all.length > 2 ? `${all[0]}, ${all[1]} and others` : all.join(' and ');
+    return `${who} ${all.length > 1 ? 'are' : 'is'} behind.`;
+  }
   const unmet = g.devices.filter((d) => !d.last?.at);
   if (unmet.length) return `Your ${names(unmet)} has not synced with this ${g.here} yet.`;
   const large = g.devices.filter((d) => d.tooLarge);

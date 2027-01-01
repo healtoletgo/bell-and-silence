@@ -35,7 +35,7 @@ function typefaces(): string {
   const terms = files.map((t) => t.slice(t.indexOf('SIL OPEN FONT LICENSE Version 1.1')).trim());
   if (new Set(terms.map((t) => t.replace(/\s+/g, ' '))).size !== 1)
     throw new Error('about: the typefaces’ licences differ; show each');
-  return `${notices.map((n) => `<p>${asText(n)}</p>`).join('\n')}\n<details><summary>The licence</summary><pre>${asText(terms[0] ?? '')}</pre></details>`;
+  return `<div class="prose">\n${notices.map((n) => `<p>${asText(n)}</p>`).join('\n')}\n</div>\n<details><summary>The licence</summary><pre>${asText(terms[0] ?? '')}</pre></details>`;
 }
 
 export function aboutPage(page: string): string {

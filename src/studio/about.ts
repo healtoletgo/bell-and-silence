@@ -30,23 +30,22 @@ function drawSources(): void {
 
 export function installAbout(): void {
   drawSources();
-  page('about', { title: 'About', acts: [], column: '592px', sky: true });
+  page('about', { title: 'About', acts: [], column: '900px', sky: true });
   const date = new Date(build.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-  // the build's own line leads to what it was made from: that commit, whatever has changed since
-  const source = el('p', 'afull');
-  const link = el('a', null, build.full);
-  link.href = `https://github.com/healtoletgo/bell-and-silence/tree/${build.commit}`;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.title = 'This version’s source, on GitHub';
-  link.setAttribute('aria-label', `${build.full}: this version’s source, on GitHub`);
-  link.insertAdjacentHTML('beforeend', ICONS.github);
-  source.append(link);
+  // the build's own line, and the way to what it was made from: that commit, whatever has changed since
+  const source = el('a', 'sword', 'Its source');
+  source.href = `https://github.com/healtoletgo/bell-and-silence/tree/${build.commit}`;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  source.title = 'This version’s source, on GitHub';
+  source.insertAdjacentHTML('afterbegin', ICONS.github);
+  const acts = el('div', 'btns');
+  acts.append(copyButton('Copy a report', stateText, true), source);
   $('aboutBuild').append(
     el('p', 'aversion', `Version ${build.name}`),
     el('p', null, `Build ${build.build}, ${date}`),
-    source,
-    copyButton('Copy a report', stateText, true),
+    el('p', 'afull', build.full),
+    acts,
     el('p', 'anote', 'All the app keeps: practices, sessions and notes. For when something fails.'),
   );
 }
