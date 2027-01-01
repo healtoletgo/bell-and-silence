@@ -15,7 +15,7 @@ import { everything, onKept } from '../time/db.ts';
 import { isOther, type OtherSession } from '../time/other.ts';
 import { type Sat, sameSessions } from '../time/same.ts';
 import * as T from '../time/session.ts';
-import { daySaid } from '../time/words.ts';
+import { daySaid, numberSaid } from '../time/words.ts';
 import {
   canScan,
   deviceId,
@@ -397,7 +397,7 @@ function healthRowOf(stands: HealthRow): Row {
   if (found.length) {
     const mark = el('i', 'smark');
     mark.setAttribute('aria-hidden', 'true');
-    note.append(mark, ` ${found.length.toLocaleString()} from ${from} other app${from === 1 ? '' : 's'}, only shown.`);
+    note.append(mark, ` ${numberSaid(found.length)} from ${from} other app${from === 1 ? '' : 's'}, only shown.`);
   } else if (writes && (!reads || othersRead()))
     note.append(reads ? 'None from other apps found.' : 'Showing other apps’ is not allowed.');
   const change = android() ? word('Open Health Connect', showHealthConnect) : undefined;

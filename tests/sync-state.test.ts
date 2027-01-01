@@ -167,7 +167,7 @@ test('what is asked before a device is removed, and what the removed one says', 
   const at = new Date(2026, 11, 22).getTime();
   assert.equal(
     removeAsked('iPad', at, true, 'iPhone', now),
-    'Remove iPad, last synced 22 December? Your other devices stop syncing with it as each hears. What it has stays on it. If you are giving it away, delete the app there.',
+    'Remove iPad, last synced Dec 22? Your other devices stop syncing with it as each hears. What it has stays on it. If you are giving it away, delete the app there.',
   );
   assert.equal(
     removeAsked('iPad', undefined, false, 'iPhone', now),

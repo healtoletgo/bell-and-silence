@@ -1,7 +1,9 @@
 // Find in Time (DESIGN.md, "Time"): the words of a session, and one test over them, so that what a
 // list counts is always what pressing it finds. Pure.
+
+import { MONTHS } from '../score/names.ts';
 import type { Sit } from './days.ts';
-import { lengthSaid, MONTHS, starsSaid, WEEKDAYS } from './words.ts';
+import { lengthSaid, starsSaid, WEEKDAYS } from './words.ts';
 
 const DAY = 86_400_000;
 /** What yours are found by, beside their own names: this app's. */

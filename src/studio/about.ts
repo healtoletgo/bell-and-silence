@@ -5,6 +5,7 @@ import { $, copyButton, el } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { page } from '../pages.ts';
 import { list, row } from '../row.ts';
+import { fmtDate } from '../score/names.ts';
 import { stateText } from './state.ts';
 import { render, ui } from './ui.ts';
 
@@ -31,7 +32,7 @@ function drawSources(): void {
 export function installAbout(): void {
   drawSources();
   page('about', { title: 'About', acts: [], column: '900px', sky: true });
-  const date = new Date(build.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = fmtDate(new Date(build.date));
   // the build's own line, and the way to what it was made from: that commit, whatever has changed since
   const source = el('a', 'sword', 'Its source');
   source.href = `https://github.com/healtoletgo/bell-and-silence/tree/${build.commit}`;

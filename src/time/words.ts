@@ -1,25 +1,13 @@
 // What Time and Sync say: days, hours, lengths, and a row as a screen reader hears it. Pure.
-import { fmtCivil, fmtDate, fmtSeconds } from '../score/names.ts';
+import { fmtCivil, fmtDate, fmtSeconds, MONTHS } from '../score/names.ts';
 import { type BadZone, civil, type Sit } from './days.ts';
 import { covered, isOther, nameOf, type OnLine, spans, startedAt } from './other.ts';
 
 const DAY = 86_400_000;
-export const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
+/** A number of things, in figures: 1,204. The app's words are English, and so are its figures, whatever the device's. */
+export const numberSaid = (n: number): string => n.toLocaleString('en');
 /** An hour of the day (7.25) as a clock says it: 7:15am. */
 export function clockSaid(h: number): string {
   const m = Math.floor(h * 60 + 1e-6) % 1440;
@@ -30,8 +18,8 @@ export function clockSaid(h: number): string {
 export const lengthSaid = (secs: number): string => fmtSeconds(secs < 60 ? secs : Math.round(secs / 60) * 60);
 /** A total: as a length, and past a hundred hours in hours alone. */
 export const totalSaid = (secs: number): string =>
-  secs >= 360_000 ? `${Math.floor(secs / 3600).toLocaleString('en')}h` : lengthSaid(secs);
-const plural = (n: number, one: string): string => `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`;
+  secs >= 360_000 ? `${numberSaid(Math.floor(secs / 3600))}h` : lengthSaid(secs);
+const plural = (n: number, one: string): string => `${numberSaid(n)} ${one}${n === 1 ? '' : 's'}`;
 export const countSaid = (n: number): string => plural(n, 'session');
 export const starsSaid = (n: number): string => plural(n, 'star');
 /** A length read aloud: 1 hour 5 minutes. */
