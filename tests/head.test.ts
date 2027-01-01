@@ -40,3 +40,11 @@ test('no page styles the head or its title its own way', () => {
     }
   assert.equal(titles, 1, 'one rule sizes a page’s title');
 });
+
+test('only pages.ts makes the sky behind a page of words, and no page styles it its own way', () => {
+  for (const f of readdirSync(new URL('../src/studio', import.meta.url), { recursive: true, encoding: 'utf8' }))
+    if (f.endsWith('.ts')) assert.doesNotMatch(read(`studio/${f}`), /el\(\s*'\w+',\s*'sky'/, f);
+  const css = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selector = ''] of css.matchAll(/([^{}]+)\{[^{}]*\}/g))
+    assert.doesNotMatch(selector, /(\.(about|sync)\b|#(about|sync)\b)[^,]*\.sky\b/, selector.trim());
+});

@@ -11,7 +11,8 @@ import { render, ui } from './ui.ts';
 export function showAbout(): void {
   ui.view = 'about';
   render();
-  $('about').scrollTop = 0;
+  const words = $('about').querySelector('.words');
+  if (words) words.scrollTop = 0;
 }
 
 /** The build writes each list of sources (scripts/about.ts); here they are drawn as every list is. */
@@ -29,7 +30,7 @@ function drawSources(): void {
 
 export function installAbout(): void {
   drawSources();
-  page('about', { title: 'About', acts: [], column: '592px' });
+  page('about', { title: 'About', acts: [], column: '592px', sky: true });
   const date = new Date(build.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
   // the build's own line leads to what it was made from: that commit, whatever has changed since
   const source = el('p', 'afull');

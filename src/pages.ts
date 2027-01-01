@@ -40,6 +40,8 @@ export interface PageOpts {
   acts: readonly HTMLElement[];
   /** how wide the words under the head are */
   column: string;
+  /** a page of words: the sky lies behind it, and moves at half the words' speed as they scroll */
+  sky?: true;
 }
 export interface Page {
   section: HTMLElement;
@@ -49,6 +51,8 @@ export interface Page {
   name: HTMLElement;
   line: HTMLParagraphElement;
   find: HTMLInputElement | null;
+  /** a page with a sky: where its words go, and what scrolls them */
+  body: HTMLElement | null;
   say(title: string, line: string): void;
 }
 
@@ -69,6 +73,48 @@ export function nameField(r: Rename): HTMLInputElement {
   return inp;
 }
 
+/** How far the sky can go, and how much of the words' way it takes (styles.css says the same). */
+const REACH = 1800;
+const DRIFT = 0.5;
+/** A few stars: by night at the top, where it is deepest; by day at the very foot, where dusk comes. */
+function stars(cls: string, strength: (y: number) => number): string {
+  let n = 7;
+  const next = (): number => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
+  const dots = Array.from({ length: 48 }, () => {
+    const y = next();
+    const x = next();
+    return `<circle cx="${(x * 100).toFixed(1)}%" cy="${(y * 100).toFixed(1)}%" r="${(0.5 + next() * 0.8).toFixed(2)}" opacity="${((0.12 + next() * 0.16) * strength(y)).toFixed(2)}" />`;
+  });
+  return `<svg class="${cls}">${dots.join('')}</svg>`;
+}
+/** The sky and the one scroller, made once: what the section already holds goes into the words. */
+function skied(section: HTMLElement): HTMLElement {
+  const made = section.querySelector<HTMLElement>(':scope > .words > .col');
+  if (made) return made;
+  section.classList.add('skied');
+  const sky = el('div', 'sky');
+  sky.setAttribute('aria-hidden', 'true');
+  sky.innerHTML = stars('lit', (y) => 1 - y) + stars('first', (y) => y * 3.2);
+  const words = el('div', 'words');
+  const body = el('div', 'col');
+  body.append(...section.childNodes);
+  words.append(body);
+  section.append(sky, words);
+  // where a browser has no scroll timelines, the same move by hand
+  if (!CSS.supports('animation-timeline: scroll()'))
+    words.addEventListener(
+      'scroll',
+      () => {
+        sky.style.transform = reducedMotion() ? '' : `translateY(${-Math.min(REACH, words.scrollTop * DRIFT)}px)`;
+      },
+      { passive: true },
+    );
+  return body;
+}
+
 /**
  * Make a page's shell, or make its head again: the section (in page.html, with the page's own body) gets
  * its label and column, and its head is put first, or where the head it had stands.
@@ -79,6 +125,7 @@ export function page(view: View, o: PageOpts): Page {
   section.classList.add('page');
   section.setAttribute('aria-label', o.label ?? o.title);
   section.style.setProperty('--words', o.column);
+  const body = o.sky ? skied(section) : null;
 
   const head = el('header', 'head');
   const backButton = o.back === false ? null : iconButton('back', 'Back', goBack);
@@ -108,13 +155,14 @@ export function page(view: View, o: PageOpts): Page {
   head.append(...[backButton, words, find].filter((x) => x !== null), ...o.acts);
   const old = section.querySelector('header.head');
   if (old) old.replaceWith(head);
+  else if (body) section.querySelector(':scope > .words')?.before(head);
   else section.prepend(head);
   const say = (title: string, said: string): void => {
     // written only when it changes: a live region says it again otherwise
     if (name.textContent !== title) name.textContent = title;
     if (line.textContent !== said) line.textContent = said;
   };
-  return { section, head, back: backButton, name, line, find, say };
+  return { section, head, back: backButton, name, line, find, body, say };
 }
 
 /** Back, as the app does it (nav.ts, which also says which way was gone: so it is handed in, not imported). */

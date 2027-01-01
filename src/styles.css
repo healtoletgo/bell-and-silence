@@ -55,6 +55,21 @@
   /* a list's own ground, and the line between two of its rows: felt more than seen, yet a list */
   --pane: rgba(190, 205, 255, 0.05);
   --between: rgba(214, 224, 255, 0.13);
+  /* the sky of a page of words, from its top to the foot of a long one: deep night, the sky before
+  dawn, first light */
+  --sky-top: #070b1c;
+  --tape: linear-gradient(
+    to bottom,
+    var(--sky-top) 0,
+    #0d132b 300px,
+    #171e41 600px,
+    #242a52 960px,
+    #2c2f5a 1300px,
+    #3a345f 1640px,
+    #4b3a5e 1980px,
+    #583c54 2300px,
+    #64414e 2640px
+  );
   font-variant-numeric: lining-nums;
   color-scheme: dark;
 }
@@ -83,6 +98,21 @@
   --played: #e08a00;
   --pane: rgba(255, 255, 255, 0.26);
   --between: rgba(20, 37, 47, 0.13);
+  /* by day: morning, noon, late light, dusk */
+  --sky-top: #9cc4e4;
+  --tape: linear-gradient(
+    to bottom,
+    var(--sky-top) 0,
+    #c4dcea 250px,
+    #e2edf1 480px,
+    #f4ebd9 720px,
+    #ffe3bd 960px,
+    #ffd5b0 1240px,
+    #f8c8b6 1560px,
+    #e9c2c6 1880px,
+    #d2c2dc 2200px,
+    #bcc3e3 2640px
+  );
   color-scheme: light;
 }
 * {
@@ -2452,6 +2482,61 @@ li.led > .rmore {
 .head p:empty {
   display: none;
 }
+/* ---------- a page of words: the sky behind it, moved at half the speed of its words ---------- */
+.skied {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  timeline-scope: --scroll;
+  --head-ground: none;
+}
+.skied > .words {
+  position: relative;
+  overflow: hidden auto;
+  scroll-timeline: --scroll;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 18px);
+}
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% + var(--reach));
+  background: var(--tape);
+  will-change: transform;
+  /* half a pixel of sky for each of words, and no further than its reach (pages.ts) */
+  --reach: 1800px;
+  animation: sky linear both;
+  animation-timeline: --scroll;
+  animation-range: 0 3600px;
+}
+@keyframes sky {
+  to {
+    transform: translateY(-1800px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky {
+    animation: none;
+  }
+}
+.sky svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 900px;
+  fill: var(--white);
+}
+.sky .lit {
+  top: 0;
+}
+.sky .first {
+  bottom: 0;
+}
+:root[data-theme="day"] .sky .lit,
+:root:not([data-theme="day"]) .sky .first {
+  display: none;
+}
 /* ---------- the practice page: what it is, how long, Play ---------- */
 /* the practice page: its own scene, before it begins */
 .practice {
@@ -2565,11 +2650,6 @@ li.led > .rmore {
   }
 }
 /* ---------- About: which build this is, and whose words, letters and stars it shows ---------- */
-.about {
-  overflow: hidden auto;
-  display: grid;
-  grid-template: auto auto 1fr / minmax(0, 1fr);
-}
 .acol {
   width: 100%;
   max-width: 640px;
@@ -3626,6 +3706,9 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   --played: var(--gilded);
   --pane: rgba(190, 205, 255, 0.05);
   --between: rgba(214, 224, 255, 0.13);
+  /* a practice has its own sky: these are only night's, were a page of words ever to stand in it */
+  --sky-top: #070b1c;
+  --tape: none;
   --ink: #f3f5fb;
   --muted: #c3cbdf;
   --line: rgba(255, 255, 255, 0.42);
@@ -3942,9 +4025,6 @@ html.typing .canvas:not(.sheet *, .tpage *) {
 }
 
 /* ---------- Sync: this device, your devices, Health; Export and Import on the land (studio/sync-page.ts) ---------- */
-.about.sync {
-  grid-template: auto 1fr auto / minmax(0, 1fr);
-}
 .sync > .acol {
   align-self: start;
   padding-bottom: 16px;

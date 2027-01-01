@@ -154,9 +154,9 @@ function word(text: string, run: () => void): HTMLButtonElement {
   b.addEventListener('click', run);
   return b;
 }
-/** The page's head, and its shell (pages.ts). */
+/** The page's head, and its shell (pages.ts); where its words go. */
 const head = (title: string, line = '', acts: HTMLElement[] = []): Page =>
-  page('sync', { title, line, acts, column: '592px' });
+  page('sync', { title, line, acts, column: '592px', sky: true });
 interface Row {
   key: string;
   /** its sign: what kind of thing it is */
@@ -439,7 +439,12 @@ function allow(): void {
 const toJoin = (replace = false): void => go({ view: 'sync', part: 'join' }, replace);
 
 // ---------- the page ----------
-function mainPage(root: HTMLElement): void {
+/** Put the page's words in, in place of those it had. */
+function fill(made: Page, ...words: HTMLElement[]): void {
+  if (!made.body) throw new Error('the Sync page has nowhere for its words');
+  made.body.replaceChildren(...words);
+}
+function mainPage(): void {
   const now = Date.now();
   const h = healthNow();
   const net = network();
@@ -469,10 +474,11 @@ function mainPage(root: HTMLElement): void {
     ...(wasRemoved() ? { removed: removedSaid() } : {}),
   };
   // no claim before what it rests on is read
-  const said = head('Sync', ready ? sentence(glance) : '', [plus]).line;
+  const made = head('Sync', ready ? sentence(glance) : '', [plus]);
+  const said = made.line;
   said.setAttribute('role', 'status');
   if (!ready) {
-    root.append(foot());
+    fill(made, foot());
     return;
   }
 
@@ -500,7 +506,7 @@ function mainPage(root: HTMLElement): void {
         ? word(`Add a device or ${healthName()}`, () => go({ view: 'sync', part: 'add' }))
         : word('Join a device', () => toJoin()),
     );
-  root.append(col, foot());
+  fill(made, col, foot());
 }
 
 function foot(): HTMLElement {
@@ -539,7 +545,7 @@ function foot(): HTMLElement {
   return land;
 }
 
-function addPage(root: HTMLElement): void {
+function addPage(): void {
   const h = healthNow();
   const H = healthName();
   const items: HTMLLIElement[] = [];
@@ -573,11 +579,10 @@ function addPage(root: HTMLElement): void {
         'This phone’s Health Connect cannot keep meditation sessions yet. A system update may add it.',
       ),
     );
-  head('Add');
-  root.append(col);
+  fill(head('Add'), col);
 }
 
-function joinPage(root: HTMLElement): void {
+function joinPage(): void {
   const col = el('div', 'acol sjoin');
   const here = hereSaid();
   const net = network();
@@ -635,22 +640,21 @@ function joinPage(root: HTMLElement): void {
     if (scanFailed) col.append(el('p', 'ssay warn scen', `Could not join: ${scanFailed.replace(/\.$/, '')}.`));
     if (code.qr) col.append(el('p', 'scen dim', 'Works once, for two minutes. Then a new one shows.'));
   }
-  head('Join a device');
-  root.append(col);
+  fill(head('Join a device'), col);
 }
 
 /** Draw the page as it is now (nothing, when it is not shown), keeping its place and focus. */
 export function drawSync(): void {
   if (ui.view !== 'sync') return;
   const root = $('sync');
-  const at = root.scrollTop;
+  const at = root.querySelector('.words')?.scrollTop ?? 0;
   const focus = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['key'] : undefined;
-  root.replaceChildren();
-  if (part === 'add') addPage(root);
-  else if (part === 'join') joinPage(root);
-  else mainPage(root);
+  if (part === 'add') addPage();
+  else if (part === 'join') joinPage();
+  else mainPage();
   for (const box of root.querySelectorAll<HTMLElement>('.sline')) drawLine(box);
-  root.scrollTop = at;
+  const words = root.querySelector('.words');
+  if (words) words.scrollTop = at;
   if (focus) root.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
 }
 
@@ -668,7 +672,8 @@ export function showSync(next: Part): void {
   part = next;
   if (next !== 'join') devicesLeft();
   render();
-  if (turned) $('sync').scrollTop = 0;
+  const words = $('sync').querySelector('.words');
+  if (turned && words) words.scrollTop = 0;
   devicesOpened(next === 'join');
   lookHealth();
   refresh();
