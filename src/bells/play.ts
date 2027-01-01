@@ -294,13 +294,19 @@ export function releaseIfSilent(v: Voice): void {
   voices.delete(v);
   if (v.stopped) v.gain.disconnect();
 }
+/** The sound of samples already made into one: every strike of a bell shares it (a minute of one is 20 MB). */
+const made = new WeakMap<F32, AudioBuffer>();
 /** Play samples into a voice, `at` samples after its start. */
 export function schedule(v: Voice, L: F32, R: F32 | null, at: number): void {
   if (v.stopped) return;
   const ctx = ensureAudio().ctx;
-  const b = ctx.createBuffer(R ? 2 : 1, L.length, ctx.sampleRate);
-  b.copyToChannel(L, 0);
-  if (R) b.copyToChannel(R, 1);
+  let b = made.get(L);
+  if (!b) {
+    b = ctx.createBuffer(R ? 2 : 1, L.length, ctx.sampleRate);
+    b.copyToChannel(L, 0);
+    if (R) b.copyToChannel(R, 1);
+    made.set(L, b);
+  }
   const s = ctx.createBufferSource();
   s.buffer = b;
   s.connect(v.gain);
@@ -331,6 +337,8 @@ export function prepare(p: Patch): Promise<Pcm> {
   preparing.set(key, promise);
   return promise;
 }
+/** Whether a patch is ready to strike as the sound is now (made again at another rate, it is not). */
+export const prepared = (p: Patch): boolean => !!cached(keyOf(p, emptyAudition(), ensureAudio().ctx.sampleRate));
 /** Strike a prepared patch at an audio-clock time; null when it was not prepared. */
 export function strikeAt(p: Patch, when: number): Voice | null {
   const ctx = ensureAudio().ctx;

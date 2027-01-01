@@ -148,7 +148,7 @@ function textWidth(text: string, step: string): number {
   measurer ??= document.createElement('canvas').getContext('2d');
   const size = cssVar(step) || '16px';
   if (!measurer) return text.length * Number.parseFloat(size) * 0.55;
-  measurer.font = `300 ${size} ${cssVar('--f-display')}`;
+  measurer.font = `300 ${size} ${cssVar('--f-body')}`;
   return measurer.measureText(text).width;
 }
 /** The width of a name as the notation sets it. */

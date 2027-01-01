@@ -33,6 +33,7 @@ struct HomeView: View {
                 LazyVStack(alignment: .leading, spacing: 6, pinnedViews: [.sectionHeaders]) {
                     Wordmark().frame(maxWidth: .infinity).padding(.bottom, 4)
                     if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+                    if let note = library.note { Text(note).font(.footnote).foregroundStyle(.secondary) }
                     if let c = library.catalog {
                         Section {
                             ForEach(c.practices) { p in
@@ -189,6 +190,10 @@ struct PlayerView: View {
                     Text(said).font(.footnote).monospacedDigit().foregroundStyle(.white.opacity(0.85))
                     if let problem = player.problem {
                         Text(problem).font(.caption2).multilineTextAlignment(.center).foregroundStyle(Brand.sun)
+                    }
+                    // redrawn with the timeline, so it is read from the library as it stands
+                    if let note = player.library.note {
+                        Text(note).font(.caption2).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.7))
                     }
                 }
             }

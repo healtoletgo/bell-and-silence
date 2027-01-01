@@ -222,7 +222,7 @@ function drawWordsReflection(
   const { text, box, opacity } = s.words;
   const alpha = 0.12 * opacity;
   if (!text || !box || alpha <= 0.004 || box.y >= horizon) return;
-  face ||= cssVar('--f-accent') || 'sans-serif';
+  face ||= cssVar('--f-read') || 'sans-serif';
   const a0 = g.globalAlpha;
   const size = Math.min(36, Math.max(22, s.W * 0.04));
   g.font = `300 ${size}px ${face}`;

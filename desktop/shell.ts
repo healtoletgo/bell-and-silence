@@ -109,6 +109,7 @@ export function installShell(page: () => WebContents | null): () => void {
             })
             .end(html),
         )
+        // quiet: no page to give, or it did not answer; the one asking is told by the 404
         .catch(() => rs.writeHead(404).end());
     // only a body sent as bytes: any other web page's POST would need a preflight, which no CORS answers
     else if (rq.method === 'POST' && path === '/sync' && rq.headers['content-type'] === 'application/octet-stream')

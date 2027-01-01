@@ -4,10 +4,10 @@
 import { stayAwake } from '../awake.ts';
 import { ClockWatch } from '../bells/clock.ts';
 import * as B from '../bells/index.ts';
-import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
+import { $, closest, ctx2d, el, fail, KEY_OWNERS, noteError, reducedMotion, setTime, toast } from '../dom.ts';
 import { textFades } from '../ease.ts';
 import type { Patch } from '../engine/index.ts';
-import { Said } from '../errors.ts';
+import { Bug, Said } from '../errors.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import type { Open } from '../link.ts';
 import { playing, type Wanted } from '../native.ts';
@@ -344,10 +344,23 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
   for (const ev of p.L.events) {
     if (ev.kind !== 'bell' || ev.t < at) continue;
     const patch = p.patches.get(ev.id);
-    if (patch) B.strikeAt(patch, r.t0 + ev.t);
+    if (!patch) throw new Bug(`the bell at ${ev.t} s was never read`);
+    if (B.prepared(patch)) B.strikeAt(patch, r.t0 + ev.t);
+    else strikeLate(p, r, patch, r.t0 + ev.t);
   }
   scheduleSounds(p, r);
   renderControls();
+}
+/** A bell whose sound has to be made again first (the sound was started again at another rate, or the practice has
+ * more kinds of bell than are kept): struck in its place if that is still to come, said if it is not. */
+function strikeLate(p: Playing, r: Stretch, patch: Patch, when: number): void {
+  B.prepare(patch)
+    .then(() => {
+      if (p.stretch !== r || p.state !== 'playing') return;
+      if (B.now() > when + 1) noteError('strike a bell in time', new Error(`${patch.bell.name} was not ready`));
+      else B.strikeAt(patch, when);
+    })
+    .catch((err: unknown) => fail(['prepare the bell', patch.bell.name], err));
 }
 /** Start the sound files that sound within the next 2 s, each at its place even if it is late. */
 function scheduleSounds(p: Playing, r: Stretch): void {

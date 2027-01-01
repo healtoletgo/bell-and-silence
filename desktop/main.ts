@@ -5,7 +5,7 @@
 // and on Windows their strip takes the page's colour at the top (theme-color, as the page says it).
 // Linux keeps its title bar.
 import { join } from 'node:path';
-import { app, BrowserWindow, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron';
 // Day's page colour shows before the first paint (Night's is set by the page itself)
 import { CLOUD } from '../src/mark.ts';
 import { installShell } from './shell.ts';
@@ -64,7 +64,8 @@ function open(): void {
   });
   // links out (a credit, the guide's sources) open in the browser, or a letter to us in the mail app, never in the app's window
   const out = (url: string): void => {
-    if (/^(https:\/\/|mailto:)/.test(url)) void shell.openExternal(url);
+    if (!/^(https:\/\/|mailto:)/.test(url)) return;
+    shell.openExternal(url).catch((err: unknown) => dialog.showErrorBox('Could not open the link', `${url}\n${err}`));
   };
   win.webContents.setWindowOpenHandler(({ url }) => {
     out(url);
@@ -81,7 +82,11 @@ function open(): void {
   win.on('closed', () => {
     shown = null;
   });
-  void win.loadFile(PAGE);
+  win.loadFile(PAGE).catch((err: unknown) => {
+    // 'ready-to-show' does not come for a page that did not load
+    win.show();
+    dialog.showErrorBox('Could not open Bell & Silence', String(err));
+  });
 }
 
 // the menu: the platform's own (Quit, Close, Full Screen, Copy and Paste in fields), without

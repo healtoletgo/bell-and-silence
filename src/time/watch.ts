@@ -67,7 +67,9 @@ export function watchRecordOf(x: unknown): WatchRecord | null {
 /**
  * The session the watch played: its draw (the phone's own, or the one the record carries), and the record.
  * Without either (the phone's storage
- * cleared), the practice as one item of the length played, named as the store names it now (`name`).
+ * cleared), the practice as one item of the length played, named as the store names it now (`name`),
+ * written a moment earlier: a session the watch sent again after its draw was let go does not replace
+ * the whole one already kept (merge.ts `later`).
  */
 export function sessionOf(r: WatchRecord, draw: Draw | undefined, name: string): Session {
   const { drawn: _drawn, part: sent, ...own } = r;
@@ -77,6 +79,7 @@ export function sessionOf(r: WatchRecord, draw: Draw | undefined, name: string):
   const played: Item = { path: [], id: r.of, kind: 'score', len, known: true, at: 0, atKnown: true, t: 0 };
   return {
     ...own,
+    written: own.written - 1,
     name,
     played,
     objects: { [r.of]: { id: r.of, proto: 'score', own: { name } } },

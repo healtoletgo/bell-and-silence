@@ -85,3 +85,7 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | vesper | Opus | the joining demo in the new look | 116,741 | 27 | 1,715 s | review/join |
 | 2027-01-01 | riven | Opus | the new look, gate | 137,532 | 14 | 130 s | passed |
 | 2027-01-01 | builder | Sonnet | the joining screens | 343,384 | 35 | 1,457 s | branch nearby |
+| 2027-01-01 | orin | Opus | review of all the code | 200,242 | 63 | 473 s | 36 clear, 7 for the owner |
+| 2027-01-01 | builder | Opus | the watch and the shells fail loudly | 144,030 | 34 | 385 s | done |
+| 2027-01-01 | riven | Opus | gate on joining, whole | 199,995 | 36 | 1160 s | fail: 1 blocker, mended |
+| 2027-01-01 | builder | Opus | the store of practices made safe | 182,871 | 55 | 608 s | done, to be gated |

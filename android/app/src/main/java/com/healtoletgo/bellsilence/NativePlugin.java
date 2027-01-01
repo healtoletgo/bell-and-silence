@@ -457,7 +457,10 @@ public class NativePlugin extends Plugin {
             try {
                 return new JSObject().put("file", devices.post(call.getString("address"), body).getPath());
             } finally {
-                if (!body.delete()) throw new IOException("Could not delete " + body);
+                // a note, not thrown: a throw here would take the place of the answer, or of the network's own error
+                if (!body.delete()) {
+                    notifyListeners("problem", problemOf("delete a file sent to another device", new IOException("Could not delete " + body)).put("quiet", true), true);
+                }
             }
         });
     }

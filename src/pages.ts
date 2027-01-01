@@ -10,16 +10,12 @@ const MS = 300;
 
 import { el, reducedMotion } from './dom.ts';
 import { iconButton } from './icons.ts';
+import { type Naming, renames } from './rename.ts';
 
 /** The pages that have a head: all but the player. */
 export type View = 'home' | 'practice' | 'editor' | 'time' | 'sync' | 'about';
-/** A name typed in place: the field's value, what stands in it when empty, its hint, and what keeps it. */
-export interface Rename {
-  value: string;
-  placeholder: string;
-  hint: string;
-  set(value: string): void;
-}
+/** A page's name, typed in place, with its hint. */
+export type Rename = Naming & { hint: string };
 export interface PageOpts {
   title: string;
   /** one quiet line under the title */
@@ -62,14 +58,10 @@ const MARK =
 export function nameField(r: Rename): HTMLInputElement {
   const inp = el('input', 'sname');
   inp.type = 'text';
-  inp.value = r.value;
-  inp.placeholder = r.placeholder;
   inp.setAttribute('aria-label', 'Name');
+  inp.enterKeyHint = 'done';
   inp.title = r.hint;
-  inp.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') inp.blur();
-  });
-  inp.addEventListener('change', () => r.set(inp.value.trim()));
+  renames(inp, r);
   return inp;
 }
 

@@ -29,9 +29,7 @@
   --card: #1e2646;
   --card-shadow: 0 0 0 1px #3a4470, 0 12px 36px rgba(0, 0, 0, 0.55);
   --warn: #ff9f7a;
-  --f-display: "Alegreya Sans", "Gill Sans", "Segoe UI", ui-sans-serif, sans-serif;
   --f-body: "Alegreya Sans", "Gill Sans", "Segoe UI", ui-sans-serif, sans-serif;
-  --f-accent: "Alegreya", Georgia, serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   /* the type scale: every font-size is one of these steps */
   --t-caption: 14px;
@@ -167,7 +165,7 @@ body,
 h1,
 h2,
 h3 {
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-weight: 400;
   margin: 0;
   text-wrap: balance;
@@ -252,7 +250,7 @@ input[type="range"] {
   max-width: 52ch;
 }
 .lede {
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-size: var(--t-title);
   line-height: 1.4;
   color: var(--ink);
@@ -309,7 +307,7 @@ details.sec {
 /* a control's value: one style, here and in the sheets (.prop .val) */
 .ctl output {
   color: var(--ink);
-  font-family: var(--f-accent);
+  font-family: var(--f-read);
   font-style: italic;
   font-size: var(--t-body);
 }
@@ -764,7 +762,7 @@ td.acts {
 }
 .lenfixed {
   color: var(--muted);
-  font-family: var(--f-display);
+  font-family: var(--f-body);
 }
 .play {
   /* never squeezed by a crowded header: it stays round */
@@ -937,7 +935,7 @@ td.acts {
   color: var(--select);
 }
 .ann {
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-weight: 300;
   font-size: var(--t-lead);
   line-height: 1.3;
@@ -1014,14 +1012,14 @@ td.acts {
 }
 .ann .sub {
   color: var(--muted);
-  font-family: var(--f-accent);
+  font-family: var(--f-read);
   font-style: italic;
   font-size: var(--t-small);
   margin-left: 8px;
 }
 .stamp {
   position: absolute;
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-weight: 300;
   font-size: var(--t-body);
   letter-spacing: 0.02em;
@@ -1053,7 +1051,7 @@ td.acts {
 .replabel {
   position: absolute;
   z-index: 1;
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-weight: 500;
   font-size: var(--t-small);
   line-height: 22px;
@@ -1118,7 +1116,7 @@ td.acts {
   position: absolute;
   color: var(--muted);
   font-style: italic;
-  font-family: var(--f-accent);
+  font-family: var(--f-read);
   font-size: var(--t-body);
   white-space: nowrap;
 }
@@ -1528,7 +1526,7 @@ body.dragging {
   border-bottom: 1px solid transparent;
   background: none;
   color: var(--muted);
-  font-family: var(--f-accent);
+  font-family: var(--f-read);
   font-size: var(--t-body);
   padding: 4px 0;
   font-style: normal;
@@ -1569,7 +1567,7 @@ body.dragging {
 }
 /* the editor's title, while a draft is being named to save it */
 .namefield {
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-weight: 400;
   font-size: clamp(24px, 6vw, 34px);
   line-height: 1.05;
@@ -1597,7 +1595,7 @@ body.dragging {
 }
 .prop > .ph .val {
   margin-left: auto;
-  font-family: var(--f-accent);
+  font-family: var(--f-read);
   font-style: italic;
   font-size: var(--t-body);
 }
@@ -1865,7 +1863,7 @@ body.dragging {
   left: 0;
   right: 0;
   text-align: center;
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-weight: 400;
   pointer-events: none;
   z-index: 2;
@@ -2286,7 +2284,6 @@ li.led > .rmore {
 .player .psession {
   border: 0;
   position: absolute;
-  --gap: min(12px, 2vw);
   left: 0;
   right: 0;
   top: auto;
@@ -3130,7 +3127,7 @@ button.csectitle:hover {
 }
 /* a silence (or a fill) is not a thing but a rest: its length in the accent italic, quiet, sage */
 .ann.rest {
-  font-family: var(--f-accent);
+  font-family: var(--f-read);
   font-style: italic;
   font-size: calc(var(--t-body) * 1.05);
   letter-spacing: 0.02em;
@@ -3441,7 +3438,7 @@ details.bfold > summary {
   justify-content: space-between;
   gap: 8px;
   padding: 12px 0;
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-size: var(--t-small);
   font-weight: 400;
   letter-spacing: 0.06em;

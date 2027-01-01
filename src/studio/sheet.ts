@@ -7,7 +7,7 @@ import * as B from '../bells/index.ts';
 import { $, el, fail, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
-import { ICONS, iconButton } from '../icons.ts';
+import { iconButton } from '../icons.ts';
 import { canWriteTags, writeTag } from '../native-ways.ts';
 import { focusTitle, nameField, page, type Rename } from '../pages.ts';
 import { pill } from '../pill.ts';
@@ -103,13 +103,7 @@ function renderChip(): void {
     return;
   }
   const chip = el('span', 'cchip', sectionTitle(s));
-  const x = el('button', 'cchipx');
-  x.type = 'button';
-  x.innerHTML = ICONS.close;
-  x.title = 'Show everything';
-  x.setAttribute('aria-label', 'Show everything');
-  x.addEventListener('click', () => narrowTo(null));
-  chip.appendChild(x);
+  chip.appendChild(iconButton('close', 'Show everything', () => narrowTo(null), 'cchipx'));
   $('csearch').before(chip);
   // the text starts after the chip
   const pad = (): void => {
@@ -459,10 +453,10 @@ export function drawProps(id: string, path: number[], into: HTMLElement, edit: C
 /** Rename it (yours) or name it here (a part). */
 function renameOf(c: Ctx, yours: boolean): Rename {
   return {
-    value: K.obj(S, c.id).own.name ?? '',
-    placeholder: titleAt(c.id, c.path),
+    kept: K.obj(S, c.id).own.name ?? '',
+    byDefault: titleAt(c.id, c.path),
     hint: yours ? 'Its name: type to rename it' : 'Its name here: type to name it',
-    set: (v) =>
+    keep: (v) =>
       c.edit((oid) => {
         if (yours) {
           const err = K.nameError(S, c.kind, v, oid);

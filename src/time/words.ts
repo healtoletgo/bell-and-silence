@@ -1,7 +1,7 @@
 // What Time and Sync say: days, hours, lengths, and a row as a screen reader hears it. Pure.
 import { fmtCivil, fmtDate, fmtSeconds, MONTHS } from '../score/names.ts';
 import { type BadZone, civil, type Sit } from './days.ts';
-import { covered, isOther, nameOf, type OnLine, spans, startedAt } from './other.ts';
+import { isOther, type OnLine, startedAt } from './other.ts';
 
 const DAY = 86_400_000;
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
@@ -111,17 +111,6 @@ export function daySaid(ms: number, now: number, z: Zones, tz?: string): string 
   if (day === today) return 'Today';
   if (day === today - 1) return 'Yesterday';
   return dateSaid(ms, now, z, tz);
-}
-/** Sessions said together: the name they share, if they do; how many; and how long they played. */
-export function groupSaid(g: readonly OnLine[]): { name: string; count: string; played: string } {
-  const first = g[0] ? nameOf(g[0]) : '';
-  const name = g.every((s) => nameOf(s) === first) ? first : '';
-  return {
-    name,
-    count: g.length > 1 ? countSaid(g.length) : '',
-    // the time covered: what overlaps counts once
-    played: lengthSaid(covered(g.flatMap(spans))),
-  };
 }
 /** When a session was: Today, 11:38am. Its start alone. */
 export function whenSaid(s: OnLine, now: number, z: Zones): string {

@@ -10,4 +10,3 @@ export * from './room.ts';
 export type * from './types.ts';
 export * from './validate.ts';
 export * from './wav.ts';
-export * from './zip.ts';

@@ -111,8 +111,13 @@ struct Catalog: Decodable {
 
 final class Library: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var catalog: Catalog?
-    /** What went wrong with what the phone sent, said on Home. */
-    @Published private(set) var problem: String?
+    /** What went wrong, each said once, on Home. */
+    @Published private(set) var problems: [String] = []
+    var problem: String? { problems.isEmpty ? nil : problems.joined(separator: "\n") }
+    /** One quiet line about the last bell that made no sound (Sound), on Home and the player. */
+    @Published var note: String?
+    static let notArrived = "The sound has not arrived from your phone yet."
+    private static let reading = "read what your iPhone sent"
 
     private let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var catalogURL: URL { docs.appendingPathComponent("catalog.json") }
@@ -126,9 +131,13 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
 
     override init() {
         super.init()
-        if let data = try? Data(contentsOf: catalogURL) { take(data) }
+        if FileManager.default.fileExists(atPath: catalogURL.path) {
+            do { take(try Data(contentsOf: catalogURL)) } catch { report("read the practices kept here", error) }
+        }
         // one left open (the app was ended while it played) ends, interrupted, before any other begins
         endOpen()
+        // before it is active this only reads them, naming any it cannot
+        sendEnded()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -147,39 +156,59 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     /** A session ended: among the ended, no longer open, and sent (now, or once WatchConnectivity is active).
      *  One not kept (shorter than Record.keepS, not played to its end) is let go: as Cancel on the phone. */
     func send(_ r: Record) {
-        guard r.kept else {
-            try? FileManager.default.removeItem(at: openURL)
-            return
-        }
+        guard r.kept else { return discard(openURL, "let a short session go") }
         do {
             try FileManager.default.createDirectory(at: endedDir, withIntermediateDirectories: true)
             let name = String(format: "%015.0f-", Record.now()) + r.id + ".json"
             try JSONEncoder().encode(r).write(to: endedDir.appendingPathComponent(name), options: .atomic)
-            try? FileManager.default.removeItem(at: openURL)
+            discard(openURL, "close this session")
         } catch {
             report("keep this session", error)
         }
         sendEnded()
     }
+    /** Delete a file that is done with, if it is there. */
+    private func discard(_ url: URL, _ doing: String) {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do { try FileManager.default.removeItem(at: url) } catch { report(doing, error) }
+    }
     /** The one left open: interrupted where it was last written, and among the ended. */
     private func endOpen() {
-        guard let data = try? Data(contentsOf: openURL) else { return }
-        guard var r = try? JSONDecoder().decode(Record.self, from: data) else {
-            try? FileManager.default.removeItem(at: openURL)
-            return
+        guard FileManager.default.fileExists(atPath: openURL.path) else { return }
+        do {
+            var r = try JSONDecoder().decode(Record.self, from: Data(contentsOf: openURL))
+            if r.how == nil { r.close(r.written, .interrupted) }
+            send(r)
+        } catch {
+            report("read the last session", error)
+            // set aside, not deleted: it can still be looked at
+            let aside = docs.appendingPathComponent("session.bad-\(Int64(Record.now())).json")
+            do { try FileManager.default.moveItem(at: openURL, to: aside) } catch { report("set aside an unreadable session", error) }
         }
-        if r.how == nil { r.close(r.written, .interrupted) }
-        send(r)
     }
-    /** Every ended session to the phone, oldest first, by transferUserInfo (queued by watchOS: it outlasts the app and a phone away). */
+    /** Every ended session not already on its way to the phone, oldest first, by transferUserInfo (queued
+     *  by watchOS: it outlasts the app and a phone away). Its file stays until didFinish says it arrived. */
     private func sendEnded() {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
-        let files = ((try? FileManager.default.contentsOfDirectory(at: endedDir, includingPropertiesForKeys: nil)) ?? [])
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        for f in files {
-            guard let data = try? Data(contentsOf: f) else { continue }
-            WCSession.default.transferUserInfo(["session": String(decoding: data, as: UTF8.self)])
-            try? FileManager.default.removeItem(at: f)
+        guard WCSession.isSupported(), FileManager.default.fileExists(atPath: endedDir.path) else { return }
+        // read whether or not it can send now, so an unreadable file is named at once
+        let active = WCSession.default.activationState == .activated
+        do {
+            let waiting = Set(WCSession.default.outstandingUserInfoTransfers.compactMap { $0.userInfo["file"] as? String })
+            let files = try FileManager.default.contentsOfDirectory(at: endedDir, includingPropertiesForKeys: nil)
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            for f in files where !waiting.contains(f.lastPathComponent) {
+                // each by itself: one that cannot be read stays, named, and holds back none
+                do {
+                    let data = try Data(contentsOf: f)
+                    _ = try JSONDecoder().decode(Record.self, from: data)
+                    guard active else { continue }
+                    WCSession.default.transferUserInfo(["session": String(decoding: data, as: UTF8.self), "file": f.lastPathComponent])
+                } catch {
+                    report("read the session in \(f.lastPathComponent)", error)
+                }
+            }
+        } catch {
+            report("look for sessions to send", error)
         }
     }
 
@@ -188,11 +217,12 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
             let c = try JSONDecoder().decode(Catalog.self, from: data)
             DispatchQueue.main.async {
                 self.catalog = c
-                self.problem = nil
+                // only its own: what else went wrong is still to be read
+                self.problems.removeAll { $0.hasPrefix("Could not \(Self.reading):") }
                 self.askForSounds()
             }
         } catch {
-            report("read what your iPhone sent", error)
+            report(Self.reading, error)
         }
     }
 
@@ -220,6 +250,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
             // quiet: there is usually no old copy to remove; a real problem shows in the move below
             try? FileManager.default.removeItem(at: to)
             try FileManager.default.moveItem(at: file.fileURL, to: to)
+            DispatchQueue.main.async { if self.note == Self.notArrived { self.note = nil } }
         } catch {
             report("keep a bell’s sound", error)
         }
@@ -242,14 +273,23 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
             WCSession.default.transferUserInfo(need)
         }
     }
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        // what was given up is sent again
+        if session.isReachable { DispatchQueue.main.async { self.sendEnded() } }
+    }
     func session(_ session: WCSession, didFinish transfer: WCSessionUserInfoTransfer, error: Error?) {
-        guard let error else { return }
-        // watchOS keeps a transfer that failed for want of the phone; this is one it gave up
-        report(transfer.userInfo["session"] != nil ? "send a session to your iPhone" : "ask your iPhone for the bells' sounds", error)
+        let isSession = transfer.userInfo["session"] != nil
+        if let error {
+            // watchOS keeps a transfer that failed for want of the phone; this is one it gave up (a session's file stays)
+            report(isSession ? "send a session to your iPhone" : "ask your iPhone for the bells' sounds", error)
+        } else if let name = transfer.userInfo["file"] as? String {
+            DispatchQueue.main.async { self.discard(self.endedDir.appendingPathComponent(name), "clear a session your iPhone has") }
+        }
     }
     /** A failure, shown on the watch: what could not be done, and why. */
     func report(_ doing: String, _ error: Error) {
         let reason = error.localizedDescription.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-        DispatchQueue.main.async { self.problem = "Could not \(doing): \(reason)." }
+        let said = "Could not \(doing): \(reason)."
+        DispatchQueue.main.async { if !self.problems.contains(said) { self.problems.append(said) } }
     }
 }
