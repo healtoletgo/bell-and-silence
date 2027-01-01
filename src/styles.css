@@ -584,6 +584,10 @@ td.acts {
 :root:has(#editor:not([hidden])):has(#player[hidden]) .toast {
   --clear: 76px;
 }
+/* Time's foot, whose five distances are pressed while Undo is offered */
+:root:has(#time:not([hidden])):has(#player[hidden]) .toast {
+  --clear: calc(4.6 * var(--t-body));
+}
 :root:has(#player:not([hidden])) .toast {
   --clear: 164px;
 }
@@ -4733,7 +4737,7 @@ button.stop .sname {
 .tall > #timeNear {
   z-index: 0;
 }
-.twords,
+.tnear,
 .thits,
 .thits li,
 .tpages {
@@ -4763,10 +4767,10 @@ button.stop .sname {
     background: color-mix(in srgb, var(--surface) 30%, transparent);
   }
 }
-.twords {
+.tnear {
   z-index: 1;
 }
-.twords > * {
+.tnear > * {
   position: absolute;
   left: 0;
   top: 0;
@@ -4774,7 +4778,7 @@ button.stop .sname {
   transform-origin: 0 50%;
   line-height: 1.15;
 }
-.twords .lab {
+.tnear .lab {
   width: 0;
   height: 0;
 }
@@ -4816,34 +4820,34 @@ button.stop .sname {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.twords .clk,
-.twords .day,
-.twords .run {
+.tnear .clk,
+.tnear .day,
+.tnear .run {
   font-size: calc(17px * var(--k));
 }
-.twords .run,
-.twords .gap,
-.twords .hr,
-.twords .quiet {
+.tnear .run,
+.tnear .gap,
+.tnear .hr,
+.tnear .quiet {
   color: var(--muted);
 }
-.twords .run.today {
+.tnear .run.today {
   color: var(--ink);
 }
-.twords .gap {
+.tnear .gap {
   font-size: calc(16px * var(--k));
 }
-.twords .hr {
+.tnear .hr {
   font-size: calc(15px * var(--k));
 }
-.twords .clk,
-.twords .hr {
+.tnear .clk,
+.tnear .hr {
   transform-origin: 100% 50%;
 }
-.twords .here {
+.tnear .here {
   font-weight: 500;
 }
-.twords .sum {
+.tnear .sum {
   display: flex;
   align-items: baseline;
 }
@@ -4864,7 +4868,7 @@ button.stop .sname {
   font-size: calc(15px * var(--k));
   color: var(--muted);
 }
-.twords .mh {
+.tnear .mh {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;

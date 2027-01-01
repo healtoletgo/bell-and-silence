@@ -170,6 +170,12 @@ export function lineOf(s: Sit): Line {
   };
 }
 
+/** When a session ended, in hours of the day it began: past 24 when it went over midnight. */
+export const endOf = (s: Sit): number => {
+  const l = lineOf(s);
+  return s.h + (Math.max(0, ...l.parts.map((p) => p.b)) * l.span) / 3_600_000;
+};
+
 // ---------- Day and Session ----------
 /** From a session's start to its last stretch's end, in hours of its day, cut at the day's edge. */
 export const hoursOf = (s: Sit): number => Math.max(0, ...s.marks.map((m) => m.h + m.len - s.h));

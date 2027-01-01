@@ -11,6 +11,7 @@ import {
   afterDelete,
   dayAt,
   distanceOf,
+  endOf,
   fullOf,
   hoursTall,
   type Laid,
@@ -468,8 +469,7 @@ function say(s: number, t: number): void {
       a = sit.day - days.first;
       b = a + 1;
       if (level === 4) {
-        const end = Math.max(...sit.marks.map((m) => m.h + m.len));
-        sub = `${clockSaid(sit.h)} to ${clockSaid(end)}`;
+        sub = `${clockSaid(sit.h)} to ${clockSaid(endOf(sit))}`;
       }
     }
   } else {

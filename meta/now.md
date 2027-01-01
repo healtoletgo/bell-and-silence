@@ -1,9 +1,9 @@
 # Where Bell & Silence stands
 
 The handoff for whoever works here next: one file, kept true as the work goes on. This repository is
-public, so no keys and nothing private. Last written 2026-12-31.
+public, so no keys and nothing private. Last written 2027-01-01.
 
-## In hand (2026-12-31)
+## In hand (2027-01-01)
 
 - **The plan (Shawn): one 1.0 with everything, nothing public before it.** Finished pieces go to TestFlight and Google's testers. Then both stores
   once, each with Shawn's own yes. Android stays in testing until it has 12 testers for 14 days.
@@ -15,16 +15,19 @@ public, so no keys and nothing private. Last written 2026-12-31.
   before and after are the same. Not yet done on real phones.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
-- **TestFlight has build 733** (2026-12-31): Sky; **the new Time** (`review/time/`) with Find, pinching and sliding on All; **Sync**, one page for Export,
-  Import, Health and Devices; removing a device. Not yet tried on a real iPhone. Google's testers still have 597.
-- **In design, for Shawn to see first:** joining a device, case by case (`review/join/`; they could not follow the Join page of 727), and a full day as
-  the nearest distance of Time in place of a list (`review/day/`).
+- **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
+  A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
+- **Google's internal testers have 740** (before this Time). The closed test still has 577.
+- **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
+  Open: whether the device that shows the code asks as well, and the other recommendations on that page.
 - **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
   privacy page needs a line for it, which waits for Shawn.
 
 **Waits for Shawn**
 
-- Play Console's Health apps form: Google refuses any new Android build before it. Then `npm run release android`, from the main checkout.
+- Nothing for Android's Health form: it was sent for Google's review on 2027-01-01 (up to 7 days). If `npm run release android` is refused ("health
+  features"), upload a draft by the API and publish it by hand in Play Console, Internal testing: that is how 740 went out.
+- 12 people who accept the closed test's invitation: none has yet.
 - The privacy page's words: Wear OS (a draft is in `docs/design/wear.md`; its first paragraph says nothing goes to any server, which the Data Layer
   makes untrue), Android under Devices, and what an NFC tag is given. Don't publish them before a yes.
 

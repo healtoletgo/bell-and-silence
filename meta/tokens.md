@@ -64,3 +64,7 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | general-purpose | Opus | Joining as ten newcomers, adversarial | 113,780 | 22 | 552 s | 10 findings |
 | 2027-01-01 | vesper | Opus | Time at five distances, all scrolling (so far) | 321,379 | 31 | 1,697 s | at /review/day/ |
 | 2027-01-01 | vesper | Opus | Joining: the code on +, websites scan, one question after every scan | 192,644 | 56 | 2,856 s | at /review/join/ |
+| 2027-01-01 | vesper | Opus | Time at five distances, drawn to its end | 345,521 | 43 | 2,815 s | at /review/day/ |
+| 2027-01-01 | orin | Opus | Time at five distances, before building | 105,271 | 11 | 97 s | 7 settled |
+| 2027-01-01 | builder | Sonnet | Time at five distances, built | 120,098 | 91 | 1,761 s | both sheets gone |
+| 2027-01-01 | riven | Opus | Time at five distances, before merging | 131,409 | 29 | 305 s | 2 blockers, mended |

@@ -1,6 +1,7 @@
 // Time's pure parts: one session however many apps kept it, the days and hours, where rows are, the
 // place kept, and what is said.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { type Days, only, type Sit, workOut } from '../src/time/days.ts';
 import {
@@ -8,6 +9,7 @@ import {
   between,
   dayAt,
   distanceOf,
+  endOf,
   fullOf,
   layOut,
   lineOf,
@@ -111,6 +113,14 @@ test('a session across midnight is its first day’s, its mark cut at the edge',
   assert.equal(s?.h, 23.75);
   assert.deepEqual(s?.marks, [{ h: 23.75, len: 0.25 }]);
   assert.equal(s?.secs, 1800, 'its length is all of it');
+  assert.ok(s && Math.abs(endOf(s) - 24.25) < 1e-9, 'its end is the next day’s quarter past twelve');
+});
+
+test('the words of a card (a toast, an error) are styled by nothing of Time’s', () => {
+  const page = readFileSync(new URL('../src/page.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /class="[^"]*\btwords\b/, 'Time took the cards’ class once, and every card was unreadable');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.equal(css.match(/^\.twords\b/gm)?.length, 1, 'one rule for a card’s words');
 });
 
 test('a bad zone falls back to the phone’s, and is said', () => {

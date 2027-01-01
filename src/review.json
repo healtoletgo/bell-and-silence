@@ -6,14 +6,17 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
-          "name": "The new Time",
-          "what": "Days go down and hours go across, and every session is a mark where it happened. Days, Year and All show more or less of the same picture. A day is one row however many sits it has; press a full day for its sits. Yours are gold, other apps' thin and grey, and a session several apps kept is shown once.",
-          "look": [["The design", "https://bell.healtoletgo.com/review/time/"]],
-          "judge": "On your own phone, with your own years: whether the days, the counts and the hours are right, and whether Year and All tell you something."
+          "name": "Time at five distances",
+          "what": "All, Year, Month, Day and Session are named at the foot. Press one, a day, or a session, and the picture goes there through what lies between: a day's hours swing from across to down, and a sit is drawn out into a line with its bells. Every distance scrolls, a day into the next day and a session into the next session. Name, rating, notes, Export and Delete are at Session; both drawers are gone.",
+          "look": [
+            ["Open it", "https://bell.healtoletgo.com/"],
+            ["The drawing", "https://bell.healtoletgo.com/review/day/"]
+          ],
+          "judge": "On your own phone: pinching, how smooth it is, typing notes. And whether Month is the right word for what was Days."
         },
         {
           "name": "Finding a session in Time",
-          "what": "The magnifier in Time finds sessions by practice, a word in your notes, rating, length, month or time of day, and lists what there is before you type. Two fingers go between Days, Year and All; on All, a finger slid down the years names the month, and letting go goes to it.",
+          "what": "The magnifier in Time finds sessions by practice, a word in your notes, rating, length, month or time of day, and lists what there is before you type. It works at every distance. Two fingers go between the distances; on All, a finger slid down the years names the month, and letting go goes to it.",
           "look": [["The design", "https://bell.healtoletgo.com/review/time/"]],
           "judge": "On your iPhone: pinching, sliding on All, and the keyboard over Find. None of these could be tried with real fingers here."
         },
@@ -155,12 +158,6 @@
       "title": "Next",
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
-        {
-          "name": "Time at five distances",
-          "what": "A working drawing. All, Year, Month, Day and Session are named at the foot; press any one and the picture goes there through what lies between, a day's hours swinging from across to down. Every distance scrolls: a day into the next day, a session into the next session.",
-          "look": [["The drawing", "https://bell.healtoletgo.com/review/day/"]],
-          "judge": "Whether Month is the right word for what was Days, and whether the back arrow may always leave Time."
-        },
         {
           "name": "Joining a device by its name",
           "what": "A working drawing of two devices side by side, and every case. + holds Apple Health, the devices on this Wi-Fi, and the code itself, with a way to scan the other's. Under the cases, ten recommendations from two adversarial reviews, each with what speaks for and against it.",
