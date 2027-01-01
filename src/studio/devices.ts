@@ -11,7 +11,7 @@
 
 import { $, el, fail, noteError, toast } from '../dom.ts';
 import { Said } from '../errors.ts';
-import { type CodeView, isPrivate, JOIN_LINK, type Join, joinerOf, joinLink, joinOf, SITE } from '../join.ts';
+import { type CodeView, JOIN_LINK, type Join, joinerOf, joinLink, joinOf, SITE } from '../join.ts';
 import { isGone, type Kept } from '../merge.ts';
 import { appKind, scan, shell } from '../native.ts';
 import type { View } from '../nearby.ts';
@@ -20,6 +20,7 @@ import {
   chosenName,
   cleanName,
   type Device,
+  isPrivate,
   isRemoved,
   LARGEST,
   makeKey,

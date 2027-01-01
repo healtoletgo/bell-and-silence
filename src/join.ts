@@ -13,7 +13,6 @@ import { type Nearby, type NearbyHost, nearbyOf, type Outcome } from './nearby.t
 import { answer, type Carrier, cleanName, type Here, isPrivate, open, seal, sync, tokenKey } from './sync.ts';
 
 export type { Outcome };
-export { isPrivate };
 
 // ---------- the code's link ----------
 /** The official site: where a browser keeps its data, and the only links a code may carry. */

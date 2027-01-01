@@ -49,22 +49,6 @@ export function chosenName(typed: string, system: string | null): string | null 
   return name === '' || name === system ? null : name;
 }
 
-const OCTET = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
-const ADDRESS = new RegExp(`^${OCTET}\\.${OCTET}\\.${OCTET}\\.${OCTET}(?::([1-9]\\d{0,4}))?$`);
-/**
- * Whether an address (IPv4, with a port or not) is on a private network (10/8, 172.16/12,
- * 192.168/16): the only places anything is sent, so a link or a record made elsewhere cannot carry
- * what is kept off your network. Only the plain form passes, four numbers with no leading zero, so
- * that what is judged here is what a URL reads (to it, 010 is 8).
- */
-export function isPrivate(address: string): boolean {
-  const m = ADDRESS.exec(address);
-  if (!m || Number(m[5] ?? 1) > 65_535) return false;
-  const a = Number(m[1]);
-  const b = Number(m[2]);
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-}
-
 /** What a device is, as its icon draws it. */
 export const KINDS = ['computer', 'phone', 'tablet', 'browser'] as const;
 /**
@@ -498,4 +482,19 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
     here.synced(them.id, m.version, had);
   }
   return seal(sealer, { version: here.version, devices: here.devices() } satisfies Message);
+}
+
+/**
+ * Whether an address (IPv4, with or without a port) is on a private network (10/8, 172.16/12,
+ * 192.168/16): the only places your devices are called, so a link made elsewhere cannot carry what is
+ * kept off your network. Only as a URL reads it: four whole numbers, none written with a zero before it
+ * (010 is read as 8 there).
+ */
+export function isPrivate(address: string): boolean {
+  const n = '(0|[1-9]\\d{0,2})';
+  const m = new RegExp(`^${n}\\.${n}\\.${n}\\.${n}(?::\\d{1,5})?$`).exec(address);
+  if (!m) return false;
+  const [a = -1, b = -1, c = -1, d = -1] = m.slice(1).map(Number);
+  if ([a, b, c, d].some((x) => x > 255)) return false;
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }

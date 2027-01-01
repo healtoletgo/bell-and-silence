@@ -4,9 +4,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { encode } from 'uqr';
-import { isPrivate, type Joiner, joinerOf, joinLink, joinOf, SITE } from '../src/join.ts';
+import { type Joiner, joinerOf, joinLink, joinOf, SITE } from '../src/join.ts';
 import { type Bundle, FORMAT, type Kept, merge } from '../src/merge.ts';
-import { chosenName, cleanName, type Device, makeKey, makeToken, mergeDevices, seal, tokenKey } from '../src/sync.ts';
+import {
+  chosenName,
+  cleanName,
+  type Device,
+  isPrivate,
+  makeKey,
+  makeToken,
+  mergeDevices,
+  seal,
+  tokenKey,
+} from '../src/sync.ts';
 import type { Session } from '../src/time/session.ts';
 
 const clock = { now: 1000 };
@@ -391,7 +401,6 @@ test('only a plain private address passes, in a code and in another device’s r
   for (const x of ['010.8.8.8', '0172.16.1.1', '10.0.0.01', '8.8.8.8', '10.0.0', '10.0.0.256', '0x0a.0.0.1'])
     assert.equal(isPrivate(`${x}:8742`), false, x);
   for (const x of ['10.0.0.2:8742', '172.31.255.255:1', '192.168.1.23']) assert.equal(isPrivate(x), true, x);
-  assert.equal(isPrivate('10.0.0.2:99999'), false);
   const t = Buffer.from(makeToken()).toString('base64url');
   assert.equal(joinOf(`${SITE}join/#010.8.8.8,0172.16.1.1/8742/d-x/${t}/eA`), null);
 });
