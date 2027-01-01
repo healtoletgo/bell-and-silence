@@ -446,6 +446,17 @@ const setText = (n: HTMLElement, t: string): void => {
   if (n.textContent !== t) n.textContent = t;
 };
 let ruler: CanvasRenderingContext2D | null = null;
+/** Whether these words have room as the head's title, as it is written now. */
+function fits(words: string): boolean {
+  const h = head().name;
+  ruler ??= document.createElement('canvas').getContext('2d');
+  if (!ruler) return true;
+  // from its parts: the whole `font` of a computed style is empty where a font-variant is set, and an empty one
+  // is not taken, so that the words were measured at the canvas's own 10 px
+  const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(h);
+  ruler.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+  return ruler.measureText(words).width <= (h.parentElement?.clientWidth ?? 0) - 4;
+}
 /** A day as the head writes it, as long as there is room for the longest. */
 function dayTitle(day: number): string {
   if (!v) return '';
@@ -454,18 +465,12 @@ function dayTitle(day: number): string {
   if (day === today - 1) return 'Yesterday';
   const d = new Date(day * DAY_MS);
   const old = d.getUTCFullYear() !== new Date(today * DAY_MS).getUTCFullYear();
-  const h = head().name;
-  ruler ??= document.createElement('canvas').getContext('2d');
-  const fits = (words: string): boolean => {
-    if (!ruler) return true;
-    ruler.font = getComputedStyle(h).font;
-    return ruler.measureText(words + (old ? ' 30 2026' : ' 30')).width <= (h.parentElement?.clientWidth ?? 0) - 4;
-  };
+  const after = old ? ' 30 2026' : ' 30';
   const written = (w: number, m: number): string =>
     `${w ? `${(WEEKDAYS[d.getUTCDay()] ?? '').slice(0, w)} ` : ''}${(MONTHS[d.getUTCMonth()] ?? '').slice(0, m)} ${d.getUTCDate()}${old ? ` ${d.getUTCFullYear()}` : ''}`;
-  if (fits('Wednesday September')) return written(9, 9);
-  if (fits('Wed September')) return written(3, 9);
-  return fits('Wed Sep') ? written(3, 3) : written(0, 3);
+  if (fits(`Wednesday September${after}`)) return written(9, 9);
+  if (fits(`Wed September${after}`)) return written(3, 9);
+  return fits(`Wed Sep${after}`) ? written(3, 3) : written(0, 3);
 }
 /** The head: where one is, and how many and how long there. */
 function say(s: number, t: number): void {
@@ -484,6 +489,9 @@ function say(s: number, t: number): void {
   const held = stand(days, place);
   const sit = held ? days.sits[held.i] : undefined;
   const level = Math.round(t);
+  // Today stands in the head when one is elsewhere; first, as it takes its room from the title
+  const away = level >= 3 ? !!held && held.i !== days.sits.length - 1 : !atEnd();
+  head().today.hidden = place.find !== null || !away;
   if (days.found) {
     // no title: the field is the head then, with the count and hours of all found under it
   } else if (level >= 3) {
@@ -499,7 +507,7 @@ function say(s: number, t: number): void {
     const laid = layOut(days, t, v);
     if (level === 2) {
       const m = monthAt(Math.floor(dayAt(laid, s + hoursTall(v.k) + 4)));
-      title = `${MONTHS[m.m]} ${m.y}`;
+      title = fits(`September ${m.y}`) ? `${MONTHS[m.m]} ${m.y}` : short(m.d);
       a = m.d;
       b = m.end;
     } else if (level === 1) {
@@ -533,9 +541,6 @@ function say(s: number, t: number): void {
       : '';
   // not over the list of what there is to find
   setText($('timeNone'), settled && !$('time').classList.contains('asking') ? nothing : '');
-  // Today stands in the head when one is elsewhere
-  const away = level >= 3 ? !!held && held.i !== days.sits.length - 1 : !atEnd();
-  head().today.hidden = place.find !== null || !away;
   sayScales(motion?.goal ?? distanceOf(place.scale));
 }
 function sayScales(on: number): void {

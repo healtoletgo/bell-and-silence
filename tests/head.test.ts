@@ -17,7 +17,11 @@ test('only pages.ts makes a header', () => {
     .map((f) => `studio/${f}`);
   assert.ok(files.length > 20);
   for (const f of [...files, 'dom.ts', 'main.ts'])
-    assert.doesNotMatch(read(f), /el\(\s*'(header|h1)'|createElement\(\s*'(header|h1)'|<header|<h1/, f);
+    assert.doesNotMatch(
+      read(f),
+      /(el|createElement)\(\s*['"`](header|h1)['"`]|<header|<h1|el\([^)]*['"`]head['"`]|class(Name)?\s*=\s*['"`]head\b|classList\.add\(\s*['"`]head['"`]/,
+      f,
+    );
   assert.equal(read('pages.ts').match(/el\('header'/g)?.length, 1);
 });
 
