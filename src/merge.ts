@@ -162,21 +162,60 @@ export function lacking(mine: Digest, have: Digest): { give: string[]; want: str
 }
 
 // ---------- Undo, over what a merge brought ----------
-/** What an edit changed of a store's objects: each, as it was before (undefined: it was not there). */
+/** An object an edit changed: as it was, and as the edit left it (undefined: it was not there). */
+export interface Change {
+  was: Obj | undefined;
+  left: Obj | undefined;
+}
+/** What an edit changed of a store's objects. */
 export function changes(
   before: Readonly<Record<string, Obj>>,
   after: Readonly<Record<string, Obj>>,
-): Map<string, Obj | undefined> {
-  const out = new Map<string, Obj | undefined>();
+): Map<string, Change> {
+  const out = new Map<string, Change>();
   for (const id of new Set([...Object.keys(before), ...Object.keys(after)]))
-    if (JSON.stringify(before[id]) !== JSON.stringify(after[id])) out.set(id, before[id]);
+    if (JSON.stringify(before[id]) !== JSON.stringify(after[id]))
+      out.set(id, structuredClone({ was: before[id], left: after[id] }));
   return out;
 }
-/** Put back what an edit changed, over the objects as they are now: anything else (what a merge brought since) stays. */
-export function putBack(user: Record<string, Obj>, was: ReadonlyMap<string, Obj | undefined>): void {
-  for (const [id, o] of was)
-    if (o) user[id] = structuredClone(o);
+const same = (a: unknown, b: unknown): boolean => canonical([a]) === canonical([b]);
+type Values = Record<string, unknown>;
+/** Put back, in `now`, each value that differs between `left` and `was`; how many have been changed by another since, and stay. */
+function valuesBack(now: object, was: object, left: object): number {
+  const [n, w, l] = [now, was, left] as [Values, Values, Values];
+  let kept = 0;
+  for (const key of new Set([...Object.keys(w), ...Object.keys(l)])) {
+    if (key === 'own' || key === 'written' || same(w[key], l[key])) continue;
+    if (!same(n[key], l[key])) kept++;
+    else if (key in w) n[key] = structuredClone(w[key]);
+    else delete n[key];
+  }
+  return kept;
+}
+/**
+ * Undo an edit over the objects as they are now: each value it changed goes back, and everything else (what
+ * a merge brought since, in the same object too) stays. Returns how many values another has changed since,
+ * or things it has deleted: those are left as they are.
+ */
+export function putBack(user: Record<string, Obj>, edit: ReadonlyMap<string, Change>): number {
+  let kept = 0;
+  const made: string[] = [];
+  for (const [id, { was, left }] of edit) {
+    const now = user[id];
+    if (!was) made.push(id);
+    else if (!left) user[id] ??= structuredClone(was);
+    else if (!now) kept++;
+    else kept += valuesBack(now, was, left) + valuesBack(now.own, was.own, left.own);
+  }
+  // what it made goes, unless another has put it in something since
+  for (const id of made) {
+    const held = Object.values(user).some(
+      (o) => !made.includes(o.id) && (o.proto === id || o.own.contents?.includes(id)),
+    );
+    if (held) kept++;
     else delete user[id];
+  }
+  return kept;
 }
 
 // ---------- the one gate: what a store must be, after reading it and after a merge ----------
@@ -201,12 +240,12 @@ function reaches(S: Store, from: string, to: string, seen = new Set<string>()): 
 /**
  * Make the store what it must be, the same way on every device: a place in a score that would hold
  * the score itself (two devices each put one inside the other) is let go, from the newest written;
- * then what cannot be read is dropped (a chain that does not end, a value its kind cannot have, a
+ * then what cannot be read is dropped, and counted (a chain that does not end, a value its kind cannot have, a
  * place naming what is gone); then one draft per built-in (the newest stays the draft, any other
  * becomes yours, named apart: nothing is lost); then a name is one thing in its kind (the oldest
- * keeps it). Returns whether anything was dropped, and the names given way.
+ * keeps it). Returns how many things lost something, and the names given way.
  */
-export function admit(S: Store): { dropped: boolean; renames: Rename[] } {
+export function admit(S: Store): { dropped: number; renames: Rename[] } {
   for (const o of Object.values(S.user).sort(newestFirst)) {
     const list = o.own.contents;
     if (list?.some((c) => reaches(S, c, o.id))) o.own.contents = list.filter((c) => !reaches(S, c, o.id));
@@ -253,8 +292,8 @@ export function admit(S: Store): { dropped: boolean; renames: Rename[] } {
  * Drop what cannot be read: objects whose chain does not end or that have no kind, values a kind
  * cannot have, and list entries naming objects that are gone.
  */
-function repair(store: Store): boolean {
-  let dropped = false;
+function repair(store: Store): number {
+  const dropped = new Set<string>();
   for (let changed = true; changed; ) {
     changed = false;
     for (const id of Object.keys(store.user).sort()) {
@@ -268,20 +307,23 @@ function repair(store: Store): boolean {
       const o = store.user[id];
       if (!kind || !o) {
         delete store.user[id];
-        changed = dropped = true;
+        dropped.add(id);
+        changed = true;
         continue;
       }
       for (const key of Object.keys(o.own) as PropKey[]) {
         if (K.propError(kind, key, o.own[key]) === null) continue;
         delete o.own[key];
-        changed = dropped = true;
+        dropped.add(id);
+        changed = true;
       }
       const list = o.own.contents;
       if (list?.some((c) => !K.get(store, c))) {
         o.own.contents = list.filter((c) => K.get(store, c));
-        changed = dropped = true;
+        dropped.add(id);
+        changed = true;
       }
     }
   }
-  return dropped;
+  return dropped.size;
 }

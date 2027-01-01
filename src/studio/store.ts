@@ -2,11 +2,22 @@
 // through mutate(). Saved objects are read through the property table and migrated once.
 
 import { builtins } from '../catalog.ts';
-import { fail, reason, sentence, toast } from '../dom.ts';
+import { fail, noteError, reason, saveFile, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
-import { Bug, isInside } from '../errors.ts';
+import { Bug, isInside, Said } from '../errors.ts';
 import { ICONS } from '../icons.ts';
-import { admit, changes, isGone, type Kept, putBack, type Rename } from '../merge.ts';
+import {
+  admit,
+  type Change,
+  canonical,
+  changes,
+  isGone,
+  type Kept,
+  mergeKept,
+  putBack,
+  type Rename,
+  written,
+} from '../merge.ts';
 import type { Obj, Own } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, sessions } from '../time/db.ts';
@@ -36,16 +47,58 @@ interface Saved {
 }
 
 // ---------- reading what was kept ----------
-/** What went wrong reading what was kept, said once the page is up; null when nothing did. */
+/** What went wrong reading what was kept, as sentences; null when nothing did. */
 let damage: string | null = null;
-/** What was kept, untouched, when it could not all be read: nothing is thrown away silently. */
-function keepDamaged(raw: string | null, what: string): void {
-  try {
-    if (raw) localStorage.setItem(`${STORE}.damaged`, raw);
-    damage = `${what} A copy of everything was kept in this browser.`;
-  } catch (err) {
-    damage = `${what} No copy could be kept: ${reason(err)}.`;
+/** The text the card offers as a file: what could not be read, as it was. */
+let unsaved: string | null = null;
+/** Why nothing may be written over what is stored; null when it may be. */
+let locked: string | null = null;
+/** Whether the page is up: from then on, what cannot be read is said as it is found. */
+let up = false;
+/** Keep a copy under a name of its own (the same text is kept once); it throws when there is no room. */
+function keepCopy(text: string): void {
+  for (let i = 1; ; i++) {
+    const key = i === 1 ? `${STORE}.damaged` : `${STORE}.damaged.${i}`;
+    const was = localStorage.getItem(key);
+    if (was === text) return;
+    if (was === null) {
+      localStorage.setItem(key, text);
+      return;
+    }
   }
+}
+function say(text: string, what: string): void {
+  unsaved = text;
+  damage = damage && damage !== what ? `${damage} ${what}` : what;
+  if (up) sayDamage();
+}
+/** What cannot be read: copied, or, where no copy can be kept, never written over. */
+function unread(text: string, what: string): void {
+  try {
+    keepCopy(text);
+    say(text, `${what} A copy was kept in this browser.`);
+  } catch (err) {
+    locked = `${what} No copy could be kept (${reason(err)}), so nothing will be written over it and changes made now are not kept. Save the copy as a file, free some room in this browser, then reload.`;
+    say(text, locked);
+  }
+}
+/** The card for what could not be read, once the page is up. */
+export function sayDamage(): void {
+  up = true;
+  const text = unsaved;
+  if (damage === null || text === null) {
+    if (damage !== null) fail('read everything kept here', damage);
+    return;
+  }
+  fail('read everything kept here', damage, {
+    label: 'Save the copy as a file',
+    run: () => {
+      const day = new Date().toISOString().slice(0, 10);
+      saveFile(`Bell & Silence unread ${day}.json`, new Blob([text], { type: 'application/json' })).catch(
+        (err: unknown) => fail('save the copy', err),
+      );
+    },
+  });
 }
 /** Built-ins that were taken out, and the one each gave its place to. */
 const RETIRED: Readonly<Record<string, string>> = {
@@ -65,7 +118,9 @@ export function readObjects(list: readonly unknown[], version: number): Record<s
   // what was based on, or listed, a built-in that is gone now names the one that took its place
   const now = (id: string): string => RETIRED[id] ?? id;
   for (const o of list) {
+    // left out here, and counted by whoever reads (readSaved, transfer.ts)
     if (!K.isObj(o) || typeof o['id'] !== 'string' || !K.isObj(o['own'])) continue;
+    if (o['own']['contents'] !== undefined && !Array.isArray(o['own']['contents'])) continue;
     const v1 = version < 2 ? K.migrateOwn(o['own']) : o['own'];
     const v5 = version < 5 ? K.renameDuration(v1) : v1;
     const own = version < 6 ? K.fillRepeat(v5) : v5;
@@ -79,34 +134,61 @@ export function readObjects(list: readonly unknown[], version: number): Record<s
   }
   return user;
 }
-function readSaved(): Saved | null {
-  const raw = localStorage.getItem(STORE) ?? localStorage.getItem(STORE_V1);
-  if (!raw) return null;
+/** A stored text as this version keeps it, or null when none of it can be read; what cannot is said. */
+function readSaved(raw: string): Saved | null {
   try {
     const x = JSON.parse(raw) as unknown;
     if (!K.isObj(x) || !K.isObj(x['user'])) throw new Error('it is not what Bell & Silence writes');
     const version = typeof x['version'] === 'number' ? x['version'] : 1;
     if (version > VERSION) {
-      // kept by a newer Bell & Silence: leave it alone rather than misread it
-      keepDamaged(raw, 'Your scores were kept by a newer version of Bell & Silence; this one cannot read them.');
+      // kept by a newer Bell & Silence: never written over, rather than misread
+      const first = locked === null;
+      locked =
+        'Your scores were kept by a newer version of Bell & Silence; this one cannot read them. Nothing here will be written over them, so changes made now are not kept. Update Bell & Silence (on the web, reload the page).';
+      if (first) say(raw, locked);
       return null;
     }
-    const gone = Array.isArray(x['gone']) ? (x['gone'] as unknown[]).filter(isTombstone) : [];
-    return {
-      version,
-      user: readObjects(Object.values(x['user']), version),
-      root: typeof x['root'] === 'string' ? x['root'] : null,
-      gone,
-    };
+    const all = Object.values(x['user']);
+    const user = readObjects(all, version);
+    const stones = Array.isArray(x['gone']) ? (x['gone'] as unknown[]) : [];
+    const gone = stones.filter(isTombstone);
+    const lost = all.length - Object.keys(user).length + stones.length - gone.length;
+    if (lost) unread(raw, `${lost} kept thing${lost === 1 ? '' : 's'} could not be read.`);
+    return { version, user, root: typeof x['root'] === 'string' ? x['root'] : null, gone };
   } catch (err) {
-    keepDamaged(raw, `Your kept scores could not be read: ${reason(err)}.`);
+    unread(raw, `Your kept scores could not be read: ${reason(err)}.`);
     return null;
   }
 }
-const saved = readSaved();
+/** The one gate (merge.ts `admit`) over S, with what it cannot keep copied and said. A place naming
+ * what was deleted is let go first: that is a deletion, not something unreadable. */
+function gate(deleted: readonly Tombstone[]): { renames: Rename[]; dropped: number } {
+  for (const o of Object.values(S.user)) {
+    const list = o.own.contents;
+    const left = list?.filter((c) => S.user[c] || !deleted.some((t) => t.id === c));
+    if (!list || !left || left.length === list.length) continue;
+    const name = o.own.name ?? 'A practice';
+    noteError(`keep everything in ${name}`, new Error('it held something deleted elsewhere'));
+    toast(`${name} lost a part: it was deleted in another tab or on another device.`);
+    o.own.contents = left;
+  }
+  const before = new Map(Object.values(S.user).map((o) => [o.id, JSON.stringify(o)]));
+  const out = admit(S);
+  if (out.dropped) {
+    const was = [...before].filter(([id, o]) => JSON.stringify(S.user[id]) !== o);
+    const user = Object.fromEntries(was.map(([id, o]) => [id, JSON.parse(o) as Obj]));
+    const n = `${out.dropped} thing${out.dropped === 1 ? '' : 's'}`;
+    unread(JSON.stringify({ version: VERSION, user }), `${n} could not be read.`);
+  }
+  return out;
+}
+/** The stored text as this tab last read or wrote it: any other is another tab's writing. */
+let lastText = localStorage.getItem(STORE);
+const first = lastText ?? localStorage.getItem(STORE_V1);
+const saved = first ? readSaved(first) : null;
 export const S = K.createStore(builtins, saved?.user ?? {});
 if ((saved?.version ?? VERSION) < 3) K.untimeMedia(S);
-if (admit(S).dropped) keepDamaged(localStorage.getItem(STORE), 'Some kept scores could not be read.');
+gate(saved?.gone ?? []);
 /** What could not be read of what was kept, as sentences to show; null when all of it was read. */
 export const damageNote = (): string | null => damage;
 
@@ -191,9 +273,10 @@ function newIds(): void {
 /** Sessions naming a score by an id it had before version 7 name it by its new one; then the map goes. */
 export async function renameSessions(): Promise<void> {
   const raw = localStorage.getItem(RENAMED);
+  if (!raw) return;
   // only once the store is kept under the new ids: else this runs again with the same map
   const keptAs = (JSON.parse(localStorage.getItem(STORE) ?? '{}') as { version?: number }).version;
-  if (!raw || keptAs !== VERSION) return;
+  if (keptAs !== VERSION) return;
   const map = JSON.parse(raw) as Record<string, string>;
   for (const s of await sessions()) {
     const of = map[s.of];
@@ -226,23 +309,65 @@ export const needsText = (required: number): string => `needs at least ${K.fmtSe
  */
 export function persist(): void {
   try {
-    K.collect(S, doc.root ? [doc.root] : []);
-    const now = Date.now();
-    for (const o of Object.values(S.user)) if (keptShapes.get(o.id) !== shapeOf(o)) o.written = now;
-    const left = [...keptRoots].filter((id) => !S.user[id]);
-    // back again (an Undo), its tombstone goes: it is written now, later than its deleting
-    gone = [...gone.filter((t) => !S.user[t.id] && !left.includes(t.id)), ...left.map((id) => ({ id, deleted: now }))];
-    noteKept();
-    localStorage.setItem(
-      STORE,
-      JSON.stringify({ version: VERSION, user: S.user, root: doc.root, gone } satisfies Saved),
-    );
+    stamp();
+    // another tab wrote since: merged in first, never written over
+    const raw = localStorage.getItem(STORE);
+    if (raw !== null && raw !== lastText) {
+      const theirs = readSaved(raw);
+      if (theirs) mergeStored(theirs);
+    }
+    if (locked !== null) throw new Said(locked);
+    const text = JSON.stringify({ version: VERSION, user: S.user, root: doc.root, gone } satisfies Saved);
+    localStorage.setItem(STORE, text);
+    lastText = text;
   } catch (err) {
     fail('keep your practices on this device', err);
     return;
   }
   for (const f of persisted) f();
 }
+/** What changed since it was last kept is written now; what is gone since leaves a tombstone. */
+function stamp(): void {
+  K.collect(S, doc.root ? [doc.root] : []);
+  const now = Date.now();
+  for (const o of Object.values(S.user)) if (keptShapes.get(o.id) !== shapeOf(o)) o.written = now;
+  const left = [...keptRoots].filter((id) => !S.user[id]);
+  // back again (an Undo), its tombstone goes: it is written now, later than its deleting
+  gone = [...gone.filter((t) => !S.user[t.id] && !left.includes(t.id)), ...left.map((id) => ({ id, deleted: now }))];
+  noteKept();
+}
+/** A built-in only opened, nothing in it changed: the open tab's alone. Kept for another tab it would become a
+ * practice there, and the two tabs would answer each other for ever. */
+const untouched = (k: Kept<Obj>): boolean => !isGone(k) && !!k.draft && Object.keys(k.own).length === 0;
+const thingsOf = (kept: Saved): Kept<Obj>[] =>
+  [...Object.values(kept.user), ...(kept.gone ?? [])].filter((k) => !untouched(k));
+const mergeStored = (theirs: Saved): void => {
+  apply(mergeKept(keptObjects(), thingsOf(theirs), written));
+};
+/** Another tab kept something: taken in, and written back only when this tab has what it has not.
+ * No word on it: it is what syncing devices do. */
+function takeStored(): void {
+  const raw = localStorage.getItem(STORE);
+  if (raw === null || raw === lastText) return;
+  stamp();
+  const theirs = readSaved(raw);
+  if (!theirs) return;
+  mergeStored(theirs);
+  lastText = raw;
+  const sorted = (k: readonly Kept<Obj>[]): string => canonical(mergeKept(k, [], written));
+  if (sorted(keptObjects().filter((k) => !untouched(k))) !== sorted(thingsOf(theirs))) persist();
+  if (ui.sel && !validPath(ui.sel)) ui.sel = null;
+  render();
+}
+// a node test has no window
+globalThis.addEventListener?.('storage', (e) => {
+  if ((e as StorageEvent).key !== STORE) return;
+  try {
+    takeStored();
+  } catch (err) {
+    fail('take in what another tab kept', err);
+  }
+});
 const persisted = new Set<() => void>();
 /** Hear each time your objects are kept (persist), as the sessions' are heard (time/db.ts onKept): your devices sync a few seconds after. */
 export const onKeptObjects = (f: () => void): void => {
@@ -255,20 +380,24 @@ export const keptObjects = (): Kept<Obj>[] => [...Object.values(S.user).map((o) 
 /**
  * Take in what a merge made of your objects: the store becomes it, through the one gate (admit).
  * Undo keeps what came before (it puts back only what its own edit changed). Returns the names
- * given way.
+ * given way, and how many things could not be kept.
  */
-export function takeMerged(objects: readonly Kept<Obj>[]): Rename[] {
+export function takeMerged(objects: readonly Kept<Obj>[]): { renames: Rename[]; dropped: number } {
+  const out = apply(objects);
+  persist();
+  return out;
+}
+function apply(objects: readonly Kept<Obj>[]): { renames: Rename[]; dropped: number } {
   S.user = Object.fromEntries(objects.filter((k): k is Obj => !isGone(k)).map((o) => [o.id, o]));
   gone = objects.filter(isGone);
   // what came in is as it was written; what the gate changes is written now. What nothing here keeps
   // (another device's open score's parts) goes first, and leaves no tombstone
   noteKept();
-  const { renames } = admit(S);
+  const out = gate(gone);
   K.collect(S, doc.root && S.user[doc.root] ? [doc.root] : []);
   keptRoots = new Set([...keptRoots].filter((id) => S.user[id]));
   if (doc.root && !S.user[doc.root] && !S.builtin[doc.root]) doc.root = null;
-  persist();
-  return renames;
+  return out;
 }
 
 // ---------- undo ----------
@@ -276,9 +405,9 @@ export function takeMerged(objects: readonly Kept<Obj>[]): Rename[] {
  * Each change undoable, wherever it was made: what it was ("Deleted Evening sit."), when it was said,
  * and how to undo it. An edit's puts back the objects it changed; a session's Delete keeps it again.
  */
-const undo: { label: string | null; undo: () => void }[] = [];
+const undo: { label: string | null; undo: () => unknown }[] = [];
 /** A change made outside the store (a session deleted) joins the one stack, and is offered at once. */
-function push(label: string | null, undoIt: () => void): void {
+function push(label: string | null, undoIt: () => unknown): void {
   undo.push({ label, undo: undoIt });
   if (undo.length > UNDO_DEPTH) undo.shift();
 }
@@ -316,10 +445,12 @@ export function paintUndo(b: HTMLButtonElement): void {
 export function doUndo(): void {
   const last = undo.pop();
   if (!last) return;
-  last.undo();
+  // false: something of it was changed since in another tab or on another device
+  const whole = last.undo() !== false;
   if (ui.sel && !validPath(ui.sel)) ui.sel = null;
   render();
-  toast(last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.');
+  const said = last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.';
+  toast(whole ? said : 'Not all of it was undone: some had been changed since, in another tab or on another device.');
 }
 /** A score laid out at its own duration, as it is drawn and played; or why it cannot be. */
 export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null; error: string } {
@@ -331,21 +462,22 @@ export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null;
 }
 /** Why a score cannot be laid out, or null when it can. */
 export const layoutError = (id: string): string | null => tryLayout(id).error;
-/** What an edit changed: its objects as they were before it (merge.ts `changes`), and the open score. */
+/** What an edit changed (merge.ts `changes`), and the score open before it. */
 interface Before {
-  objects: Map<string, Obj | undefined>;
+  objects: Map<string, Change>;
   root: string | null;
 }
 /**
- * Undo an edit: only the objects it changed go back as they were (what a merge brought since stays),
+ * Undo an edit: only the values it changed go back as they were (what a merge brought since stays, and is said),
  * then the one gate (a merge may have made a name or a place clash with what comes back), and they
  * are kept as written now: an Undo is a write, and wins as one.
  */
-function undoEdit(was: Before): void {
-  putBack(S.user, was.objects);
+function undoEdit(was: Before): boolean {
+  const kept = putBack(S.user, was.objects);
   doc.root = was.root && K.get(S, was.root) ? was.root : null;
-  admit(S);
+  gate(gone);
   persist();
+  return kept === 0;
 }
 /** Try an edit, let `draw` show the result, then put everything back: the drop preview. False when refused. */
 export function preview(fn: () => K.At, draw: (at: K.At) => void): boolean {
@@ -397,9 +529,11 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
     render();
     return out;
   }
-  persist();
+  // what this edit changed, taken before persist may merge another tab's writing in
+  K.collect(S, doc.root ? [doc.root] : []);
   const was = JSON.parse(before) as { user: Record<string, Obj>; root: string | null };
   const objects = changes(was.user, S.user);
+  persist();
   push(label ?? null, () => undoEdit({ objects, root: was.root }));
   render();
   if (label) toast(label, { label: 'Undo', run: doUndo });
@@ -421,7 +555,7 @@ export function keepBell(p: Patch, name: string): string {
   return id;
 }
 // v3 kept bells move into the catalog once
-if (!saved) {
+if (!saved && damage === null) {
   try {
     const old = JSON.parse(localStorage.getItem(OLD_LIBRARY) ?? '[]') as Patch[];
     const lost: string[] = [];

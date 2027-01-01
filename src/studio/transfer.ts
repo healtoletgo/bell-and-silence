@@ -137,7 +137,7 @@ function ratedRight(k: Kept<Session>): Kept<Session> {
   const { rating: _not, ...rest } = k;
   return rest;
 }
-async function importText(text: string): Promise<string> {
+export async function importText(text: string): Promise<string> {
   let x: Record<string, unknown>;
   try {
     x = JSON.parse(text) as Record<string, unknown>;
@@ -158,30 +158,45 @@ async function importText(text: string): Promise<string> {
   const without = left
     ? ` ${left === 1 ? 'One sound or picture was' : `${left} sounds and pictures were`} not in it.`
     : '';
-  return said(t.objects, t.sessions, t.files, t.renames, t.changed) + without;
+  const lost = t.unread ? ` ${t.unread} in the file could not be read.` : '';
+  return said(t.objects, t.sessions, t.files, t.renames, t.changed) + lost + without;
 }
 /** A bundle as a file has it (parsed), read as this version keeps one: it throws when it is not one, or is newer. */
-export function bundleFrom(x: Record<string, unknown>): Bundle {
+export function bundleFrom(x: Record<string, unknown>): Read {
   if (x['format'] !== FORMAT) throw new Error('it is not a Bell & Silence file');
   const version = x['version'];
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
     throw new Error('it does not say which version made it');
   if (version > VERSION) throw new Said(NEWER);
-  const list = Array.isArray(x['objects']) ? (x['objects'] as unknown[]) : [];
-  const live = readObjects(
-    list.filter((k) => !isTombstone(k)),
-    version,
-  );
+  const listOf = (key: string): unknown[] => {
+    const v = x[key] ?? [];
+    if (!Array.isArray(v)) throw new Error(`its ${key} are not a list`);
+    return v;
+  };
+  const list = listOf('objects');
+  const rest = list.filter((k) => !isTombstone(k));
+  const live = readObjects(rest, version);
+  const listed = listOf('sessions');
+  const readable = listed.filter(isSessionKept);
+  const sessions = readable.map(ratedRight);
+  if (x['assets'] !== undefined && !K.isObj(x['assets'])) throw new Error('its files are not a list by id');
   // a stamp that is not a time would break the order merge keeps: it is no stamp
   for (const o of Object.values(live)) if (!Number.isFinite(o.written)) delete o.written;
   return {
     format: FORMAT,
     version,
     objects: [...Object.values(live), ...list.filter(isTombstone)],
-    sessions: (Array.isArray(x['sessions']) ? (x['sessions'] as unknown[]) : []).filter(isSessionKept).map(ratedRight),
+    sessions,
+    lost: {
+      thing: rest.length - Object.keys(live).length,
+      session: listed.length - readable.length,
+      rating: sessions.filter((k, i) => k !== readable[i]).length,
+    },
     assets: K.isObj(x['assets']) ? (x['assets'] as Bundle['assets']) : {},
   };
 }
+/** A bundle as read, and how many of each kind of thing in it could not be. */
+type Read = Bundle & { lost: { thing: number; session: number; rating: number } };
 /** What taking a bundle in brought: your things it changed, the sessions and files new here, and the names given way. */
 export interface TakenIn {
   objects: Obj[];
@@ -190,17 +205,26 @@ export interface TakenIn {
   renames: Rename[];
   /** whether anything kept here changed (a deleting too, which the counts leave out) */
   changed: boolean;
+  /** what could not be read of it, counted in words ("2 sessions"); '' when all was */
+  unread: string;
 }
 /**
  * Take a bundle in (Import, and a sync): its files kept by id, its objects merged
  * with yours through the one gate, its sessions merged one by one against what is kept here.
  */
-export async function takeIn(incoming: Bundle): Promise<TakenIn> {
+export async function takeIn(incoming: Read): Promise<TakenIn> {
   // files first: what comes in names them
   let files = 0;
+  let badFiles = 0;
   for (const [id, a] of Object.entries(incoming.assets)) {
-    const blob = blobOf(a);
-    if (blob && (await keepFileAs(id, blob))) files++;
+    let blob: Blob | null = null;
+    try {
+      blob = blobOf(a);
+    } catch (err) {
+      noteError('read a file that came in', err);
+    }
+    if (!blob) badFiles++;
+    else if (await keepFileAs(id, blob)) files++;
   }
   // objects: the merge of yours and theirs, taken in through the one gate (only when it changes them)
   const mine = keptObjects();
@@ -208,7 +232,7 @@ export async function takeIn(incoming: Bundle): Promise<TakenIn> {
   const before = new Map(mine.map((k) => [k.id, canonical(k)]));
   const objects = merged.objects.filter((k) => !isGone(k) && before.get(k.id) !== canonical(k)) as Obj[];
   const same = merged.objects.length === mine.length && merged.objects.every((k) => before.get(k.id) === canonical(k));
-  const renames = same ? [] : takeMerged(merged.objects);
+  const { renames, dropped } = same ? { renames: [], dropped: 0 } : takeMerged(merged.objects);
   // sessions: each by id against what is kept here, tombstones too: the later stays (only those that differ are tried)
   const kept = new Map((await everything()).map((k) => [k.id, canonical(k)]));
   let sessions = 0;
@@ -218,12 +242,22 @@ export async function takeIn(incoming: Bundle): Promise<TakenIn> {
       changed = true;
       if (!isGone(s)) sessions++;
     }
-  return { objects, sessions, files, renames, changed };
+  const { thing, session, rating } = incoming.lost;
+  const counts = { thing: thing + dropped, session, rating, file: badFiles };
+  const parts = Object.entries(counts)
+    .filter(([, n]) => n)
+    .map(([w, n]) => `${n} ${w}${n === 1 ? '' : 's'}`);
+  const unread = listed(parts);
+  // from another device, this is the only word on it: it stays there as it was
+  if (unread) noteError('read everything that came in', new Error(`${unread} could not be read`));
+  return { objects, sessions, files, renames, changed, unread };
 }
 /** The names a merge gave way, in words: "Evening became Evening 2." (Import says them, and a sync). */
 export const renamed = (renames: readonly { from: string; to: string }[]): string =>
   renames.map((r) => `You had two called “${r.from}”; one is now “${r.to}”.`).join(' ');
-/** What an Import brought, in words: "Imported 12 sessions and 3 practices. Evening became Evening 2." */
+const listed = (parts: readonly string[]): string =>
+  parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '');
+/** What an Import brought, in words: "Added 12 sessions and 3 practices. Evening became Evening 2." */
 function said(
   objs: readonly Obj[],
   sessions: number,
@@ -246,7 +280,7 @@ function said(
     ...(files ? [count(files, 'file', 'files')] : []),
   ];
   const what = parts.length
-    ? `Imported ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`
+    ? `Added ${listed(parts)}.`
     : changed
       ? 'Deletions in it were applied.'
       : 'Nothing new in it.';

@@ -25,8 +25,9 @@ public, so no keys and nothing private. Last written 2027-01-01.
   before Shawn's yes to `docs/design/privacy-words.md`: native releases are built from `main`, and the new version does not join older ones. On merge: put
   the words in `src/privacy.html`, run `npm run wrap ios` and `android`, release both, then try real phones.
 - **Orin's review of all the code is being mended, a step at a time.** Live: shared sounds, no silent bell, no idle frame loop, one wake lock, minified page, the
-  watch's sessions kept until they arrive, the native code under the no-silent-catch test. On branch `store-safe` (`../bellandsilence-store-safe`), being gated by Riven: two tabs,
-  newer and damaged stores, Import, files. Left after it: import said in one way (sheet.ts), the editor preview's empty catch, unused exports (knip), `native.ts` reaching into
+  watch's sessions kept until they arrive, the native code under the no-silent-catch test.
+  Live too: two tabs merge, newer and damaged stores are never written over, Import says what it left out.
+  Left: a place to save the copy of a damaged store after a reload, the editor preview's empty catch, unused exports (knip), `native.ts` reaching into
   `studio/`, smaller doubles (the WAV writer, `isTombstone` four times, the ripple loop). Four questions for Shawn are on `/review/`, under Next.
 - **One code for one thing** (Shawn: "let's go"): done but for the underlined words (one `word()`, which is in `nearby`), the last hand-made icon buttons, and raw colours and sizes.
 - To be shown moving first: Play as Pause's disc, and the practice's sky passing into the player.

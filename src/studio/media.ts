@@ -1,18 +1,13 @@
 // Images and sounds people add, kept in this browser's IndexedDB. An entry in an object names its asset.
+import { opener } from '../idb.ts';
 import type { Media } from '../score/index.ts';
 
 const DB = 'bellsilence-assets';
 /** Where an older build kept the files, under the app's old name: moved into DB when first opened. */
 const OLD_DB = 'bellsynth-assets';
-let dbp: Promise<IDBDatabase> | null = null;
-function open(name: string): Promise<IDBDatabase> {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open(name, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('files');
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-}
+const create = (d: IDBDatabase): void => {
+  d.createObjectStore('files');
+};
 const done = (t: IDBTransaction): Promise<void> =>
   new Promise((res, rej) => {
     t.oncomplete = () => res();
@@ -24,7 +19,7 @@ const done = (t: IDBTransaction): Promise<void> =>
 async function moveOld(d: IDBDatabase): Promise<void> {
   const names = await indexedDB.databases();
   if (!names.some((n) => n.name === OLD_DB)) return;
-  const old = await open(OLD_DB);
+  const old = await opener(OLD_DB, create)();
   const kept = await new Promise<{ keys: IDBValidKey[]; values: unknown[] }>((res, rej) => {
     const s = old.transaction('files').objectStore('files');
     const keys = s.getAllKeys();
@@ -39,17 +34,7 @@ async function moveOld(d: IDBDatabase): Promise<void> {
   // only once every file is safely in the new store is the old one deleted
   indexedDB.deleteDatabase(OLD_DB);
 }
-function db(): Promise<IDBDatabase> {
-  dbp ??= open(DB).then(async (d) => {
-    await moveOld(d);
-    return d;
-  });
-  // quiet: the caller hears the failure from dbp itself; here it is only forgotten, so the next use tries again
-  dbp.catch(() => {
-    dbp = null;
-  });
-  return dbp;
-}
+const db = opener(DB, create, moveOld);
 async function putAsset(blob: Blob): Promise<string> {
   const id = `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   const d = await db();

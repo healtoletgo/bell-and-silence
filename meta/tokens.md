@@ -89,3 +89,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | builder | Opus | the watch and the shells fail loudly | 144,030 | 34 | 385 s | done |
 | 2027-01-01 | riven | Opus | gate on joining, whole | 199,995 | 36 | 1160 s | fail: 1 blocker, mended |
 | 2027-01-01 | builder | Opus | the store of practices made safe | 182,871 | 55 | 608 s | done, to be gated |
+| 2027-01-01 | riven | Opus | gate on the safe store | 97,542 | 23 | 346 s | fail: 2 blockers, mended |

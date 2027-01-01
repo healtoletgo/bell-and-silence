@@ -12,6 +12,12 @@
           "judge": "Nothing to look at: the app should feel the same. Say so if a sit sounds or looks different."
         },
         {
+          "name": "Practices that cannot be lost",
+          "what": "Found by Orin: with the app open in two tabs, the last one written put back its older copy of your practices; and an older version could write over a newer version's. Now two tabs agree by themselves, and Undo in one leaves what you wrote in the other. What cannot be read is kept and can be saved as a file. Import says what it added and what it could not read.",
+          "look": [["Open it", "https://bell.healtoletgo.com/"]],
+          "judge": "Import a file you exported before, and read what it says."
+        },
+        {
           "name": "One way to do each thing",
           "what": "Names are changed in one way everywhere, and a name left blank goes back to its default. Dates and numbers are written in one way. A note on a session is kept as you write it. Privacy, Support and Get the app share one style with the app.",
           "look": [["Open it", "https://bell.healtoletgo.com/"]],
@@ -179,12 +185,6 @@
       "title": "Being built",
       "about": "Someone is working on these now.",
       "items": [
-        {
-          "name": "Practices that cannot be lost",
-          "what": "Found by Orin: with the app open in two tabs, the last one written put back its older copy of your practices; and an older version could write over a newer version's. Both are mended and being tested hard. Two tabs will now agree by themselves, a store that cannot be read is kept and can be saved as a file, and Import says what it left out.",
-          "look": [],
-          "judge": "Nothing yet."
-        },
         {
           "name": "The last check before 1.0",
           "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",

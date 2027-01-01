@@ -31,7 +31,7 @@ import {
 } from './sheet.ts';
 import { installSit, sitItems } from './sit.ts';
 import { namesGiven } from './state.ts';
-import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
+import { doc, doUndo, paintUndo, renameSessions, S, sayDamage } from './store.ts';
 import { drawSync, installSync, leftSync, showSync } from './sync-page.ts';
 import { escTime, installTime, redrawTime, renderTime, showTime, stepScale, timePlace } from './time.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
@@ -424,8 +424,7 @@ export function installStudio(): void {
   panels.observe($('sheet'));
   panels.observe($('catalog'));
   render();
-  const damage = damageNote();
-  if (damage) fail('read everything kept here', damage);
+  sayDamage();
 }
 
 /** The score's place in the middle of the screen: the item there, and how far into its stretch of the

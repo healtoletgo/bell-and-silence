@@ -2,26 +2,14 @@
 // not localStorage, which is small and shared with the scores. Structured clone keeps ∞ (an open
 // piece's duration) as it is.
 
+import { opener } from '../idb.ts';
 import { canonical, later, written } from '../merge.ts';
 import * as T from './session.ts';
 import { type Kept, type Session, stale } from './session.ts';
 
 const DB = 'bellsilence-time';
 const STORE = 'sessions';
-let dbp: Promise<IDBDatabase> | null = null;
-function db(): Promise<IDBDatabase> {
-  dbp ??= new Promise((res, rej) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-  // quiet: the caller hears the failure from dbp itself; here it is only forgotten, so the next use tries again
-  dbp.catch(() => {
-    dbp = null;
-  });
-  return dbp;
-}
+const db = opener(DB, (d) => d.createObjectStore(STORE, { keyPath: 'id' }));
 const done = (t: IDBTransaction): Promise<void> =>
   new Promise((res, rej) => {
     t.oncomplete = () => res();
