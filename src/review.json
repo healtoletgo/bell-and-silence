@@ -6,6 +6,18 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "The inside of the app, reviewed whole",
+          "what": "Orin read all the code. What could lose something came first. Mended and live: a long practice holds far less sound in memory (Loving-kindness: 37 MB, it was 128), a bell that is not ready is made ready or said instead of staying silent, nothing is drawn while a page rests, and the page to load is a fifth smaller. In the next builds: the Apple Watch keeps a session until the iPhone has it.",
+          "look": [],
+          "judge": "Nothing to look at: the app should feel the same. Say so if a sit sounds or looks different."
+        },
+        {
+          "name": "One way to do each thing",
+          "what": "Names are changed in one way everywhere, and a name left blank goes back to its default. Dates and numbers are written in one way. A note on a session is kept as you write it. Privacy, Support and Get the app share one style with the app.",
+          "look": [["Open it", "https://bell.healtoletgo.com/"]],
+          "judge": "Rename a session, and a practice's part."
+        },
+        {
           "name": "A sky behind every page",
           "what": "Sync, + and About stand on the sky, which moves at half the speed of their words, from blue through cream to rose, and by night from black to violet. Lists are rows on a pale sheet, quieter than in the drawing you chose. Every page's header is now made by one piece of code, and a test keeps it so. Sync's first line names one device, and counts the others.",
           "look": [
@@ -39,7 +51,7 @@
           "name": "Removing a device",
           "what": "On Sync, a device's row unfolds to Remove, which asks first. A goodbye, not a lock: what it has stays on it, and it stops syncing as each of your other devices hears of it.",
           "look": [],
-          "judge": "With two real devices: remove one, see what it says there, and join it again."
+          "judge": "With two real devices, as the page says. In the version with joining it is called Disconnect."
         },
         {
           "name": "The new look, Sky",
@@ -104,6 +116,18 @@
       "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
       "items": [
         {
+          "name": "Joining your devices",
+          "what": "Every screen of the drawing is built: + with Apple Health, the devices on this Wi-Fi and the code; the question on both; scanning with the website's camera; the pencil for a device's name; Disconnect. Nothing goes over before both have said yes. Walked through with two copies of the app on a made-up network, also with both pressing Join at once; never yet with real phones. It waits for the words on the privacy page, and a device with it does not join one with an older version.",
+          "look": [
+            ["The drawing it was built from", "https://bell.healtoletgo.com/review/join/"],
+            [
+              "The privacy words proposed",
+              "https://github.com/healtoletgo/bell-and-silence/blob/main/docs/design/privacy-words.md"
+            ]
+          ],
+          "judge": "The privacy words first. Then, in the next build, your iPhone and iPad."
+        },
+        {
           "name": "Health on both phones",
           "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone and an Android simulator, whichever permissions are given or refused. On your Galaxy, allowing, writing and taking away the permission work; editing and deleting have not been tried there. You agreed to its privacy words, and they are on the privacy page.",
           "look": [
@@ -156,6 +180,12 @@
       "about": "Someone is working on these now.",
       "items": [
         {
+          "name": "Practices that cannot be lost",
+          "what": "Found by Orin: with the app open in two tabs, the last one written put back its older copy of your practices; and an older version could write over a newer version's. Both are mended and being tested hard. Two tabs will now agree by themselves, a store that cannot be read is kept and can be saved as a file, and Import says what it left out.",
+          "look": [],
+          "judge": "Nothing yet."
+        },
+        {
           "name": "The last check before 1.0",
           "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",
           "look": [],
@@ -168,22 +198,16 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
-          "name": "A sky that scrolls, and lists that are lists",
-          "what": "Working drawings of Home, Sync, + and About. Every page of words has a sky behind it that moves at half the speed of the words. Two designs for a list, and Sync, + and About laid out anew. The pages marked After can be scrolled and pressed.",
-          "look": [["The drawing", "https://bell.healtoletgo.com/review/look/"]],
-          "judge": "List 1 or List 2, how much the sky should move, and whether Sync now looks designed."
+          "name": "Questions that came out of the review",
+          "what": "1. Files you added are never deleted, also when their practice is. Recommended: delete one 30 days after nothing uses it, and show on Sync how much they take. 2. The player draws up to 60 times a second for a whole sit. Recommended: measure the battery over 20 minutes on a real phone, then draw less often where only the sky moves. 3. A phone restored from a backup may take itself for the old one, and the two would not sync. Recommended: try it with two phones once joining is out. 4. Disconnect is a goodbye, not a lock: a device you no longer have keeps the key. Recommended: leave it so in 1.0, and say it there.",
+          "look": [],
+          "judge": "A yes or no to each."
         },
         {
           "name": "The whole look: headers, sky, sun and ground",
           "what": "An adversarial review of every page beside the others. It finds that the sky belongs to sitting, and proposes one header for all pages, a plain ground for Sync, + and Time, and a sun on Home that waits where the player's rises. Before and after on real screens, and a second direction that was drawn and turned down.",
           "look": [["The review", "https://bell.healtoletgo.com/review/whole/"]],
           "judge": "The rule itself first, then the ten recommendations at its end."
-        },
-        {
-          "name": "Joining a device by its name",
-          "what": "A working drawing of two devices side by side, and every case. + holds Apple Health, the devices on this Wi-Fi, and the code itself, with a way to scan the other's. Under the cases, ten recommendations from two adversarial reviews, each with what speaks for and against it.",
-          "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],
-          "judge": "The ten recommendations, the first two above all."
         },
         {
           "name": "The stores",
