@@ -15,6 +15,12 @@
           "judge": "The whole look. Above all Home: the line of notes under each name is gone from it, and is on the practice's own page."
         },
         {
+          "name": "Time, with years of sessions",
+          "what": "It opens at once and answers every tap with thousands of sessions in it; before, a phone with 1,045 stood still. Opening a session no longer moves the line. Your own sessions stand on the line in gold; other apps' are thin, pale strokes beside it.",
+          "look": [],
+          "judge": "On your own phone: whether it is quick enough, and whether you can tell yours at a glance."
+        },
+        {
           "name": "The second full review, and its mends",
           "what": "Vesper went through every screen and message of the new app. The look holds. All she said must be mended is, but for the words on the privacy page, which wait for you, and so are the ten things that should be: a practice set to ∞ stays on Home, messages have room, the sun keeps clear of the words, each sign in the menu means one thing.",
           "look": [["Her review, with pictures", "https://bell.healtoletgo.com/review/audit/"]],
@@ -120,6 +126,12 @@
       "about": "Someone is working on these now.",
       "items": [
         {
+          "name": "One page for export, import, Health and devices",
+          "what": "You said yes to it, and it is being built. The four rows of the menu become one page, Sync: a list of what keeps itself up to date (your devices and Apple Health alike), each up to date or behind, and one + to connect another. Export and Import are two plain actions at its foot. Other apps' sessions have a mark of their own, there as on Time. Removing a device comes after it.",
+          "look": [["The proposal", "https://bell.healtoletgo.com/review/sync/"]],
+          "judge": "Nothing yet: it will be in a test build."
+        },
+        {
           "name": "The last check before 1.0",
           "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",
           "look": [],
@@ -132,10 +144,10 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
-          "name": "One page for export, import, Health and devices",
-          "what": "A proposal, not built, in its third version. The four rows of the menu become one page, Sync: a list of what keeps itself up to date (your devices and Apple Health alike), each up to date or behind, and one + to connect another. Export and Import are two plain actions at its foot. Other apps' sessions have a mark of their own, there and on Time.",
-          "look": [["The proposal", "https://bell.healtoletgo.com/review/sync/"]],
-          "judge": "Whether it is plain enough now. Whether a device can be removed. And whether you can tell other apps' sessions from yours at a glance."
+          "name": "A Time you can find things in",
+          "what": "How to see a week, a year or ten years, find a session you remember, and make sense of your history. A proposal is being drawn.",
+          "look": [],
+          "judge": "Nothing yet."
         },
         {
           "name": "The stores",

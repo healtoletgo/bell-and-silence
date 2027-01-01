@@ -3,12 +3,12 @@
 // The line is a ruler: hours, every few named, midnight a longer tick with the date; Now a mark of
 // its own, the line solid before it and faint after (the potential). A session is what it played:
 // each stretch a thicker stroke along the line from when it began, as long as it played (never
-// shorter than a few pixels). Sessions overlapping in time go on tracks beside the line; sessions
-// too close to label apart share one label, which names them together.
+// shorter than a few pixels). Yours overlapping in time go on tracks beside the line; another app's is a
+// thin, quiet stroke always beside it, so yours are told from theirs without a tap. Sessions too close to label apart share one label, which names them together.
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
-import { firstFrom, type Mark, planOf } from '../time/line.ts';
+import { firstFrom, type Mark, planOf, THEIRS, YOURS } from '../time/line.ts';
 import { covered, isOther, nameOf, type OnLine, spans, startedAt } from '../time/other.ts';
 import * as T from '../time/session.ts';
 import { INK } from './notation.ts';
@@ -79,9 +79,6 @@ export function whenSaid(g: readonly OnLine[], now: number): string {
 
 /** How far Now's word stands from the line, on the time side. */
 export const NOW_GAP = 26;
-/** The thickness of a session's mark, and how far apart the tracks are. */
-const BAR = 14;
-const TRACK = BAR + 4;
 /** A label's own room down the line, where labels stand one below another. */
 export const LABEL = 56;
 
@@ -167,7 +164,7 @@ export function drawTimeline(v: Line): Drawn {
   const nearNow = (m: number): boolean => nowAt >= 0 && Math.abs(m - nowAt) < (across ? 56 : 20);
 
   const selected = new Set((plan.groups.find((g) => g.some((x) => x.s.id === v.selHead)) ?? []).map((x) => x.s.id));
-  const out = cross + 18 + (plan.tracks - 1) * TRACK;
+  const out = cross + 18 + plan.widest;
 
   // each label where its first session began; zoomed in, clear of the one before it, and the start of a
   // session too near the last said is said with its name
@@ -255,7 +252,7 @@ export function drawTimeline(v: Line): Drawn {
     for (let i = firstFrom(plan.marks, from); i < plan.marks.length; i++) {
       const k = plan.marks[i];
       if (!k || k.from >= next) break;
-      const c = cross + k.track * TRACK;
+      const c = cross + k.off;
       for (const x of k.spans) {
         const m = at(x.from);
         segment(
@@ -263,8 +260,8 @@ export function drawTimeline(v: Line): Drawn {
           c,
           Math.max(m + 3, at(x.to)),
           c,
-          BAR,
-          selected.has(k.s.id) ? 'var(--select)' : 'var(--played)',
+          isOther(k.s) ? THEIRS : YOURS,
+          selected.has(k.s.id) ? 'var(--select)' : isOther(k.s) ? 'var(--muted)' : 'var(--played)',
           true,
         );
       }
@@ -307,9 +304,13 @@ export function drawTimeline(v: Line): Drawn {
       second.appendChild(stars);
     }
     b.append(el('span', 'tname', said.name || said.count), second);
+    // what the marks show by their place: whose it is
+    const theirs = g.filter(isOther).length;
+    const from = theirs === 1 ? 'from another app' : 'from other apps';
+    const whose = !theirs ? '' : theirs === g.length ? `, ${from}` : `, ${theirs} ${from}`;
     b.setAttribute(
       'aria-label',
-      `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}${rating ? `, ${rating} of ${T.RATING_MAX}` : ''}, ${whenSaid(g, v.now)}`,
+      `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}${rating ? `, ${rating} of ${T.RATING_MAX}` : ''}, ${whenSaid(g, v.now)}${whose}`,
     );
     b.dataset['head'] = head.id;
     b.addEventListener('click', () => v.pick(head.id));
@@ -321,7 +322,7 @@ export function drawTimeline(v: Line): Drawn {
     const m2 = Math.max(...marks.flatMap((x) => x.spans.map((y) => at(y.to))), m1 + 3);
     const grow = Math.max(0, (28 - (m2 - m1)) / 2);
     const lo = P(m1 - grow - 4, cross - 14);
-    const hi = P(m2 + grow + 4, cross + 14 + Math.max(...marks.map((x) => x.track)) * TRACK);
+    const hi = P(m2 + grow + 4, cross + 14 + Math.max(...marks.map((x) => x.off)));
     const hit = el('div', `thit${isSel ? ' sel' : ''}`);
     hit.setAttribute('aria-hidden', 'true');
     Object.assign(hit.style, {

@@ -1,19 +1,27 @@
 // How sessions are set out on Time's line (drawn by studio/timeline.ts): worked out once for a list, however long,
 // so that drawing any stretch of it is only looking it up.
-import { covered, type OnLine, spans, startedAt } from './other.ts';
+import { covered, isOther, type OnLine, spans, startedAt } from './other.ts';
 
-/** A session as the line needs it, worked out once: what it played, from its first moment to its last, its track. */
+/** How thick a session's mark is, pixels: yours, and another app's. */
+export const YOURS = 14;
+export const THEIRS = 6;
+/** Between two of yours beside each other. */
+const GAP = 4;
+
+/** A session as the line needs it, worked out once: what it played, from its first moment to its last, and how far
+ * from the line's middle its mark is, pixels. */
 export interface Mark {
   s: OnLine;
   spans: { from: number; to: number }[];
   from: number;
   to: number;
-  track: number;
+  off: number;
 }
-/** The sessions set out on the line: in the order they began, their tracks, and their labels' groups. */
+/** The sessions set out on the line: in the order they began, where their marks are, and their labels' groups. */
 export interface Plan {
   marks: Mark[];
-  tracks: number;
+  /** how far from the line's middle the furthest mark is */
+  widest: number;
   /** the longest of them, ms: how far back one still going on may have begun */
   longest: number;
   groups: Mark[][];
@@ -28,23 +36,38 @@ export function planOf(sessions: readonly OnLine[], room: number): Plan {
     .map((s) => {
       const x = spans(s);
       const from = startedAt(s);
-      return { s, spans: x, from, to: Math.max(from, ...x.map((y) => y.to)), track: 0 };
+      return { s, spans: x, from, to: Math.max(from, ...x.map((y) => y.to)), off: 0 };
     })
     .sort((a, b) => a.from - b.from);
   // tracks, by overlap in time only: longest first, each on the nearest track where it overlaps
-  // nothing; the line is track 0, the others beside it on the descriptive side. Only sessions that
-  // run into each other can share a stretch, so each such cluster is set out by itself
-  let tracks = 0;
-  const setOut = (these: Mark[]): void => {
+  // nothing. Yours are on the line, and beside it when they overlap; other apps' are thin strokes beside
+  // yours, never on the line. Only sessions that run into each other can share a stretch, so each
+  // such cluster is set out by itself
+  let widest = 0;
+  const tracked = (these: Mark[], place: (m: Mark, track: number) => void): number => {
     const taken: { from: number; to: number }[][] = [];
     const byLength = these.map((m) => ({ m, length: covered(m.spans) })).sort((a, b) => b.length - a.length);
     for (const { m } of byLength) {
       let k = taken.findIndex((tr) => !tr.some((x) => m.spans.some((y) => y.from < x.to && x.from < y.to)));
       if (k < 0) k = taken.push([]) - 1;
       taken[k]?.push(...m.spans);
-      m.track = k;
+      place(m, k);
     }
-    tracks = Math.max(tracks, taken.length);
+    return taken.length;
+  };
+  const setOut = (these: Mark[]): void => {
+    const mine = these.filter((m) => !isOther(m.s));
+    const yours = tracked(mine, (m, k) => {
+      m.off = k * (YOURS + GAP);
+    });
+    const first = Math.max(0, yours - 1) * (YOURS + GAP) + YOURS / 2 + 2 + THEIRS / 2;
+    tracked(
+      these.filter((m) => isOther(m.s)),
+      (m, k) => {
+        m.off = first + k * (THEIRS + 2);
+      },
+    );
+    for (const m of these) widest = Math.max(widest, m.off);
   };
   let cluster: Mark[] = [];
   let until = Number.NEGATIVE_INFINITY;
@@ -70,7 +93,7 @@ export function planOf(sessions: readonly OnLine[], room: number): Plan {
     }
   }
   const longest = marks.reduce((n, m) => Math.max(n, m.to - m.from), 0);
-  const plan = { marks, tracks, longest, groups };
+  const plan = { marks, widest, longest, groups };
   plans.set(sessions, { room, plan });
   return plan;
 }
