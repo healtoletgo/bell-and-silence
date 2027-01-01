@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bell &amp; Silence: sky, lists and text pages</title>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="index.css"></head><body class="report">
+<div class="sky" aria-hidden="true"></div>
+<div class="w">
+<header class="top"><p>Bell &amp; Silence, drawn on January 1, 2027. Nothing here is built.</p></header>
+<section class="first"><h1>A sky that goes on as you read, and names that stand on their lines</h1>
+<div class="say2">
+<p>You are right on all three. The plain pages lost their colour, Sync set every sentence at one weight, and a row’s line stood as near to the next name as to its own.</p>
+<p><b>I would build this.</b> Every page of words gets one sky behind it. It moves at half the speed of the words, so a long page goes from morning blue through late light to dusk, or by night from the dark to first light. Sun and land stay with sitting.</p>
+<p><b>Each row becomes a name standing on its line.</b> The line is as long as the practice lasts, its length is written where it ends, and a faint level line goes on after it to the row’s edge. The sit, then silence. That one line is also what was missing: the edge that makes a list a list.</p>
+<p><b>Text pages lead with what is so, then what you can do.</b> Real buttons act. Long explanations wait until asked.</p></div></section>
+
+<section id="try"><h2>Try it</h2><p class="lede">The “after” frames are live: scroll them, unfold a device, rename this one, press +. “Before” is a picture; on Sync it shows everything synced, and “after” shows one device behind.</p>
+<div class="bar" id="bar"></div>
+<div class="ba" role="group" aria-label="Which to show"><button class="chip" data-ba="after">After</button><button class="chip" data-ba="before">Before</button></div>
+<div class="pair" id="pair"><figure class="before"><figcaption>Before<small id="wasnote"></small></figcaption><div class="frame p"><div class="was" tabindex="0"><img id="was393" alt="The page before"></div></div></figure>
+<figure class="after"><figcaption>After<small>393 × 852, live</small></figcaption><div class="frame p"><iframe id="f393" title="The page after, at phone size"></iframe></div></figure></div>
+<div class="wides"><figure class="before"><figcaption>Before<small>1280 × 900</small></figcaption><div class="frame d"><div class="was" tabindex="0"><img id="was1280" alt="The page before, wide"></div></div></figure>
+<figure class="after"><figcaption>After<small>1280 × 900, live</small></figcaption><div class="frame d"><iframe id="f1280" title="The page after, at 1280 by 900"></iframe></div></figure></div></section>
+
+<section id="lists"><h2>Two designs for a list</h2>
+<p class="lede">Both use the same row and the same code; only the styles differ. I recommend the first.</p>
+<div class="two"><div><h3>1. A name on its line</h3><p>One line does three jobs: how long, where the bells are, and where the row ends. The length is 9 px from the line’s end, not across the page, which matters most at 1280. Nothing stands between the words and the sky.</p></div>
+<div><h3>2. On a pale sheet</h3><p>Each group lies on a pane of lighter sky. Play comes first, as a bullet would; the length stays at the right. It reads as a list at once, and its words stand out more. But many apps look like this, every row then has two lines under it, and the sheets cover the sky you asked for.</p></div></div>
+<div class="six" id="six"></div>
+<h3>The row, in a few lines</h3>
+<pre class="codebox">row({ name, say, line, word, act })
+
+name   Sit            Robin’s iPad       Dhammapada
+say                   (only a warning)   translated by F. Max Müller, 1881
+line   its bells      your sessions      none: the edge alone
+word   12m            Synced just now
+act    Play           unfold             (the row opens it)</pre></section>
+
+<section id="sky"><h2>The sky</h2><p class="lede">One tall gradient behind the words. A page shows one screen of it, and scrolling slides it up at half speed. So a short page shows morning and hardly moves. About, on a phone, ends as dusk comes.</p>
+<div class="tapes" id="tapes"></div>
+<p class="lede">I set the movement at a half. A quarter is a slightly different rate, as you first said it, but About then ends while the light is still warm, and the change is easy to miss. At three quarters the sky nearly keeps up with the words and stops feeling far away.</p>
+<pre class="codebox">.page  { timeline-scope: --words }
+.words { scroll-timeline: --words }
+.sky   { height: calc(100% + 1800px);
+         animation: sky linear both; animation-timeline: --words;
+         animation-range: 0px 3600px }        /* 1800 ÷ ½ */
+@keyframes sky { to { transform: translateY(-1800px) } }</pre>
+<ul class="pts"><li>Only the transform of that one layer changes. No blur, and no words are painted again.</li><li>A browser without scroll timelines gets the same movement from four lines of script. With reduced motion the sky stands still.</li><li>The head has no ground of its own, so nothing has to match. Words fade out over 18 px before they reach it, as Home’s list already does.</li><li>A few faint stars: by night at the top, by day only at the foot of a long page, where dusk comes.</li></ul>
+<table><caption>Least contrast measured, in both designs, at both sizes, at up to 17 scroll positions a page</caption><thead><tr><th></th><th>Day</th><th>Night</th><th>Needed</th></tr></thead><tbody><tr><th>Words</th><td id="td">5.68</td><td id="tn">4.75</td><td>4.5</td></tr><tr><th>Signs and bells</th><td id="gd">3.56</td><td id="gn">6.84</td><td>3</td></tr></tbody></table></section>
+
+<section id="pages"><h2>What changed on each page</h2>
+<div class="chg"><div><h3>Sync</h3><ul class="pts"><li>The head says what matters: “Studio Mac is behind”, not only that something is.</li><li>This device first, then “Syncs with”, then “A copy in one file”. The hole in the middle is gone.</li><li>A device that is behind says so in its row, and its line turns to dots where it lacks sessions.</li><li>Export and Import are buttons. What Import does to things you already have is said when you press it, before you pick a file.</li><li>Disconnect waits inside the row, and asks first.</li><li>With no devices yet, one gold button: Add a device.</li></ul></div>
+<div><h3>Add</h3><ul class="pts"><li>Apple Health stands first, small. Then the devices found, each a row with Join. Looking for more is one line under them.</li><li>“Not in the list?” holds the code, with Scan beside it.</li></ul></div>
+<div><h3>About</h3><ul class="pts"><li>It opens as a book’s title page: the mark, the name, the version, Copy a report, the source.</li><li>Each source is a row you can press. “Public domain” is said once, not 26 times.</li><li>How passages are quoted, and the font licence, unfold. No fact about a source is lost.</li><li>At 1280 the headings stand beside their text, here and on Sync and Add.</li></ul></div>
+<div><h3>Home</h3><ul class="pts"><li>Only the rows and their headings. Headings are now larger than the names under them: 24 px over 21.</li><li>A practice’s line comes down to the level line over its last 22 px. A bell’s dies away into it.</li></ul></div></div></section>
+
+<section id="against"><h2>What speaks against it</h2><ul class="pts">
+<li><b>You loved the lines, and these are changed.</b> A practice’s line now ends level, so its last bell stands a little lower than it did.</li>
+<li><b>Most pages will not show the movement.</b> Sync and Add fit one screen on most phones. Only About, and long lists, travel through the day.</li>
+<li><b>It asks something of the rule you just approved.</b> “The sky is the sit” becomes “sun and land are the sit”. It is weaker, but still one sentence.</li>
+<li><b>The day’s quiet text and bells are darker than now,</b> or they could not be read on the blue.</li>
+<li><b>The second design is easier to read at a glance.</b> If you look at the two and the first still does not feel like a list, take the second.</li></ul>
+<h2>What I could not solve</h2><ul class="pts">
+<li><b>Time should not get this sky.</b> Its colours already mean the hours, and two skies with two meanings would be wrong. It stays as it is, and so stands a little apart.</li>
+<li><b>The editor is not drawn.</b> It selects in blue on a flat ground, and needs its own look.</li>
+<li><b>A list of 20 books is still long.</b> Folding it would shorten About, and take away the one page where the sky does its work.</li>
+<li><b>In the second design Play stands first but is reached second by keyboard.</b></li></ul>
+<h2>Not checked</h2><p class="lede">A real iPhone, Safari, smoothness, battery, large text sizes, VoiceOver, and the warnings that Sync can show besides “behind” and nothing synced. “Before” for Sync and Add is the joining drawing, since the app does not have those states yet. The device names and sessions are made up.</p></section>
+</div><script src="index.js"></script></body></html>

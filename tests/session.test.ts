@@ -56,6 +56,16 @@ test('interrupted: only an open session not written for 30 s (another tab writes
   assert.equal(T.stale(T.close(s, 10, 'stopped'), 10 ** 9), false, 'a closed one never is');
 });
 
+test('a session keeps the length it was played at, whatever the library says now', () => {
+  const { S, L, want } = play();
+  const s = T.close(T.reach(T.start(S, 'score:sit', L.item, want, 0, 0), 1_200_000, 20 * MIN), 1_200_000, 'complete');
+  assert.deepEqual(K.resolve(S, 'score:sit', 'duration'), { min: 12 * MIN, max: 12 * MIN }, 'Sit is shorter now');
+  const kept = JSON.parse(JSON.stringify(s)) as T.Session;
+  assert.equal(T.timePlayed(kept), 20 * MIN);
+  assert.equal(kept.played.len, 20 * MIN);
+  assert.deepEqual(kept.want, want);
+});
+
 test('a piece played open: its duration is forever, and it is kept as played', () => {
   const S = K.createStore(builtins);
   const w = K.instantiate(S, 'score');

@@ -697,14 +697,29 @@ export function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = '
   return wrap;
 }
 let outsideBound = false;
-/** One listener for every menu: a press outside an open menu closes it. */
+/** One listener for every menu: a press outside an open menu closes it, and does nothing else: its click never
+ *  reaches what stands under it (beside Home's menu that was a practice, which opened). */
 function closeOutside(): void {
   if (outsideBound) return;
   outsideBound = true;
+  let closing = false;
+  document.addEventListener(
+    'click',
+    (e) => {
+      // a click of the keyboard (detail 0) is no press beside the menu
+      if (!closing || e.detail === 0) return;
+      closing = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    { capture: true },
+  );
   document.addEventListener('pointerdown', (e) => {
+    closing = false; // a press that scrolled had no click
     for (const m of document.querySelectorAll<HTMLElement>('.emore .menu:not([hidden])')) {
       const w = m.parentElement;
       if (w && !(e.target instanceof Node && w.contains(e.target))) {
+        closing = true;
         m.hidden = true;
         w.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false');
       }
