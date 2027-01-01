@@ -16,6 +16,7 @@ import {
   owedSaid,
   postFailure,
   REFUSED,
+  removeAsked,
   sentence,
   stretches,
   tooLargeSaid,
@@ -154,4 +155,27 @@ test('Health is said to have refused only once nothing is being sent and a send 
 
 test('a deletion still to send is not “Sent”', () => {
   assert.equal(healthRow(h('on', 'unknown'), ['s:deleted'], true), 'owed');
+});
+
+test('what is asked before a device is removed, and what the removed one says', () => {
+  const now = new Date(2026, 11, 31).getTime();
+  const at = new Date(2026, 11, 22).getTime();
+  assert.equal(
+    removeAsked('iPad', at, true, 'iPhone', now),
+    'Remove iPad, last synced 22 December? Your other devices stop syncing with it as each hears. What it has stays on it. If you are giving it away, delete the app there.',
+  );
+  assert.equal(
+    removeAsked('iPad', undefined, false, 'iPhone', now),
+    'Remove iPad? This iPhone stops syncing with it. What it has stays on it. If you are giving it away, delete the app there.',
+  );
+  const removed = 'This iPad was removed from your devices. Everything here stays. To sync again, join again.';
+  const g = {
+    here: 'iPad',
+    version: 7,
+    blocked: false,
+    devices: [],
+    health: { name: 'Apple Health', row: null, owed: 0 },
+  };
+  assert.equal(sentence({ ...g, removed }), removed);
+  assert.equal(sentence(g), 'Nothing syncs yet.');
 });

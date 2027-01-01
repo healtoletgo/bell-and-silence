@@ -17,6 +17,7 @@ import {
   open,
   seal,
   sync,
+  tell,
   tokenKey,
 } from '../src/sync.ts';
 import type { Session } from '../src/time/session.ts';
@@ -51,8 +52,8 @@ function device(id: string, version = 7, migrate: (o: Obj) => Obj = (o) => o) {
     key: () => d.key,
     token: () => d.token,
     devices: () => {
-      const mine = d.known.find((k) => k.id === id);
-      return [{ ...me, met: mine && 'met' in mine ? mine.met : 0 }, ...d.known.filter((k) => k.id !== id)];
+      const mine = d.known.find((k) => k.id === me.id);
+      return [{ ...me, met: mine && 'met' in mine ? mine.met : 0 }, ...d.known.filter((k) => k.id !== me.id)];
     },
     kept: () => Promise.resolve({ objects: [...d.objects], sessions: [...d.sessions], files: new Map(d.files) }),
     takeIn: (x) => {
@@ -72,6 +73,14 @@ function device(id: string, version = 7, migrate: (o: Obj) => Obj = (o) => o) {
     },
     meet: (ds) => {
       d.known = mergeDevices(d.known, ds);
+    },
+    left: () => {
+      d.said.push('left');
+      d.key = null;
+      d.known = [];
+      d.synced.clear();
+      me.id = `${me.id}+`;
+      return Promise.resolve();
     },
     keepKey: (k) => {
       d.key = k;
@@ -363,4 +372,173 @@ test('a thing the newer version reads differently is sent again each time, and c
   await sync(a.here, b.carrier);
   await sync(b.here, a.carrier);
   assert.equal(canonical([a.d.objects, b.d.objects]), once);
+});
+
+// ---------- removing a device ----------
+type Dev = ReturnType<typeof device>;
+/** Three devices that have met each other, each with a session of its own. */
+async function three() {
+  const [a, b, c] = [device('a'), device('bb'), device('ccc')];
+  const k = makeKey();
+  for (const x of [a, b, c]) {
+    x.d.key = k;
+    x.d.sessions = [session(`s:${x.here.devices()[0]?.id}`, 1)];
+  }
+  await sync(a.here, b.carrier);
+  await sync(a.here, c.carrier);
+  await sync(b.here, c.carrier);
+  await sync(a.here, b.carrier);
+  return { a, b, c };
+}
+const idOf = (x: Dev): string => x.here.devices()[0]?.id ?? '';
+const gone = (x: Dev, id: string): boolean => x.here.devices().some((d) => d.id === id && 'deleted' in d);
+const remove = (x: Dev, id: string): void => {
+  x.d.known = mergeDevices(x.d.known, [{ id, deleted: x.d.now }]);
+};
+const sessionsOf = (x: Dev): string[] => x.d.sessions.map((s) => s.id).sort();
+
+test('a removed device stays removed however late it is met, in every order of merging', () => {
+  const live = (met: number): Device => ({ id: 'b', name: 'B', kind: 'tablet', addresses: [], met });
+  const tomb = { id: 'b', deleted: 10 };
+  const lists = [[live(5)], [tomb], [live(1e15)]];
+  for (const [x, y, z] of [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ] as const) {
+    const [p, q, r] = [lists[x] ?? [], lists[y] ?? [], lists[z] ?? []];
+    assert.deepEqual(mergeDevices(mergeDevices(p, q), r), [tomb]);
+    assert.deepEqual(mergeDevices(p, mergeDevices(q, r)), [tomb]);
+  }
+});
+
+const orders = <T>(list: readonly T[]): T[][] =>
+  list.length < 2 ? [[...list]] : list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((o) => [x, ...o]));
+
+test('A removes B: in every order of hearing, A and C keep it removed, B leaves, and nothing is lost', async () => {
+  for (const order of orders(['ac', 'ba', 'bc', 'cb', 'tell'] as const)) {
+    const { a, b, c } = await three();
+    const old = idOf(b);
+    const had = [a, b, c].map(sessionsOf);
+    a.d.now = 2000;
+    remove(a, old);
+    // what a device does: it calls none it has removed, and one that has left has no key
+    const call = async (x: Dev, y: Dev): Promise<void> => {
+      if (x.d.key && y.d.key && !gone(x, idOf(y))) await sync(x.here, y.carrier);
+    };
+    const events = {
+      ac: () => call(a, c),
+      ba: () => call(b, a),
+      bc: () => call(b, c),
+      cb: () => call(c, b),
+      tell: async () => {
+        if (b.d.key) await tell(a.here, b.carrier);
+      },
+    };
+    for (const e of order) await events[e]();
+    await call(a, c);
+    await call(b, a);
+    await call(b, c);
+    const said = order.join(' ');
+    assert.ok(gone(a, old) && gone(c, old), `removed on A and C: ${said}`);
+    assert.deepEqual(b.d.said.filter((s) => s === 'left').length, 1, `B left once: ${said}`);
+    assert.equal(b.d.key, null, said);
+    assert.notEqual(idOf(b), old, said);
+    for (const [i, x] of [a, b, c].entries())
+      for (const s of had[i] ?? []) assert.ok(sessionsOf(x).includes(s), `${s} kept: ${said}`);
+  }
+});
+
+test('the removed one, away and back: it is given the device list only, takes nothing, gives nothing', async () => {
+  for (const first of ['a', 'c'] as const) {
+    const { a, b, c } = await three();
+    const old = idOf(b);
+    remove(a, old);
+    await sync(c.here, a.carrier);
+    a.d.sessions.push(session('s:later-a', 5));
+    c.d.sessions.push(session('s:later-c', 5));
+    b.d.sessions.push(session('s:later-b', 5));
+    const before = canonical([a.d.sessions, c.d.sessions]);
+    const mine = sessionsOf(b);
+    await sync(b.here, (first === 'a' ? a : c).carrier);
+    assert.deepEqual(b.d.said, ['left']);
+    assert.deepEqual(sessionsOf(b), mine);
+    assert.equal(canonical([a.d.sessions, c.d.sessions]), before);
+    assert.ok(gone(a, old) && gone(c, old));
+  }
+});
+
+test('one that has not heard still syncs with the removed one, and relays, until it hears', async () => {
+  const { a, b, c } = await three();
+  const old = idOf(b);
+  remove(a, old);
+  b.d.sessions.push(session('s:late', 3));
+  await sync(b.here, c.carrier);
+  await sync(c.here, a.carrier);
+  assert.ok(sessionsOf(a).includes('s:late'), 'relayed');
+  assert.ok(gone(a, old) && gone(c, old), 'and C has heard');
+});
+
+test('a removed device joins again with the code, under its new id, and syncs', async () => {
+  const { a, b, c } = await three();
+  const old = idOf(b);
+  remove(a, old);
+  await tell(a.here, b.carrier);
+  assert.deepEqual(b.d.said, ['left']);
+  b.d.sessions.push(session('s:while-out', 4));
+  a.d.token = makeToken();
+  assert.equal(await sync(b.here, a.carrier, a.d.token), true);
+  assert.deepEqual(b.d.key, a.d.key);
+  assert.ok(sessionsOf(a).includes('s:while-out'));
+  await sync(a.here, c.carrier);
+  assert.ok(gone(c, old));
+  assert.ok(c.here.devices().some((d) => d.id === idOf(b) && 'met' in d));
+});
+
+test('a removed device that has not heard scans the code: it hears, and the code stays unused', async () => {
+  const { a, b } = await three();
+  remove(a, idOf(b));
+  const token = makeToken();
+  a.d.token = token;
+  b.d.sessions.push(session('s:not-given', 4));
+  assert.equal(await sync(b.here, a.carrier, token), false);
+  assert.deepEqual(b.d.said, ['left'], 'no refusal said');
+  assert.deepEqual(a.d.token, token);
+  assert.ok(!sessionsOf(a).includes('s:not-given'));
+  assert.equal(await sync(b.here, a.carrier, token), true);
+});
+
+test('an older build, removed: its messages get the device list only, and nothing fails', async () => {
+  const { a, b } = await three();
+  const k = a.d.key;
+  assert.ok(k);
+  const old = idOf(b);
+  remove(a, old);
+  // an older build says itself live, met now, even after being told
+  const self: Device = { id: old, name: 'Old', kind: 'tablet', addresses: [], met: 9e12 };
+  const ask = async (x: object): Promise<Record<string, unknown>> =>
+    (await open(k, await answer(a.here, await seal(k, { version: 7, devices: [self], ...x })))) as Record<
+      string,
+      unknown
+    >;
+  const before = canonical([a.d.sessions, a.d.known]);
+  const first = await ask({ have: { objects: {}, sessions: {}, files: [] } });
+  assert.deepEqual(Object.keys(first).sort(), ['devices', 'version']);
+  const give = { format: FORMAT, version: 7, objects: [], sessions: [session('s:old', 8)], assets: {} };
+  assert.deepEqual(Object.keys(await ask({ give })).sort(), ['devices', 'version']);
+  assert.deepEqual(Object.keys(await ask({})).sort(), ['devices', 'version']);
+  assert.equal(canonical([a.d.sessions, a.d.known]), before);
+});
+
+test('an older build that relays the removed one as live does not bring it back', async () => {
+  const { a, b, c } = await three();
+  const old = idOf(b);
+  remove(a, old);
+  c.d.known = [{ id: old, name: 'B', kind: 'computer', addresses: [], met: 9e12 }];
+  await sync(c.here, a.carrier);
+  await sync(a.here, c.carrier);
+  assert.ok(gone(a, old) && gone(c, old));
 });

@@ -2397,7 +2397,25 @@ which is pure and tested. The design it was built from is `review/sync/`.
   never in `Device`, which is merged and sent): when the two last synced directly, the last failure, its version, and a
   digest of what it then had (this device's, less what it wanted and was not given). An older one is given nothing, so
   no digest is kept for it. A device only absent (it cannot be reached) has not failed: that goes to the messages log.
-  Remove is not built yet.
+- **Remove** (in a device's unfolded row, red; not on this device's own, Health's, or anywhere in a browser, which could
+  tell the others only on a press) is a goodbye, not a lock: no new key. Pressed, the question is asked in its place,
+  "Remove iPad, last synced 22 December? Your other devices stop syncing with it as each hears. What it has stays on
+  it. If you are giving it away, delete the app there." (never synced: no date; no other devices: "This iPhone stops
+  syncing with it."), with **Remove** under it; folding the row or leaving puts it back. Then "iPad removed.", and no
+  Undo.
+  - What is left is the device's tombstone `{id, deleted}` in the device list, and **it always wins**
+    (`mergeDevices`): however late a `met`, it stays removed. Device records are in no bundle, so a tombstone reaches no
+    practice or session, no export and no import.
+  - At once the removed device is told (`tell`: one request with the device list, if it can be called now) and the
+    others are synced with as usual; one out of reach hears later, and that is only logged. It is not called again.
+  - A removed device that calls is answered with the device list only: nothing else given or taken (a join's code
+    stays unused).
+  - A device that reads its own tombstone, before it takes anything in or says a join is refused, drops its key, its
+    device list and what it kept of last syncs, and takes a new id (`Here.left`). All its practices, bells and sessions
+    stay. Its page says "This iPad was removed from your devices. Everything here stays. To sync again, join again."
+    until it has met a device again; it joins again with a QR code, under the new id.
+  - Accepted: one that has not heard still syncs with the removed one, and may relay, until it hears. An older build is
+    refused by updated devices and never told (it lists itself as met again, which changes nothing on them).
 - **Health’s row:** "Sent", "1 session not sent yet" (a deletion counts), while sending "Sending, 812 left", "Showing only" or "Not allowed"; never "is there" (one deleted
   in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked.
 - **+** is Add: "Join a device" (its code, and on a phone or tablet Scan) and "Allow Apple Health", or "Install or
@@ -2624,7 +2642,7 @@ one changes nothing. `digest` and `lacking(bundle, have) → {give, want}` are p
 `kind` is only its icon (computer, phone, tablet, browser); whether it can be called is whether it
 has addresses (IPv4 and port); `met` is the latest time any of your devices finished an exchange
 with it, and plays `written`'s part: the lists in `devices` combine by `mergeKept`, the one merge
-(and tombstones are there for forgetting, later). Names are the system's (the computer's name;
+(and a removed device is its tombstone, which always wins). Names are the system's (the computer's name;
 "iPhone"; "Safari on iPhone"), not edited.
 
 **Your devices share one key.** Every body is sealed with it: AES-256-GCM (WebCrypto, in the page
@@ -2710,7 +2728,8 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
 - Holes: closed: sync on iOS and in Safari and Firefox (the folder's holes). Named: a browser syncs
   only on a press; one key (zero-one-infinity broken: the unified form, later, is a list of keys,
   the newest sealing, any opening, the newest handed on, which covers both "Start over" and two sets
-  meeting); a device cannot be forgotten, and a stolen one keeps the key; someone who recorded the
+  meeting); a removed
+  device (Remove) is not locked out, and a stolen one keeps the key; someone who recorded the
   joining traffic and later sees a photo of the QR code learns the key (closing it takes ECDH); two
   natives without a camera between them cannot join (copy the link); the iPhone app and Safari on
   the same iPhone cannot sync (one is always in the background); the window tested only in iOS
