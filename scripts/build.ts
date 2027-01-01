@@ -53,6 +53,17 @@ const virtual = (name: string, value: unknown): Plugin => ({
   },
 });
 
+/** The small QR reader, as a module of its own: loaded by the page only when its camera is opened
+ * (studio/scan.ts), with the licence it is given under beside it. */
+async function writeReader(dir: string): Promise<void> {
+  const out = await build({ ...common, entryPoints: [src('reader.ts')], format: 'esm', minify: true });
+  const js = out.outputFiles[0];
+  if (!js) throw new Error('no output for reader.ts');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'reader.js'), `// jsQR, Apache License 2.0: jsQR-LICENSE.txt\n${js.text}`);
+  cpSync(join(ROOT, 'node_modules', 'jsqr', 'LICENSE'), join(dir, 'jsQR-LICENSE.txt'));
+}
+
 /** Inline text in a <script> safely. */
 const scriptSafe = (js: string): string => js.replaceAll('</script', '<\\/script');
 
@@ -266,6 +277,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     cpSync(join(ROOT, 'review', it), join(DIST, 'site', 'review', it), { recursive: true });
   cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   writeWaysIn(join(DIST, 'site'));
+  await writeReader(join(DIST, 'site', 'join'));
   await buildGuide(headLines, css, body, made);
   // spike/chime: a test page for the chime, phone to laptop (src/spike)
   mkdirSync(join(DIST, 'site', 'spike', 'chime'), { recursive: true });

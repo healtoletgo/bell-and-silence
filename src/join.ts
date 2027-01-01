@@ -38,11 +38,22 @@ export const isPrivate = (address: string): boolean => {
   const [a = -1, b = -1] = address.split(/[.:]/).map(Number);
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 };
+/** How many bytes of a name a code carries: more would make it too fine to read at 200 points. */
+const CODE_NAME = 64;
+/** A name as a code carries it: cut at a character. */
+function codeName(name: string): string {
+  let out = '';
+  for (const c of cleanName(name)) {
+    if (new TextEncoder().encode(out + c).length > CODE_NAME) break;
+    out += c;
+  }
+  return out.trim();
+}
 /** The link a QR code shows: /join/#<IPv4s>/<port>/<id>/<token>/<name>. */
 export function joinLink(addresses: readonly string[], id: string, token: Uint8Array, name: string): string {
   const port = addresses[0]?.split(':')[1] ?? '';
   // never none: a code without a name is an older app's
-  const said = url64(new TextEncoder().encode(cleanName(name) || 'A device'));
+  const said = url64(new TextEncoder().encode(codeName(name) || 'A device'));
   return `${JOIN_LINK}${addresses.map((a) => a.split(':')[0]).join(',')}/${port}/${id}/${url64(token)}/${said}`;
 }
 /** A join link read: a code's (`…/join/#…`), an older app's (`…/#join=…`) or a page's own `#join=…`.

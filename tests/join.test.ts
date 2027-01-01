@@ -286,6 +286,7 @@ test('a name from a code or the network is held to 64 characters with no control
   assert.doesNotMatch(cleanName(long), /[\p{Cc}\u202e]/u);
   assert.equal(cleanName('🌙'.repeat(100)).length, 64);
   assert.equal(chosenName('  ', 'iPhone'), null);
+  assert.equal(joinOf(joinLink(['10.0.0.2:8742'], 'd-bbb', makeToken(), '漢'.repeat(64)))?.name, '漢'.repeat(21));
   assert.equal(chosenName('iPhone', 'iPhone'), null);
   assert.equal(chosenName(' Bell\nroom ', 'iPhone'), 'Bell room');
   const raw = Buffer.from(long).toString('base64url').slice(0, 500);
