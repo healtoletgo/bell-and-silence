@@ -20,32 +20,30 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **TestFlight and Google's internal testers both have 756**, with this Time and a mended address check in sync links. The closed test still has 577.
 - **Live (2027-01-01): the new look** (`review/look/`): one header, a sky at half speed behind pages of words, List 2 on a paler ground, Sync, + and About laid
   out anew. An opened page's title takes the focus. Not tried on a real phone: the sky under a finger, the swipe back.
-- **Shawn, 2027-01-01, then left: "I accept all recommendations. Please proceed without me."** Next: joining (`review/join/` and its ten recommendations), its
-  screens being BUILT on branch `nearby`; then one code for one thing; then Orin's review of all the code. Still needs Shawn's own yes: the privacy page's
-  words (NO NATIVE BUILD WITH JOINING goes out before it: release the look first, merge `nearby` after), Apple's form for device names, any store
-  submission. To be shown moving first: Play as Pause's disc, and the practice's sky passing into the player. Recommendations 9 and 10 of `review/whole/` are not accepted yet.
-- **Then, one code for one thing, a step at a time (Shawn, 2027-01-01: "let's go"):** dates and numbers in words (one form, "Dec 22"); renaming (blank always
-  brings the default back); underlined words; pills over a scene; one stylesheet for Privacy, Support and Get the app, and one mark; hand-made icon buttons;
-  the words of an empty search ("Nothing matches 'x'."); raw colours and sizes. Each with a test that keeps it one.
-- **After this round (Shawn):** Orin reviews all the code: simple, normal, elegant, robust, fast; things done twice; swallowed errors; what can be deleted.
-  The skill is `lean-and-loud`. Then the mends, a step at a time.
+- **Shawn, 2027-01-01, then left: "I accept all recommendations. Please proceed without me."**
+- **Joining is built, gated by Riven and mended, and HELD on branch `nearby`** (`../bellandsilence-nearby`, kept up with `main`). NOTHING WITH JOINING GOES OUT, web or native,
+  before Shawn's yes to `docs/design/privacy-words.md`: native releases are built from `main`, and the new version does not join older ones. On merge: put
+  the words in `src/privacy.html`, run `npm run wrap ios` and `android`, release both, then try real phones.
+- **Orin's review of all the code is being mended, a step at a time.** Live: shared sounds, no silent bell, no idle frame loop, one wake lock, minified page, the
+  watch's sessions kept until they arrive, the native code under the no-silent-catch test. On branch `store-safe` (`../bellandsilence-store-safe`), being gated by Riven: two tabs,
+  newer and damaged stores, Import, files. Left after it: import said in one way (sheet.ts), the editor preview's empty catch, unused exports (knip), `native.ts` reaching into
+  `studio/`, smaller doubles (the WAV writer, `isTombstone` four times, the ripple loop). Four questions for Shawn are on `/review/`, under Next.
+- **One code for one thing** (Shawn: "let's go"): done but for the underlined words (one `word()`, which is in `nearby`), the last hand-made icon buttons, and raw colours and sizes.
+- To be shown moving first: Play as Pause's disc, and the practice's sky passing into the player.
+- **To publish:** commit, then run the full check, push to `main`, and wait for the Pages workflow: a push whose lint fails is refused by the site's own check, so look at it.
 - **Library lengths (2027-01-01):** 5 minutes (Breathe), 12 (the rest), or hours. The store pictures and the site's device pictures still show the old
   ones: for the remake at the end.
 - **Device names:** Android, Mac and Windows say the name their owner gave. An iPhone or iPad says only "iPhone" or "iPad" until Apple grants the entitlement
   `com.apple.developer.device-information.user-assigned-device-name`, which Shawn must ask for with pictures of the feature. The app's code needs no change then.
   Decided: design as if it is granted, ask when the screens are built. Every device's name can also be changed in the app, by a pencil on Sync, whatever the system says.
-- **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
-  Disconnect, not Remove, everywhere. Decided: the device that shows the code asks Yes too, and nothing goes over before it; an older app is never joined.
-- **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
-  privacy page needs a line for it, which waits for Shawn.
 
 **Waits for Shawn**
 
 - Nothing for Android's Health form: it was sent for Google's review on 2027-01-01 (up to 7 days). `npm run release android` works
   again since. When a new permission makes Google refuse: a draft by the API, published by hand in Play Console, then the form appears.
 - 12 people who accept the closed test's invitation: none has yet.
-- The privacy page's words: Wear OS (a draft is in `docs/design/wear.md`; its first paragraph says nothing goes to any server, which the Data Layer
-  makes untrue), Android under Devices, and what an NFC tag is given. Don't publish them before a yes.
+- **The privacy page's words: `docs/design/privacy-words.md`** (joining, NFC tags, Wear OS). Don't publish them before a yes.
+- Apple's form for device names, sent by Shawn, with pictures of the joining screens.
 
 **Before the public**
 
