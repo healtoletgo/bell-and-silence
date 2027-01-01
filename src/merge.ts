@@ -201,12 +201,12 @@ function reaches(S: Store, from: string, to: string, seen = new Set<string>()): 
 /**
  * Make the store what it must be, the same way on every device: a place in a score that would hold
  * the score itself (two devices each put one inside the other) is let go, from the newest written;
- * then what cannot be read is dropped (a chain that does not end, a value its kind cannot have, a
+ * then what cannot be read is dropped, and counted (a chain that does not end, a value its kind cannot have, a
  * place naming what is gone); then one draft per built-in (the newest stays the draft, any other
  * becomes yours, named apart: nothing is lost); then a name is one thing in its kind (the oldest
- * keeps it). Returns whether anything was dropped, and the names given way.
+ * keeps it). Returns how many things lost something, and the names given way.
  */
-export function admit(S: Store): { dropped: boolean; renames: Rename[] } {
+export function admit(S: Store): { dropped: number; renames: Rename[] } {
   for (const o of Object.values(S.user).sort(newestFirst)) {
     const list = o.own.contents;
     if (list?.some((c) => reaches(S, c, o.id))) o.own.contents = list.filter((c) => !reaches(S, c, o.id));
@@ -253,8 +253,8 @@ export function admit(S: Store): { dropped: boolean; renames: Rename[] } {
  * Drop what cannot be read: objects whose chain does not end or that have no kind, values a kind
  * cannot have, and list entries naming objects that are gone.
  */
-function repair(store: Store): boolean {
-  let dropped = false;
+function repair(store: Store): number {
+  const dropped = new Set<string>();
   for (let changed = true; changed; ) {
     changed = false;
     for (const id of Object.keys(store.user).sort()) {
@@ -268,20 +268,23 @@ function repair(store: Store): boolean {
       const o = store.user[id];
       if (!kind || !o) {
         delete store.user[id];
-        changed = dropped = true;
+        dropped.add(id);
+        changed = true;
         continue;
       }
       for (const key of Object.keys(o.own) as PropKey[]) {
         if (K.propError(kind, key, o.own[key]) === null) continue;
         delete o.own[key];
-        changed = dropped = true;
+        dropped.add(id);
+        changed = true;
       }
       const list = o.own.contents;
       if (list?.some((c) => !K.get(store, c))) {
         o.own.contents = list.filter((c) => K.get(store, c));
-        changed = dropped = true;
+        dropped.add(id);
+        changed = true;
       }
     }
   }
-  return dropped;
+  return dropped.size;
 }

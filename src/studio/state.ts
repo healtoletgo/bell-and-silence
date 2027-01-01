@@ -19,7 +19,6 @@ const KEPT = [
   'bellsilence.health.reading',
   'bellsilence.library.v1',
   'bellsilence.objects.v1',
-  'bellsilence.objects.v2.damaged',
   'bellsilence.renamed.v7',
   'bellsilence.volumes',
   'bellsilence.watch.bells',
@@ -76,7 +75,13 @@ export async function stateText(): Promise<string> {
     open: doc.root,
     settings: await read(
       'settings',
-      () => Object.fromEntries(KEPT.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null)),
+      () =>
+        Object.fromEntries(
+          // each copy of what could not be read is under a name of its own (store.ts)
+          [...KEPT, ...Object.keys(localStorage).filter((k) => k.startsWith('bellsilence.objects.v2.damaged'))]
+            .map((k) => [k, localStorage.getItem(k)])
+            .filter(([, v]) => v !== null),
+        ),
       {},
     ),
     devices: await read('devices', devices, []),
