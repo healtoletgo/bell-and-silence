@@ -136,6 +136,8 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
         }
         // one left open (the app was ended while it played) ends, interrupted, before any other begins
         endOpen()
+        // before it is active this only reads them, naming any it cannot
+        sendEnded()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -187,9 +189,9 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     /** Every ended session not already on its way to the phone, oldest first, by transferUserInfo (queued
      *  by watchOS: it outlasts the app and a phone away). Its file stays until didFinish says it arrived. */
     private func sendEnded() {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
-              FileManager.default.fileExists(atPath: endedDir.path)
-        else { return }
+        guard WCSession.isSupported(), FileManager.default.fileExists(atPath: endedDir.path) else { return }
+        // read whether or not it can send now, so an unreadable file is named at once
+        let active = WCSession.default.activationState == .activated
         do {
             let waiting = Set(WCSession.default.outstandingUserInfoTransfers.compactMap { $0.userInfo["file"] as? String })
             let files = try FileManager.default.contentsOfDirectory(at: endedDir, includingPropertiesForKeys: nil)
@@ -199,6 +201,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
                 do {
                     let data = try Data(contentsOf: f)
                     _ = try JSONDecoder().decode(Record.self, from: data)
+                    guard active else { continue }
                     WCSession.default.transferUserInfo(["session": String(decoding: data, as: UTF8.self), "file": f.lastPathComponent])
                 } catch {
                     report("read the session in \(f.lastPathComponent)", error)
