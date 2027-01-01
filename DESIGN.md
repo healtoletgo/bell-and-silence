@@ -2449,6 +2449,14 @@ reinstall. (Hole: on Android 13 and older without history, records older than 30
 first allowance are not read, so not found.) That Health Connect was asked is in no backup or device
 transfer. The sheet asks write, read and
 history together; history refused, others' older than 30 days before are not given, and it is said.
+**Disconnect** (2027-01-01), from Health's row on Sync (`disconnectHealth`): the app writes and
+reads nothing from then, other apps' sessions leave Time, what was sent stays in Health, and + offers
+it again. The choice is kept on this device (`bellsilence.health.off`), so a launch does not turn it
+on by finding the permission still there; while it stands, what the phone allows reads as never
+asked. Android gives its permissions back (`revokeHealth`; Android 14 on takes them away when the
+app next closes); an iPhone's stay until Settings. Connect (`allowHealth`) starts again and sends
+every session; one deleted meanwhile is removed then.
+
 Missing or old Health Connect (Android 9 to 13 need the Play app): Add offers to install or update it, which opens Play.
 Without the mindfulness feature: Add says the phone can't keep them yet. Android 8 and work
 profiles: nothing of Health on Sync, and the log says why. Revoked: the sessions leave Time, and Sync says how it stands.
@@ -2642,27 +2650,54 @@ one changes nothing. `digest` and `lacking(bundle, have) → {give, want}` are p
 `kind` is only its icon (computer, phone, tablet, browser); whether it can be called is whether it
 has addresses (IPv4 and port); `met` is the latest time any of your devices finished an exchange
 with it, and plays `written`'s part: the lists in `devices` combine by `mergeKept`, the one merge
-(and a removed device is its tombstone, which always wins). Names are the system's (the computer's name;
-"iPhone"; "Safari on iPhone"), not edited.
+(and a removed device is its tombstone, which always wins). **A device's name** is one per device: the system's (the computer's name; Android's device name;
+UIDevice's; what the device is, before the shell has said; "Safari on iPhone") until it is typed over
+on that device (`nameDevice`; kept in `bellsilence.device.name` only while it differs from the
+system's, so that blank follows the system again). Only a device names itself, and the system's own
+name is never changed. It is what the others see: found nearby, in the code, questions, toasts and
+their lists. A new name reaches them at the next sync, in the record they already keep. Any name from
+a code or the network is held to 64 characters with control and direction characters taken out
+(`cleanName`, sync.ts).
 
 **Your devices share one key.** Every body is sealed with it: AES-256-GCM (WebCrypto, in the page
 on every device) with a random 96-bit IV each time. A body that does not open is refused, quietly.
 Nothing more: a replay can only re-offer what merge already holds.
 
-**Joining.** In **Devices** a native device shows a QR code: an address on the official site,
-`https://…/#join=<its IPv4 addresses, port, id, token>`, the token 128 random bits, living two
-minutes, used once. The device showing it makes the key if it has none. Whatever scans it calls the
-device shown, the first exchange sealed with HKDF(token): if one side has the key, it gives it to
-the other; if both have different keys, it is refused, said once. The device shown lists the
-newcomer at once ("Safari on iPhone joined"), so a stranger who joined is seen.
-- A phone or tablet's camera opens the link in its browser: that browser joins (one press, which
-  opens the window).
-- The iPhone or iPad app joins with its own **Scan** (in Devices).
-- A browser whose storage was cleared, or whose remembered addresses all fail, scans again.
+**Joining (2027-01-01).** One join, by a token, reached two ways: a QR code carries it; Nearby
+agrees it by a number. `src/join.ts` (pure; tests/join.test.ts) is the join by code and what both
+share; `devices.ts` gives it the network, the clock and what is kept.
 
-**Nearby (2026-12-31; the exchange is built, no page shows it yet).** Two native devices join by a
-press and a number, with no camera: one join, by a token, reached two ways. The QR code carries the
-token; Nearby agrees it. No key and no token is sent: both derive the token, and the join is then
+- **The code** is `https://bell.healtoletgo.com/join/#<IPv4s>/<port>/<id>/<token>/<name>`, token and
+  name in base64url, the name at most 64 bytes (cut at a character). At error correction H that is
+  57 modules across with "Shawn's iPhone", 69 to 77 with 64 bytes of name: 2.5 points a module or
+  more at 200 points. The site's `/join/` page leads to `/#join=…`, which is also what an older
+  app's code says (no name in it). Both apps claim `/join/` as they do `/play/`.
+- **Making a key waits for a join.** Looking and showing a code make none.
+- **Two Yeses.** Reading a code asks "Join X?" on the device that read it. Its Yes sends a knock,
+  `{knock: {from, name, to}}` sealed with the token's key, every second; the one showing the code
+  asks "X wants to join" and answers `{knock: {from, say}}`, `say` being `wait`, `yes`, `no` or
+  `busy`. The token opens nothing until Yes is pressed there, and then only for the one that asked.
+  Only after `yes` does `sync(here, carry, token)` run, so nothing of anyone's goes over before.
+  The shown device makes its key at Yes.
+- **How it ends**, each a state: `no-here`, `no-there`, `time` (2 minutes), `silent` (10 s without a
+  word: the other went away), `busy`, `two-sets`; by number also `too-many`.
+- **One join at a time.** While a number or a question stands, a knock hears `busy` and an ask for a
+  number `{busy: true}`. A code read here ends a number attempt without a word.
+- **Done:** the toast says "iPad joined. 9 sessions came from it." on both (none: "iPad joined.").
+- **An older app** cannot read a new code ("it is not another device's QR code"), so nothing is
+  shared; update it. A new app reads an older code and joins as before, with its own Yes only: the
+  older app has no second one to ask. An older build answers a nearby look with 400 and is not
+  listed.
+- **In a browser** the website's own camera page reads the code (`studio/scan.ts`, states
+  `looking`, `not-ours`, `read`, `refused`, `no-camera`, `failed`; `scanning.ts`), with
+  BarcodeDetector where there is one, else jsQR (Apache 2.0, LICENSES.md), loaded only then
+  (`/join/reader.js`). The camera is always let go. The join's Yes opens the window in the press.
+  Two websites cannot join.
+- **What a screen asks** (`devices.ts`): `joinNow()`, `joinYes()`, `joinNo()`, `codeRead(text)`,
+  `scanned()`, `joinCode()`, `onJoined(name, came)`; `deviceName()`, `systemName()`,
+  `nameDevice(typed)`.
+
+**Nearby.** Two native devices join by a press and a number, with no camera. No key and no token is sent: both derive the token, and the join is then
 `sync(here, carry, token)`, unchanged. `src/nearby.ts` (pure; tests/nearby.test.ts) is the exchange,
 `devices.ts` what gives it the network, the clock and your key.
 
@@ -2700,7 +2735,7 @@ token; Nearby agrees it. No key and no token is sent: both derive the token, and
   shown and the network refused, it is asked for again every 2 s, so allowing it is taken up there.
 - **What a page asks** (`devices.ts`): `nearbyOn({shown, changed})`; `nearbyNow()` gives `rows`
   (`{id, name}`), `attempt` (`role` a or b, `name`, `number`, `yes`, `joining`) and `said` (`outcome`
-  `no-here`, `no-there`, `silent`, `busy` or `too-many`, and `name`); `nearbyPress(id)`,
+  `no-here`, `no-there`, `time`, `silent`, `busy`, `too-many` or `two-sets`, and `name`); `nearbyPress(id)`,
   `nearbyYes()`, `nearbyNo()` (No, and Back within Sync). The words are `nearbySaid` and
   `nearbyEnded` (sync-state.ts). In a browser there is no Nearby.
 
@@ -2823,13 +2858,12 @@ answer. devices.ts gives the exchange what is kept here (`Here`) and keeps the d
 (localStorage `bellsilence.devices`) and the key (IndexedDB `bellsilence-key`; none is made before
 the one kept is read). Objects kept are heard (`onKeptObjects`, beside the sessions' `onKept`) to
 sync a few seconds after; the front is a page shown again or a desktop window focused again. A device's
-code's token is made as Join is drawn, made again when it is used or lapses while shown, and let go when Join is left. The link is
-`#join=<IPv4s>/<port>/<id>/<token>`, the token in base64url. A native opened at a #join link opens Sync and joins at
-once (no press: no window to open); that is how two desktops were joined and tested (two instances,
-their own user data, CDP): edits reached the other within seconds, at launch, on a device found, and
-a few seconds after something was kept. One sync at a time, a join too. A device that
+code's token is made as the code is drawn, made again when it is used, refused or lapses while shown,
+and let go when the code is left. A join link opens Sync, which asks "Join X?". (Two desktops were
+joined and tested by a link, before there was a question: two instances, their own user data, CDP;
+edits reached the other within seconds.) One sync at a time, a join too. A device that
 gives no answer is only absent (the messages log); one that answers no is a failure its row shows. Said: "<name>
-joined."; refused: "Could not join: … two sets of devices cannot be joined", and the code stays. What comes in is
+joined."; refused: "Not joined: both already sync with others." What comes in is
 drawn, but not under the typing (a session's notes): once it is left.
 
 **As built (3), 2026-12-02.** The window is page code (devices.ts `WINDOW`), served by the shell as
