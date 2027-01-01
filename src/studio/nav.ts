@@ -4,7 +4,7 @@
 // Pages slide by which way was gone (pages.ts).
 // Within a page (a selection, a sheet) nothing is pushed: the place is rewritten as it changes.
 import { going } from '../pages.ts';
-import { SCALES, type Scale } from '../time/layout.ts';
+import { type Anchor, SCALES, type Scale } from '../time/layout.ts';
 
 /** A page: Home; About; Sync (with Add or Join over it); Time, with where one is in it; the practice page or the editor, on a thing; any with the player over it. */
 export type Place =
@@ -14,26 +14,28 @@ export type Place =
   | TimePlace
   | { view: 'practice' | 'editor'; root: string };
 /**
- * Time, and where one is in it: the distance, the day at the top (null: the latest), the day whose
- * list is open, the session open, and what is being found (nothing yet). Days are numbered (time/days.ts).
+ * Time, and where one is in it: the anchor (time/layout.ts: the distance, the day and session held, none
+ * meaning the latest, and where on the screen) and what is typed in Find (null: closed). Days are
+ * numbered (time/days.ts).
  */
-export interface TimePlace {
+export interface TimePlace extends Anchor {
   view: 'time';
   scale: Scale;
-  at: number | null;
-  day: number | null;
-  sel: string | null;
   find: string | null;
 }
-/** A Time place from what history kept: an older entry has less, and gets the rest. */
-export const timeOf = (e: Partial<Record<keyof TimePlace, unknown>>): TimePlace => ({
-  view: 'time',
-  scale: SCALES.find((x) => x === e.scale) ?? 'days',
-  at: Number.isFinite(e.at) ? (e.at as number) : null,
-  day: Number.isFinite(e.day) ? (e.day as number) : null,
-  sel: typeof e.sel === 'string' ? e.sel : null,
-  find: typeof e.find === 'string' ? e.find : null,
-});
+/** A Time place from what history kept: an older entry has less and gets the rest, its day at the top
+ * (`at`) the day held, and "days" the month. */
+export const timeOf = (e: Partial<Record<keyof TimePlace | 'at', unknown>>): TimePlace => {
+  const day = Number.isFinite(e.day) ? (e.day as number) : Number.isFinite(e.at) ? Math.floor(e.at as number) : null;
+  return {
+    view: 'time',
+    scale: SCALES.find((x) => x === e.scale) ?? 'month',
+    day,
+    sel: typeof e.sel === 'string' ? e.sel : null,
+    y: Number.isFinite(e.y) ? (e.y as number) : 0,
+    find: typeof e.find === 'string' ? e.find : null,
+  };
+};
 /** A place as history keeps it: how many places are beneath it (Android's Back reads it: MainActivity.java), and whether the player is over it. */
 export type Entry = Place & { i: number; playing?: boolean };
 

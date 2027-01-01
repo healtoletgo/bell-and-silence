@@ -23,6 +23,7 @@ export const BELL = '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3"/>';
 
 export const ICONS = {
   back: line('<path d="M15 5l-7 7 7 7"/>'),
+  find: line('<path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 21 21"/>'),
   close: line('<path d="M6 6l12 12M18 6L6 18"/>'),
   plus: line('<path d="M12 5v14M5 12h14"/>'),
   more: solid('<circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>'),

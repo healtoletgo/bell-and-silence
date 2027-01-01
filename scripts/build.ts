@@ -258,7 +258,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     skyPage(reviewPage(readFileSync(src('review.html'), 'utf8'), src('review.json')), 'review.html'),
   );
   // what is being reviewed, as it was handed over: the look, the audit of the whole app in it, and a page proposed (its first name leads to it)
-  for (const it of ['sky', 'audit', 'sync', 'copies', 'time'])
+  for (const it of ['sky', 'audit', 'sync', 'copies', 'time', 'join', 'day'])
     cpSync(join(ROOT, 'review', it), join(DIST, 'site', 'review', it), { recursive: true });
   cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   writeWaysIn(join(DIST, 'site'));

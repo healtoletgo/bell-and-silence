@@ -6,10 +6,19 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
-          "name": "The new Time",
-          "what": "Days go down and hours go across, and every session is a mark where it happened. Days, Year and All show more or less of the same picture. A day is one row however many sits it has; press a full day for its sits. Yours are gold, other apps' thin and grey, and a session several apps kept is shown once.",
+          "name": "Time at five distances",
+          "what": "All, Year, Month, Day and Session are named at the foot. Press one, a day, or a session, and the picture goes there through what lies between: a day's hours swing from across to down, and a sit is drawn out into a line with its bells. Every distance scrolls, a day into the next day and a session into the next session. Name, rating, notes, Export and Delete are at Session; both drawers are gone.",
+          "look": [
+            ["Open it", "https://bell.healtoletgo.com/"],
+            ["The drawing", "https://bell.healtoletgo.com/review/day/"]
+          ],
+          "judge": "On your own phone: pinching, how smooth it is, typing notes. And whether Month is the right word for what was Days."
+        },
+        {
+          "name": "Finding a session in Time",
+          "what": "The magnifier in Time finds sessions by practice, a word in your notes, rating, length, month or time of day, and lists what there is before you type. It works at every distance. Two fingers go between the distances; on All, a finger slid down the years names the month, and letting go goes to it.",
           "look": [["The design", "https://bell.healtoletgo.com/review/time/"]],
-          "judge": "On your own phone, with your own years: whether the days, the counts and the hours are right, and whether Year and All tell you something."
+          "judge": "On your iPhone: pinching, sliding on All, and the keyboard over Find. None of these could be tried with real fingers here."
         },
         {
           "name": "Sync, one page for four",
@@ -138,12 +147,6 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "Finding a session in Time",
-          "what": "Find, by practice, a word in your notes, rating, length or time of day. Then pinching between Days, Year and All, and sliding a finger on All to choose a month.",
-          "look": [["The design", "https://bell.healtoletgo.com/review/time/"]],
-          "judge": "Nothing yet: each will be in a test build."
-        },
-        {
           "name": "The last check before 1.0",
           "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",
           "look": [],
@@ -155,6 +158,12 @@
       "title": "Next",
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
+        {
+          "name": "Joining a device by its name",
+          "what": "A working drawing of two devices side by side, and every case. + holds Apple Health, the devices on this Wi-Fi, and the code itself, with a way to scan the other's. Under the cases, ten recommendations from two adversarial reviews, each with what speaks for and against it.",
+          "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],
+          "judge": "The ten recommendations, the first two above all."
+        },
         {
           "name": "The stores",
           "what": "New descriptions and pictures, and the privacy page. Apple's privacy manifest is done.",

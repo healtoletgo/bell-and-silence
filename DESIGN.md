@@ -2067,38 +2067,46 @@ what the kernel cannot already say.
   or rating of its own (they are written on the phone); the draws of a practice changed often and
   never played on the watch accumulate until one of its sessions comes.
 
-## Time: days down, hours across (2026-12-31)
+## Time: five distances, All to Session (2027-01-01)
 
-The design is `review/time/` (a working sketch, with the reasons and the directions not chosen); where the review after
-it decided otherwise, this section is what holds. It replaces the line (Home's, then Time's page of it): on the line one
-day was a screen, so lately, last spring and mornings or evenings could not be seen at all, and one session in April three
-years ago was some 1,350 screens of scrolling away.
+The drawing is `review/day/` (published at `/review/day/`, with the motion and the two directions not chosen); this
+section is what holds. Shawn, of the drawing with the zoom all the way into a session: brilliant. It grows out of "days
+down, hours across" (2026-12-31) and replaces its two sheets, a day's list and a session's page.
 
-**The page.** Days go down and hours across, over the light of the hours. Every session is a mark where it happened, as
-wide as it was long (never under 4 px; marks back to back keep a gap), yours tall and gold with its name in strong type,
-another app's half as tall and grey in quiet type. It opens on today; **Today** (at the foot, while away from the last
-row) goes back. **Days**, **Year**, **All** are one list at three distances: only how tall a day is changes, and one
-painter draws the marks. Year and All appear only when there is enough to need them (over 45 and 400 days). The head says
-where one is, and how many sessions and how long there ("December 2026 / 16 sessions, 5h 31m"): counts and hours, which
-are not added into a score, and ratings are never averaged. A press on Year or All goes to that place's days; a year's
-or a month's name pressed by a key or a screen reader goes to that year or month. `+` and `-` change the distance (never
-from a text field). On its side the three words move up to the head; at 700 px wide or more a sheet stands at the side.
+**One number** says how near: All 0, Year 1, Month 2, Day 3, Session 4. The foot always names all five, however little
+history there is; with three sessions All and Year look alike, which is steadier than words that come and go. Month is
+what was called Days. A press on a name goes there through everything between, in under a second, and a press, drag or
+pinch on the way takes it over. It lands on the day and session one was at or had in the middle, else the latest. With
+reduced motion it is a cut. Nothing crossfades.
 
-**A day is one row**, however many sessions. One: its name, length, rating and note beside the mark. Two: a line each
-under the marks. More: how many, how long in all, and "3 with notes". A screen reader hears the row as one button.
-Pressing a day opens its one session's page, or its list, each with its time; from there a session's page has
-**Back to …** the day. The session's page is the one there was (name, ⋯ Export and Delete, when, how long, "of 30m,
-stopped", rating, notes, the practice, what played), and says "Also in Calm." when another app kept it too. Another
-app's says whose it is and where to change it. There is no deleting a whole day yet.
+**All, Year, Month.** Days go down and hours across, over the light of the hours. Every session is a mark where it
+happened, as wide as it was long, yours gold with its name in strong type, another app's thinner and grey. A day is one
+row in Month. A pressed day opens Day; on All and Year a press goes to that place in Month. Every distance nearer
+scrolls the same way, earlier above.
 
-**One session, however many apps kept it** (`time/same.ts`, the one rule; Time, the day's list and Sync all use it).
-Two records are one when they overlap for over half of the longer. Yours stands for it and two of yours are never one;
-otherwise the longest, ties by start then id. Theirs is compared with each of your stretches and with your whole span,
-and each is compared with the one that stands only, so overlaps never chain. It replaces hiding theirs when both ends
-were within a minute of yours, which left one sit counted two or three times. Deleting yours brings another app's record
-back, grey, and the message says so ("Deleted. Calm still has it."); Undo restores yours.
-Sync says how many sessions only other apps have, and from how many apps: an app that only has a record of one of
-yours is not counted among them.
+**Day.** Month's rows turn: each day's hours swing a quarter turn about midnight, so the day reads down. It is one ribbon
+of days: empty hours are closed up, the times written beside say how much, and days with no session are not there (Today
+keeps its line). A pressed session opens Session.
+
+**Session.** Each mark is drawn out into a line, its stretches as it ran, pauses empty, bells stamped where there is
+room, hollow if unplayed. The next session peeks in below, with the gap told ("15m later"). Beside the line is all the
+old page had: the name (pressed, it is edited in place), how long, "stopped of 30m", rating, notes, the practice or
+where it went, "Also in Calm.", and what played when that is more than bells and silence. ⋯ at the end of the name has
+Export and Delete, for yours; Undo is as before. Another app's says "From Calm, through Apple Health. Change or delete it
+there." Notes grow and never scroll inside; a field is saved before a zoom takes it away. On a wide screen Day and
+Session keep to a column 560 px wide at the left.
+
+**Where one is** is one history entry, rewritten and never pushed: the distance, the day, the session, how far down the
+screen it sits (a fraction of the height), and `find`. An old `at` is read as the day, an unknown distance as Month. A
+session that is gone gives way to the one it was kept with, the next that day, the one before, then the nearest day.
+Nothing is written to the place until other apps' sessions have answered. Back leaves Time, from any distance; Esc closes
+Find, then leaves. **Today** is in the head, only when one is elsewhere, and keeps the distance.
+
+**One session, however many apps kept it** (`time/same.ts`, the one rule; Time and Sync use it). Two records are one
+when they overlap for over half of the longer. Yours stands for it and two of yours are never one; otherwise the longest,
+ties by start then id. Theirs is compared with each of your stretches and with your whole span, and each is compared with
+the one that stands only, so overlaps never chain. Deleting yours brings another app's record back, grey, and the message
+says so ("Deleted. Calm still has it."). Sync says how many sessions only other apps have, and from how many apps.
 
 **Days and hours** (`time/days.ts`). Yours are read by the clock of the zone it was sat in, another app's by the
 phone's. **Hole:** the health bridge sends no zone for theirs, so a sit from a trip is shown at this phone's hour. A
@@ -2107,27 +2115,36 @@ kept zone that cannot be read falls back to the phone's, with a note in the mess
 time covered: pauses are not in it and overlaps count once. After a flight west a session can be dated after today; the
 last row is the later of the two. Today turns at midnight, on return to the app and on a change of zone.
 
-**Where one is** is one history entry, rewritten and never pushed: the distance, the day at the top (none: the latest),
-the day open, the session open, and `find` (nothing yet). Older entries get the rest. Back leaves Time; Esc closes a
-session, then its day, then leaves. A selection is found through `also`, and is not dropped until both lists are read.
-Time opened again is where it was left. Only Home's button opens it.
+**Find** (`time/find.ts`) is the magnifier in the head; its x closes it, back where one was. Before typing it lists
+what there is, with counts: **Practices** (most first), **Notes and rating** (With notes, 5 stars down), **Time of day**
+(Morning to Night, by the session's own clock) and **Other apps**; the times of day are in the day's order. Pressing a line writes its words. Until other apps have
+answered the lines have no numbers. One test finds and
+counts, so a line's number is what it finds: every word typed begins some word of the session's name, note, apps,
+month, day, year, weekday, part of the day, length or rating. A rating and a length are one word each: "3 stars" is
+never "3", "10m" is not in "1h 10m", and "45 min" and "1 hour" find lengths too. Case, accents, apostrophes and
+punctuation are not looked at; an emoji is a word.
+What is found is the same Time with fewer sessions, at every distance: typing keeps the distance and goes to the latest
+found, an empty day takes no room and a month of none has no head. A pressed day opens Day; Today is hidden; closing
+keeps the session one is at. The count and hours of all found stand under the field; nothing found says
+"Nothing with “…”.", never while other apps' sessions are unread. The words are built when Find first needs them and dropped when sessions change. While the field has
+the keyboard the page ends where the keyboard begins (the visual viewport), and the keyboard's search key puts it away.
+Measured in Chrome slowed four times with 3,000 records: 0.13 s to open, at most 40 ms a keystroke. Not measured with a real keyboard.
 
-**Speed.** Sessions and days are worked out once for each pair of lists, zone and today (3,000 records: about 25 ms on
-a Mac); the layout once for each size, text size and distance; one date formatter for each zone; only rows and marks
-near the screen are made, on a canvas of three screens held under 16 megapixels. Measured in Chrome slowed four times
-with ten years: first open 0.3 s, a press under 0.1 s, no scrolling frame over 17 ms. Not measured on a phone.
+**Gestures** (`studio/time-gesture.ts`). Two fingers, or a trackpad's pinch, go nearer and further through all five;
+what is under them stays, and letting go goes on to the next distance (more than a fifth of the way) or back. The page is
+never zoomed. A finger slid on All names the month under it. `+` and `-` step one distance (never from a field). What
+arrives from elsewhere while fingers are down is drawn when they lift. Only rows, words and session pages near the screen
+are made. Measured in headless Chrome slowed four times at a phone's size, ten years of sessions, graphics chip on: no
+frame over 34 ms going between distances or scrolling. Not measured on a phone, nor with VoiceOver.
 
-**What went, and why.** The line (`timeline.ts`, `time/line.ts`), its ruler, Now and **Go to Now**, its groups of what
-lay close together and a group's own zoomed line: a day is the group now, and **Today** replaces Now. The line running
-across on a phone on its side: days go down at every size. The catalog at Time's foot, raised and lowered: Home is the
-catalog, one Back away, and it took a strip of every screen for the one thing nobody opens Time for. The light that
-repeated down the line (`hoursLight`). "4 of 5": a rating's value is "4 stars".
+**What went, and why.** A day's list and a session's page, both sheets over Time, and **Back to …** between them: a day
+and a session are nearer distances now, and one number does what two covers did. Year and All no longer wait to be
+earned. **Days** became Month, so that no two words differ by a letter.
 
-Language check: words new: Days, Year, All, Today; reused: sessions, with notes, Rating, stars. Gone: Now, and
-"Practices and bells" here. Kinds: none added; the group becomes the day. Kernel: one list, and one number, how tall a
-day is. Second paths closed: the line down or across, the group's own line, the catalog in two places. Left open: a
-place pressed on All goes to its days, while a year's name pressed with no place goes to that year. **Still to come:**
-Find; then pinching, sliding on All, and the change of distance moving (a cut with reduced motion).
+Language check: words new: Month, Day, Session; reused: All, Year, Today. Gone: Days, Back to …. Kinds: none added.
+Kernel: one number, how near. One press, one job: a word changes how near, scrolling changes where, the arrow leaves.
+One exception: hours go across to Month and down from Day; the turn is shown, so it need not be explained. Left open: a
+year's name pressed by a key goes to that year, a place pressed on All to its days.
 
 ## Leaving the player (Shawn, 2026-12-01)
 

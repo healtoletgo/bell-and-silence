@@ -51,7 +51,9 @@ const SHOWS = new Set([
   'studio/others.ts',
   'studio/time.ts',
   'studio/time-draw.ts',
-  'studio/time-sheet.ts',
+  'studio/time-page.ts',
+  'studio/time-closer.ts',
+  'time/layout.ts',
   'studio/health.ts',
   // Sync draws and counts them: a line's strokes and a number, taken from their start times alone
   'studio/sync-page.ts',

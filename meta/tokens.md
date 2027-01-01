@@ -55,3 +55,16 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | Removing a device | 171,143 | 26 | 342 s | a tombstone that always wins |
 | 2026-12-31 | orin | Opus | The new Time, before building and as built | 254,020 | 34 | 261 s | would have hidden a sit inside a longer one |
 | 2026-12-31 | builder | Sonnet | The new Time, step 1, and its mends | 670,094 | 68 | 1,122 s | Days, Year, All |
+| 2026-12-31 | builder | Sonnet | Find, pinching and sliding in Time, and mends | 532,316 | 74 | 1,472 s | steps 2 and 3 |
+| 2026-12-31 | orin | Opus | Find and pinching as built; joining a nearby device designed | 241,170 | 24 | 424 s | |
+| 2026-12-31 | builder | Sonnet | The exchange by which nearby devices join, without its page | 209,752 | 26 | 602 s | on branch nearby |
+| 2027-01-01 | vesper | Opus | A day as the nearest distance of Time | 156,253 | 30 | 1,119 s | at /review/day/ |
+| 2027-01-01 | vesper | Opus | Joining, case by case; every way behind + | 290,401 | 38 | 1,711 s | at /review/join/ |
+| 2027-01-01 | orin | Opus | Joining: words, steps and code, adversarial | 103,723 | 17 | 96 s | 10 findings |
+| 2027-01-01 | general-purpose | Opus | Joining as ten newcomers, adversarial | 113,780 | 22 | 552 s | 10 findings |
+| 2027-01-01 | vesper | Opus | Time at five distances, all scrolling (so far) | 321,379 | 31 | 1,697 s | at /review/day/ |
+| 2027-01-01 | vesper | Opus | Joining: the code on +, websites scan, one question after every scan | 192,644 | 56 | 2,856 s | at /review/join/ |
+| 2027-01-01 | vesper | Opus | Time at five distances, drawn to its end | 345,521 | 43 | 2,815 s | at /review/day/ |
+| 2027-01-01 | orin | Opus | Time at five distances, before building | 105,271 | 11 | 97 s | 7 settled |
+| 2027-01-01 | builder | Sonnet | Time at five distances, built | 120,098 | 91 | 1,761 s | both sheets gone |
+| 2027-01-01 | riven | Opus | Time at five distances, before merging | 131,409 | 29 | 305 s | 2 blockers, mended |

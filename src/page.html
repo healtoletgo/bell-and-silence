@@ -20,17 +20,37 @@
         <h2 id="timeTitle">Time</h2>
         <p id="timeSum"></p>
       </div>
+      <input
+        class="tq"
+        id="timeQ"
+        type="search"
+        aria-label="Find a session"
+        placeholder="Find a session"
+        autocomplete="off"
+        autocapitalize="off"
+        enterkeyhint="search"
+        hidden
+      >
+      <button type="button" class="ttoday" id="timeToday" hidden>Today</button>
+      <button type="button" class="iconbtn" id="timeFind" aria-label="Find" title="Find" data-icon="find"></button>
     </header>
-    <div class="thours" id="timeHours" aria-hidden="true"></div>
     <div class="tfield" id="timeField">
       <div class="tlight" aria-hidden="true"></div>
       <div class="tscroll" id="timeScroll" tabindex="-1">
         <div class="tall" id="timeAll">
+          <canvas id="timeNear" aria-hidden="true"></canvas>
           <canvas id="timeCanvas" aria-hidden="true"></canvas>
           <ul class="trows" id="timeRows"></ul>
+          <div class="tnear" id="timeWords" aria-hidden="true"></div>
+          <ul class="thits" id="timeHits"></ul>
+          <div class="tpages" id="timePages"></div>
         </div>
       </div>
+      <div class="thours" id="timeHours" aria-hidden="true"></div>
+      <div class="tat" id="timeAt" aria-hidden="true" hidden><span></span></div>
+      <div class="task" id="timeAsk" hidden></div>
       <p class="tnone" id="timeNone" role="status"></p>
+      <p class="sronly" id="timeSaid" aria-live="polite"></p>
     </div>
     <div class="tland" id="timeFoot">
       <svg class="tridge" viewBox="0 0 390 30" preserveAspectRatio="none" aria-hidden="true">
@@ -38,13 +58,9 @@
         <path class="b" d="M0 20C80 27 150 16 230 18S340 27 390 20V30H0Z" />
       </svg>
       <div class="tlandbar">
-        <div class="tscales" id="timeScales" role="radiogroup" aria-label="How much to show"></div>
-        <button type="button" class="ttoday" id="timeToday">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>Today
-        </button>
+        <div class="tscales" id="timeScales" role="radiogroup" aria-label="How near"></div>
       </div>
     </div>
-    <aside class="sheet" id="timeSheet" role="dialog" aria-label="Session"></aside>
   </section>
   <section class="practice" id="practice" hidden aria-label="Practice"></section>
   <section class="about sync" id="sync" hidden aria-label="Sync"></section>
