@@ -1,7 +1,7 @@
 // Time: a page of its own, opened from Home's head (DESIGN.md, "Time"). Days go down, hours go across,
 // and every session is a mark where it happened. Three distances: Days, Year, All. Over it, one sheet
 // at a time: a day's sessions, or a session's page. Intentions (outlined, after today) come later.
-import { $, closest, fail, reducedMotion } from '../dom.ts';
+import { $, closest, copyText, fail, reducedMotion } from '../dom.ts';
 import { Said } from '../errors.ts';
 import { civil, type Days, type Month, type Sit, workOut } from '../time/days.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
@@ -519,7 +519,7 @@ function gone(sit: Sit, f: (k: T.Session) => T.Session, what: string): void {
       ? {
           label: 'Copy what I wrote',
           run: () => {
-            navigator.clipboard.writeText(words).catch((err: unknown) => fail('copy what you wrote', err));
+            copyText(() => Promise.resolve(words)).catch((err: unknown) => fail('copy what you wrote', err));
           },
         }
       : undefined,

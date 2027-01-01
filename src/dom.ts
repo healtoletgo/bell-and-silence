@@ -509,7 +509,7 @@ export function setClipboard(f: (text: string) => Promise<void>): void {
  * promise within the press, since Safari takes nothing after it. Where that is refused (some web views),
  * the older way, a selection copied.
  */
-async function copyText(gather: () => Promise<string>): Promise<void> {
+export async function copyText(gather: () => Promise<string>): Promise<void> {
   if (clipboard) return clipboard(await gather());
   const text = gather();
   let refused: unknown = new Error('this browser has no clipboard');
