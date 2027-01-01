@@ -18,8 +18,11 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
 - **TestFlight and Google's internal testers both have 744**, with this Time. The closed test still has 577.
-- **The whole look is reviewed** (`review/whole/`): ten recommendations wait for Shawn. Nothing of its design is built; its two faults (a press beside a menu
-  opened what was under it; the box behind Sync's header) are mended.
+- **The whole look** (`review/whole/`): Shawn approved its rule (the sky is for sitting: Home, a practice, the player), one header, Home's small sun and the
+  words; not yet Play's new disc, nor recommendations 9 and 10; Time keeps its name. Being built on branch `one-header`, worktree `../bellandsilence-head`:
+  one function makes every page's header, and a test holds it. The joining drawing is being redrawn to match; joining is built after Shawn approves that.
+- **After this round (Shawn):** Orin reviews all the code: simple, normal, elegant, robust, fast; things done twice; swallowed errors; what can be deleted.
+  The skill is `lean-and-loud`. Then the mends, a step at a time.
 - **Library lengths (2027-01-01):** 5 minutes (Breathe), 12 (the rest), or hours. The store pictures and the site's device pictures still show the old
   ones: for the remake at the end.
 - **Device names:** Android, Mac and Windows say the name their owner gave. An iPhone or iPad says only "iPhone" or "iPad" until Apple grants the entitlement
