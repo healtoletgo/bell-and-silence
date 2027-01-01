@@ -3353,122 +3353,6 @@ body::before {
   box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
 }
-/* Time's line (studio/timeline.ts): the ruler (dates, hours), Now, and the sessions on it */
-.tday,
-.thour,
-.tnow {
-  text-align: right;
-  position: absolute;
-  font-family: var(--f-display);
-  font-size: var(--t-note);
-  color: var(--muted);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.tnow {
-  font-weight: 500;
-}
-.tday,
-.tnow {
-  color: var(--ink);
-}
-/* a session's own start, zoomed in: on the ruler's side, in ink, where the ruler's time would be */
-.tstart {
-  position: absolute;
-  font-family: var(--f-display);
-  font-size: var(--t-note);
-  color: var(--ink);
-  white-space: nowrap;
-  pointer-events: none;
-}
-/* the line itself, and Now's mark on it */
-.tbar {
-  position: absolute;
-  pointer-events: none;
-}
-/* the hours are the ruler's quieter words: the date is what places a day */
-.thour {
-  opacity: 1;
-  color: var(--ink);
-}
-.thour,
-.tday {
-  font-size: 16px;
-}
-.tday {
-  margin-left: -8px;
-}
-.tsession {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--r-m, 10px);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tsession:hover,
-.tsession.hover,
-.thit.hover {
-  background: color-mix(in srgb, var(--select) 10%, transparent);
-}
-/* a label's marks, pressed and hovered as the label is (its ground the label's when hovered) */
-.thit {
-  position: absolute;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.thit.sel {
-  background: color-mix(in srgb, var(--select) 10%, transparent);
-}
-.tsession.sel {
-  background: color-mix(in srgb, var(--select) 18%, transparent);
-  color: var(--select);
-}
-.tsession .ttime {
-  font-family: var(--f-display);
-  font-size: var(--t-note);
-  color: var(--ink);
-  font-weight: 400;
-}
-/* a group's sheet: its own stretch of the line, zoomed, its full height (the sheet scrolls, not it) */
-.sheet.session .canvas.zoom {
-  overflow: visible;
-  margin-top: 8px;
-}
-/* Time's sheet turning a page: in (one of a group, a practice from the list) from the right, back
-   from the left, as a place inside and a way back out */
-.sheet.turnin > * {
-  animation: pagein 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.sheet.turnback > * {
-  animation: pageback 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-@keyframes pagein {
-  from {
-    transform: translateX(40px);
-    opacity: 0;
-  }
-}
-@keyframes pageback {
-  from {
-    transform: translateX(-40px);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet.turnin > *,
-  .sheet.turnback > * {
-    animation: none;
-  }
-}
 /* a row of the list with its sound at its right (a practice's Play, a bell's Strike): the row is the
    row's own button, the sound a button beside it */
 .crow {
@@ -3521,20 +3405,8 @@ body::before {
 .sheet.session .srating .iconbtn.on {
   color: var(--select);
 }
-.sheet.session .srating .iconbtn.on path,
-.tsession .trating path {
+.sheet.session .srating .iconbtn.on path {
   fill: currentColor;
-}
-/* on the line, a session's rating after its time played: small, filled, in the label's colour */
-.tsession .trating {
-  display: inline-flex;
-  gap: 1px;
-  margin-left: 6px;
-  vertical-align: -1px;
-}
-.tsession .trating svg {
-  width: 10px;
-  height: 10px;
 }
 /* a session's notes, under its figure: as wide as the sheet, a little room around */
 .sheet.session .sessionnotes {
@@ -3650,127 +3522,6 @@ body::before {
   margin-top: 4px;
   margin-bottom: 12px;
 }
-/* ---------- Time: the page of the line, and a session's sheet over it (studio/time.ts) ---------- */
-/* time */
-.time {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
-}
-.thead {
-  gap: 6px;
-}
-.ttitle {
-  margin: 0;
-  font-family: var(--f-display);
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: var(--t-title);
-  color: var(--ink) !important;
-}
-:root[data-theme="night"] .ttitle {
-  color: var(--sand);
-}
-/* the line uses the page's width, in one column no wider than the catalog's */
-.time:not(.across) > .canvas {
-  width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  max-width: none;
-}
-/* the sheet takes its own height from the bottom of the line, upright; lowered, its head's */
-.time.paneled > .canvas {
-  margin-bottom: var(--panel-h, 0px);
-}
-/* the catalog lowered to its head (upright): the line above has the screen; its head raises it */
-/* Time: the line has the page; what to start waits at the foot */
-#timeSheet {
-  --peek: calc(56px + env(safe-area-inset-bottom, 0px));
-}
-#timeSheet.lowered {
-  transform: translateY(calc(100% - var(--peek)));
-}
-#timeSheet > .shead:has(> .grab) {
-  padding: 0;
-  margin: 0 -20px;
-}
-.grab {
-  width: 100%;
-  height: var(--peek, 44px);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 18px;
-  font: 500 var(--t-body) / 1.4 var(--f-body);
-  color: var(--ink);
-}
-.grab::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  width: 40px;
-  height: 4px;
-  margin: -2px 0 0 -20px;
-  border-radius: 2px;
-  background: var(--line);
-  top: 8px;
-}
-.grab:hover::before {
-  background: var(--muted);
-}
-#timeSheet > .continue {
-  margin-top: 4px;
-  margin-bottom: 12px;
-}
-@media (orientation: landscape) {
-  /* across, the sheet is a column at the right, always there, the catalog with no Close: the line has the rest */
-  #timeSheet.lowered {
-    transform: none;
-  }
-  #timeSheet > .shead:has(> .grab) {
-    display: none;
-  }
-  #timeSheet > .shead:has(> .grab) + * {
-    margin-top: calc(16px + env(safe-area-inset-top, 0px));
-  }
-  .time.paneled {
-    right: var(--sheet-w, min(400px, 44vw));
-  }
-  .time.paneled > .canvas {
-    margin-bottom: 0;
-  }
-  /* the line down beside it (only a phone on its side has it across): it scrolls down */
-  .time:not(.across) > .canvas {
-    overflow: hidden auto;
-    touch-action: pan-y;
-  }
-}
-/* a wide window (landscape, with height): the line is a stripe at the left, down, while a session's
-   sheet has the rest, its contents a readable width in its middle */
-@media (orientation: landscape) and (min-height: 501px) {
-  .time {
-    --line-w: clamp(320px, 30vw, 440px);
-  }
-  .time.paneled {
-    right: calc(100% - var(--line-w));
-  }
-  #timeSheet {
-    width: calc(100% - var(--line-w));
-  }
-  #timeSheet > * {
-    max-width: 720px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
 /* its head: the brand, small; Undo, and day or night */
 .hhead {
   display: flex;
@@ -3816,73 +3567,6 @@ body::before {
 }
 :root[data-theme="night"] .brand .wm {
   color: var(--sand);
-}
-/* Go to Now: at the edge of what shows of the line, on Now's side, across the line; Now's own blue
-   and type, on a soft ground. It fades in and out (home.ts placeToNow) */
-.tonow {
-  position: absolute;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 12px 4px 8px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--select) 22%, transparent);
-  color: var(--select);
-  font-family: var(--f-display);
-  font-size: var(--t-note);
-  font-weight: 500;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  white-space: nowrap;
-}
-.tonow.shown {
-  opacity: 1;
-}
-.tonow:hover {
-  background: color-mix(in srgb, var(--select) 10%, var(--bg));
-}
-.tonow svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.tonow[data-side="up"] {
-  transform: translate(-50%, 0);
-}
-.tonow[data-side="down"] {
-  transform: translate(-50%, -100%);
-}
-.tonow[data-side="down"] svg {
-  transform: rotate(180deg);
-}
-.tonow[data-side="left"] {
-  transform: translate(0, -50%);
-}
-.tonow[data-side="left"] svg {
-  transform: rotate(-90deg);
-}
-.tonow[data-side="right"] {
-  transform: translate(-100%, -50%);
-  flex-direction: row-reverse;
-  padding: 4px 8px 4px 12px;
-}
-.tonow[data-side="right"] svg {
-  transform: rotate(90deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .tonow {
-    transition: none;
-  }
 }
 /* typing in a sheet: the keyboard leaves little room, so the sheet takes all that is left of the
    screen and what is under it is hidden (see installTyping); the layout stays as it was */
@@ -3998,11 +3682,6 @@ html.typing .canvas:not(.sheet *) {
 }
 [data-theme="night"] .player {
   --air: rgba(4, 8, 20, 0.6);
-}
-.time > .thead {
-  padding-left: 6px;
-  background: var(--bg);
-  z-index: 2;
 }
 .hsky {
   position: absolute;
@@ -4197,10 +3876,6 @@ html.typing .canvas:not(.sheet *) {
   box-shadow:
     0 0 0 3px var(--beadring, var(--surface)),
     inset 0 0 0 1.5px rgba(40, 28, 0, 0.35);
-}
-.tsession .tname {
-  font-weight: 500;
-  font-size: 21px;
 }
 .ridge .sunup {
   position: absolute;
@@ -4696,4 +4371,587 @@ button.stop .sname {
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-underline-offset: 4px;
+}
+
+/* ---------- Time: days down, hours across (studio/time.ts, time-draw.ts) ---------- */
+.time {
+  --k: 1;
+  --mine: #ffcb5c;
+  --theirs: #93a0c0;
+  --star: #f6c65e;
+  --hill: #1a2244;
+  --land: #080c1b;
+  --c0: #080c1d;
+  --c1: #0c1226;
+  --c2: #3a2c3c;
+  --c3: #1b304c;
+  --c4: #1e3a5a;
+  --c5: #3c2b39;
+  --c6: #12172e;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 calc(18px * var(--k)) / 1.3 var(--f-body);
+}
+:root[data-theme="day"] .time {
+  --mine: #b06600;
+  --theirs: #5d7383;
+  --star: #a86400;
+  --hill: #6f9374;
+  --land: #2c4b43;
+  --c0: #cdd6ea;
+  --c1: #d3d9ec;
+  --c2: #fae6d4;
+  --c3: #ecf3f9;
+  --c4: #f3f9fd;
+  --c5: #f9e2d4;
+  --c6: #dad9ea;
+}
+.time[hidden] {
+  display: none;
+}
+#time.leaving,
+#time.covered {
+  display: flex !important;
+}
+.time :focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.time h2:focus,
+.time h3:focus,
+.tscroll:focus {
+  outline: 0;
+}
+.timehead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: calc(64px * var(--k));
+  padding: max(8px, env(safe-area-inset-top, 0px), var(--bar-top))
+    max(8px, env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+    max(6px, env(safe-area-inset-left, 0px), var(--bar-left));
+}
+.tplace {
+  flex: 1;
+  min-width: 0;
+}
+.tplace h2 {
+  font: 500 calc(25px * var(--k)) / 1.15 var(--f-read);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tplace p {
+  margin: 1px 0 0;
+  min-height: 1.2em;
+  font-size: calc(16px * var(--k));
+  line-height: 1.2;
+  color: var(--muted);
+}
+.thours {
+  position: relative;
+  flex: none;
+  height: calc(24px * var(--k));
+  font-size: calc(15px * var(--k));
+  color: var(--muted);
+}
+.thours > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tfield {
+  isolation: isolate;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* the light of the hours, behind them */
+.tlight {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--c0) var(--g),
+    var(--c1) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.17),
+    var(--c2) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.26),
+    var(--c3) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.38),
+    var(--c4) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.5),
+    var(--c3) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.66),
+    var(--c5) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.76),
+    var(--c6) calc(var(--g) + (100% - var(--g) - var(--r)) * 0.86),
+    var(--c0) 100%
+  );
+}
+.tscroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+.tscroll::-webkit-scrollbar {
+  display: none;
+}
+.tall {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.tall canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.trows,
+.trows .it {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+.trows {
+  bottom: 0;
+}
+.it button {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.it.year > button > span,
+.it.month > button > span {
+  position: absolute;
+  left: 16px;
+}
+.it.year > button > span {
+  top: 50%;
+  transform: translateY(-50%);
+  font: 500 calc(19px * var(--k)) / 1 var(--f-body);
+}
+.it.month > button > span {
+  top: 4px;
+  font: 400 calc(18px * var(--k)) / 1 var(--f-body);
+}
+.it.month.tight > button > span {
+  top: 0;
+  font-size: 13px;
+}
+.it.month::before,
+.it.year::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 20%, transparent);
+}
+.it.month.jan::before {
+  border-color: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+.it:first-child::before {
+  display: none;
+}
+.it.mhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 5px 16px;
+}
+.mhead h2 {
+  font: 500 calc(22px * var(--k)) / 1.15 var(--f-read);
+  white-space: nowrap;
+}
+.mhead > span {
+  color: var(--muted);
+  font-size: calc(16px * var(--k));
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.it .d {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: calc(17px * var(--k));
+}
+.it .w {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  line-height: 1.15;
+}
+.it .w.l {
+  text-align: right;
+}
+.w b {
+  display: flex;
+  align-items: baseline;
+  font-weight: 500;
+  font-size: calc(19px * var(--k));
+  white-space: nowrap;
+}
+.w b > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.w.l b {
+  justify-content: flex-end;
+}
+.w em {
+  flex: none;
+  font-style: normal;
+  font-weight: 400;
+  font-size: calc(17px * var(--k));
+  margin-left: 5px;
+}
+/* another app's: its name quieter */
+.w b.o,
+.sits .o b {
+  font-weight: 400;
+  font-size: calc(17px * var(--k));
+  color: var(--muted);
+}
+.w b.o em,
+.sits .o em {
+  color: var(--ink);
+}
+.it .full .d {
+  top: calc(14px * var(--k));
+}
+.it .w.under {
+  left: var(--g);
+  right: 14px;
+  top: calc(25px * var(--k));
+  transform: none;
+}
+.w.under b {
+  font-size: calc(17px * var(--k));
+}
+.w.under em {
+  font-size: calc(16px * var(--k));
+}
+.ln {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ln b {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ln small {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.w small {
+  display: block;
+  font-size: calc(15px * var(--k));
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st {
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-right: 6px;
+}
+.time .st svg {
+  width: 12px;
+  height: 12px;
+  color: var(--star);
+  fill: var(--star);
+  stroke: none;
+}
+.st svg path {
+  fill: var(--star);
+}
+.it button.on {
+  background: color-mix(in srgb, var(--select) 15%, transparent);
+}
+@media (hover: hover) {
+  .it.sit button:hover {
+    background: color-mix(in srgb, var(--surface) 45%, transparent);
+  }
+  .it.sit button.on:hover {
+    background: color-mix(in srgb, var(--select) 15%, transparent);
+  }
+}
+.tnone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  margin: 0;
+  padding: 0 32px;
+  text-align: center;
+  font: 500 calc(22px * var(--k)) / 1.3 var(--f-read);
+  text-wrap: balance;
+  pointer-events: none;
+}
+/* the land at the foot */
+.tland {
+  position: relative;
+  flex: none;
+  background: var(--land);
+  color: var(--onland);
+}
+.time .tridge {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: 16px;
+  margin-bottom: -1px;
+  pointer-events: none;
+}
+.tridge .a {
+  fill: var(--hill);
+}
+.tridge .b {
+  fill: var(--land);
+}
+.tlandbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(56px * (1 + (var(--k) - 1) * 0.4));
+  padding: 0 8px env(safe-area-inset-bottom, 0px);
+  box-sizing: content-box;
+}
+.tscales {
+  display: flex;
+}
+.tscales button,
+.ttoday {
+  min-width: 60px;
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-size: calc(19px * var(--k));
+  color: var(--onland2);
+  cursor: pointer;
+}
+.tscales button[aria-checked="true"] {
+  color: var(--onland);
+  font-weight: 500;
+  text-decoration: underline #ffc24a 2px;
+  text-underline-offset: 7px;
+}
+.tland :focus-visible {
+  outline-color: #9fe0f0;
+}
+.ttoday {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--onland);
+  visibility: hidden;
+}
+.ttoday.on {
+  visibility: visible;
+}
+.ttoday svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the sheet: a day's sessions, or a session's page; from the foot, or at the side where there is width */
+.time > .sheet {
+  position: absolute;
+  inset: auto 0 0;
+  width: auto;
+  max-height: calc(100% - 172px * var(--k));
+  overflow-y: auto;
+  transform: translateY(105%);
+  visibility: hidden;
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--card-shadow);
+  z-index: 3;
+  transition:
+    transform 0.34s cubic-bezier(0.3, 0, 0.1, 1),
+    visibility 0s 0.34s;
+}
+.time > .sheet.on {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.34s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.time .sheet .shead h3 {
+  font: 500 calc(26px * var(--k)) / 1.2 var(--f-read);
+}
+.sits {
+  margin: 8px -20px 0;
+}
+.sits button {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  min-height: calc(44px * var(--k));
+  padding: calc(9px * var(--k)) 20px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.sits time {
+  flex: none;
+  width: calc(66px * var(--k));
+  color: var(--muted);
+  font-size: calc(17px * var(--k));
+}
+.sits button > span {
+  flex: 1;
+  min-width: 0;
+}
+.sits b {
+  display: block;
+  font-weight: 500;
+  font-size: calc(19px * var(--k));
+}
+.sits em {
+  font-style: normal;
+  font-weight: 400;
+  font-size: calc(17px * var(--k));
+  margin-left: 6px;
+}
+.sits small {
+  display: block;
+  color: var(--muted);
+  font-size: calc(16px * var(--k));
+  text-wrap: pretty;
+}
+@media (hover: hover) {
+  .sits button:hover {
+    background: var(--hover-ground);
+  }
+}
+.time .sheet:not(.session) .swhen {
+  margin: -4px 0 0;
+  color: var(--muted);
+}
+.sheet.session .also {
+  margin: 12px 0 0;
+}
+@media (min-width: 700px) {
+  .time > .sheet {
+    inset: 0 0 0 auto;
+    width: 380px;
+    max-height: none;
+    border-radius: 0;
+    transform: translateX(105%);
+  }
+  .time > .sheet.on {
+    box-shadow: none;
+    border-left: 1px solid var(--line);
+  }
+  .time.opened > .timehead,
+  .time.opened > .thours,
+  .time.opened > .tfield,
+  .time.opened > .tland {
+    margin-right: 380px;
+  }
+}
+/* little height (a phone on its side): the words of the foot move up to the head */
+@media (max-height: 480px) {
+  .timehead {
+    min-height: 52px;
+    padding-top: max(2px, env(safe-area-inset-top, 0px), var(--bar-top));
+    padding-bottom: 2px;
+    padding-right: 240px;
+  }
+  .tplace {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .tplace h2 {
+    font-size: 22px;
+    flex: none;
+  }
+  .tland {
+    position: absolute;
+    right: max(8px, env(safe-area-inset-right, 0px));
+    top: max(2px, env(safe-area-inset-top, 0px), var(--bar-top));
+    background: none;
+    color: var(--ink);
+    z-index: 2;
+  }
+  .time .tridge {
+    display: none;
+  }
+  .tlandbar {
+    height: 48px;
+    padding: 0;
+  }
+  .tscales button {
+    min-width: 48px;
+    padding: 0 9px;
+    color: var(--muted);
+  }
+  .tscales button[aria-checked="true"] {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+  }
+  .ttoday {
+    position: absolute;
+    right: calc(100% + 4px);
+    color: var(--ink);
+  }
+}
+@media (min-width: 700px) and (max-height: 480px) {
+  .time.opened > .tland {
+    margin-right: 0;
+    right: 388px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .time > .sheet,
+  .time > .sheet.on {
+    transition: none;
+  }
+}
+/* typing on its page: the sheet takes what the keyboard leaves, as every sheet does */
+html.typing .time > .sheet {
+  inset: var(--vv-top, 0px) 0 auto;
+  width: auto;
+  height: var(--vv-h, 100%);
+  max-height: none;
+  border-radius: 0;
+  transform: none;
+  transition: none;
 }

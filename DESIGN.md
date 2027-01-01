@@ -753,7 +753,7 @@ Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything c
 property's and a name's). Sage marks controls: sliders, switches. Lake blue (`--select`, Shawn,
 2026-12-01) marks selection and choice, one look: its ring or edge, `--sel-ground` (it at 16%)
 behind, for the selected item and group, a chosen option, a pressed toggle, a table row, a
-session's rating (its stars filled up to it), and selected text (it at 38%). A value shown, not chosen (a rating on Home's line), is in its label's colour. A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
+session's rating (its stars filled up to it), and selected text (it at 38%). A value shown, not chosen (a rating on a day's row), is in the star colour. A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
 Keyboard focus is a lake-blue ring with a 2 px gap (styles.css `:focus-visible`): where the keyboard is.
 Small text keeps 4.5:1 on its ground: a time's unit letters are quieter by size alone, not faint too
 (2026-12-29). Notes look the same in a list and on the page they open.
@@ -2060,93 +2060,74 @@ what the kernel cannot already say.
   after another (`intake`). The page reads it (`watchRecordOf`: what
   is not a record is kept as it came and said once, above), makes it whole from its draw (`sessionOf`) and keeps it with
   `mergeIn`, the one way a session from elsewhere comes in (so taking one twice is nothing), so
-  Home's line, your devices (a sync soon after) and Apple Health hear it through `onKept`; its practice's older draws
+  Time, your devices (a sync soon after) and Apple Health hear it through `onKept`; its practice's older draws
   go then (sessions arrive in the order they ended, one at a time, so none of an older draw is still
   to come), and the next catalog draws that practice anew. A record whose draw is gone (the phone's
   storage cleared) is the practice as one item of the length played. Holes: the watch has no notes
   or rating of its own (they are written on the phone); the draws of a practice changed often and
   never played on the watch accumulate until one of its sessions comes.
 
-## Home: time's line, and the catalog (Shawn, 2026-12-01)
+## Time: days down, hours across (2026-12-31)
 
-- **Home is the line** (superseded: Home is the practices and the line is the page Time; see "Home is the practices; Time is a page", at the end) (Shawn: "Time just is. You are here on the timeline, and that is the home
-  page"): the sessions played, one space forward in time, earlier above (left), later below
-  (right), never reversed; it opens at **Now**, a little past the middle of what shows of it, so
-  recent days show. Scrolled away, a quiet **Go to Now** waits at the edge on Now's side (a chevron
-  toward it, and Now, in Now's blue); a tap puts Now in the exact middle of what shows (opening puts
-  it a little past the middle; every reveal of a place is instant when motion is reduced). Its head is the brand, small, Undo and day or night. There is no Time page and
-  no hills: what you come back to is where you are.
-- **One sheet beside it.** Its floor is the **catalog**: the draft you were changing (Continue),
-  then Practices (+ a new one) and Bells, each row with its sound at its right (Play, Strike); a tap
-  opens it as the page (the editor), Back returning. A label picked on the line puts its page over
-  the catalog. **Close takes the page shown away and what is beneath shows**: a label's, the
-  catalog; the catalog's, the line alone (upright, the sheet lowered to its head, which raises it;
-  across, there is room for both, so the catalog stays and has no Close).
-  Leaving the player returns where Play was pressed, as it was: the session played is on the line,
-  where it is, and a tap opens its page (Shawn, 2026-12-01: being put on the completed session was
-  awkward; see "Leaving the player").
-- **Where it sits, which way the line runs:** the sheet is at the side when landscape, below when
-  upright. On a wide window the catalog is what you come for, so it has the room and the line is a
-  stripe at the left (Shawn: "this drawer is special"); on a phone on its side, the sheet is the
-  editor's width; covering most of the screen with Now in view above it.
-  The line runs across only where there is little height (a phone on its side: `lineAcross`), else
-  down, beside the sheet. A session's moments are stamped by the minute, said only where the minute
-  changes, the start and the end always.
-- **Time's line is proportional** (Shawn and orin, 2026-12-01, replacing days as the score's
-  boxes): a position on it is a moment, not an order, so it is its own renderer (`timeline.ts`),
-  drawn in the score's ink, time typography and two forms. A day is about a screen along it (the
-  scale is one number: a week or a month later is another number, not another mode). Now is a
-  mark; the line is ink before Now and faint after it (the line's potential only: an occurrence is
-  drawn outlined, never faint).
-- **The line is a ruler** (Shawn and orin, 2026-12-01): midnight longest, named by its date (Mon
-  Nov 30, as `daySaid` says a date); then the finest step of the clock (1, 5, 10, 15, 30 minutes; 1,
-  3, 6, 12 hours) that leaves room for its words at the scale, a longer tick named by the clock
-  (6am, 11:40am, `fmtCivil`); between them the finest step that leaves 8px, a small tick; where even
-  12 hours has no room, only dates are named. All on the time side. Hours follow the local clock (a day of 23 or 25 hours is drawn as it was). The
-  line names dates, never Today or Yesterday; the session sheet, which speaks to a person, does.
-- **A session is what it played:** each stretch a thicker stroke along the line from its wall
-  instant, as long as it played (a pause leaves the line thin between them); never shorter than
-  3px, the same stroke, so a short session is not read as one of the ruler's ticks. No dot, no icon.
-- **Two passes, each deciding one thing:** *tracks* by overlap in time only (longest first, each on
-  the nearest track where it overlaps nothing; the line is track 0, the others beside it on the
-  descriptive side), so two devices at once are both drawn; *labels* by distance only, across
-  tracks: a session beginning within a label's room of the last label joins it. One label, one
-  sheet and one selection all take a **group** (a single session is a group of one). A label says
-  the name they share in name type, else the count; then the count (when there is a name) and the
-  time played, in time type: Sit / 20s; Sit / 12 sessions 6m; 5 sessions / 14m. Never "·" (a
-  derived name's change) or "×" (a repeat's count). At a day's scale a minute is under a pixel:
-  sessions every minute draw as one stroke and only the label tells them apart (zoom separates).
-- Time's line is time itself, without end: it runs from edge to edge, and what is on it sits in the
-  middle (a score's line is a closed interval: it begins and ends at its outer events).
-- The session sheet takes a group: its head names them (the shared name, or the count) and the time
-  played as the figure; a session's head says when in words (Today, 11:38am), a group's leaves it to
-  its line (Shawn: date and times shown, not said: the line names its date where it begins, the
-  ruler its times, and each session's start is said at its mark, the ruler's nearby time giving way);
-  a group's body is its own stretch of
-  Time's line, down the sheet, zoomed until its sessions are labelled apart (Shawn: the same line, not
-  a list; the ruler names minutes at that scale by the same rule), and picking a label narrows the
-  sheet to it, Back returning to the group. Delete (⋯) takes
-  the group too ("Delete 30 sessions"), with Undo; Open takes it when its sessions all played one
-  practice. The selection is a label, kept by its first session and taken again from each drawing:
-  a turn that draws the labels differently never leaves a sheet naming a group no label shows.
-- A session's sheet is composed, not a table (Shawn, 2026-12-01): its practice's name; when, said as
-  a person says it (Today, 11:38am); how long as one figure, with what was asked and how it ended
-  only when it did not end as asked ("4s of 5m, stopped"); what played, down the sheet, solid where
-  it played, each played moment's choice under its name (a text's words, a file's name; a moment
-  End skipped was chosen, not shown, so says none; a choice that only says the moment's own name
-  again, as a picture named for itself, is not said twice); its **rating** and its notes, under the
-  figure; and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
-  "score" here: beside a time and a figure it reads as a mark out of ten.
-- **Two renderers, one ink:** the score's notation draws a layout it is given
-  (`renderNotation(view)`), the editor's and a session's `played`; Time's line draws time. They
-  share the line's ink, the time typography, the two forms and the selection. No record kind among
-  the score's kinds (a session cannot be placed).
-- The outlined form is ink, never sage (sage is selection).
-- **Scales** (later): day, week, month, year, behind one accessible control; past a day, labels
-  group by distance as they do now (so a day's sessions share one label), and whether their strokes
-  are drawn as one bar of total time played is decided then, from the same groups; a range says
-  sessions, time played, and days with practice. No current or longest streak: a streak exists to
-  be broken (the brief's own §3.1), and days with practice says the same without a debt.
+The design is `review/time/` (a working sketch, with the reasons and the directions not chosen); where the review after
+it decided otherwise, this section is what holds. It replaces the line (Home's, then Time's page of it): on the line one
+day was a screen, so lately, last spring and mornings or evenings could not be seen at all, and one session in April three
+years ago was some 1,350 screens of scrolling away.
+
+**The page.** Days go down and hours across, over the light of the hours. Every session is a mark where it happened, as
+wide as it was long (never under 4 px; marks back to back keep a gap), yours tall and gold with its name in strong type,
+another app's half as tall and grey in quiet type. It opens on today; **Today** (at the foot, while away from the last
+row) goes back. **Days**, **Year**, **All** are one list at three distances: only how tall a day is changes, and one
+painter draws the marks. Year and All appear only when there is enough to need them (over 45 and 400 days). The head says
+where one is, and how many sessions and how long there ("December 2026 / 16 sessions, 5h 31m"): counts and hours, which
+are not added into a score, and ratings are never averaged. A press on Year or All goes to that place's days; a year's
+or a month's name pressed by a key or a screen reader goes to that year or month. `+` and `-` change the distance (never
+from a text field). On its side the three words move up to the head; at 700 px wide or more a sheet stands at the side.
+
+**A day is one row**, however many sessions. One: its name, length, rating and note beside the mark. Two: a line each
+under the marks. More: how many, how long in all, and "3 with notes". A screen reader hears the row as one button.
+Pressing a day opens its one session's page, or its list, each with its time; from there a session's page has
+**Back to …** the day. The session's page is the one there was (name, ⋯ Export and Delete, when, how long, "of 30m,
+stopped", rating, notes, the practice, what played), and says "Also in Calm." when another app kept it too. Another
+app's says whose it is and where to change it. There is no deleting a whole day yet.
+
+**One session, however many apps kept it** (`time/same.ts`, the one rule; Time, the day's list and Sync all use it).
+Two records are one when they overlap for over half of the longer. Yours stands for it and two of yours are never one;
+otherwise the longest, ties by start then id. Theirs is compared with each of your stretches and with your whole span,
+and each is compared with the one that stands only, so overlaps never chain. It replaces hiding theirs when both ends
+were within a minute of yours, which left one sit counted two or three times. Deleting yours brings another app's record
+back, grey, and the message says so ("Deleted. Calm still has it."); Undo restores yours.
+Sync says how many sessions only other apps have, and from how many apps: an app that only has a record of one of
+yours is not counted among them.
+
+**Days and hours** (`time/days.ts`). Yours are read by the clock of the zone it was sat in, another app's by the
+phone's. **Hole:** the health bridge sends no zone for theirs, so a sit from a trip is shown at this phone's hour. A
+kept zone that cannot be read falls back to the phone's, with a note in the messages. A day is a calendar date (stepped by date, never by
+24 hours), a session belongs to the day its first stretch began, and its mark is cut at the day's edge. Length is the
+time covered: pauses are not in it and overlaps count once. After a flight west a session can be dated after today; the
+last row is the later of the two. Today turns at midnight, on return to the app and on a change of zone.
+
+**Where one is** is one history entry, rewritten and never pushed: the distance, the day at the top (none: the latest),
+the day open, the session open, and `find` (nothing yet). Older entries get the rest. Back leaves Time; Esc closes a
+session, then its day, then leaves. A selection is found through `also`, and is not dropped until both lists are read.
+Time opened again is where it was left. Only Home's button opens it.
+
+**Speed.** Sessions and days are worked out once for each pair of lists, zone and today (3,000 records: about 25 ms on
+a Mac); the layout once for each size, text size and distance; one date formatter for each zone; only rows and marks
+near the screen are made, on a canvas of three screens held under 16 megapixels. Measured in Chrome slowed four times
+with ten years: first open 0.3 s, a press under 0.1 s, no scrolling frame over 17 ms. Not measured on a phone.
+
+**What went, and why.** The line (`timeline.ts`, `time/line.ts`), its ruler, Now and **Go to Now**, its groups of what
+lay close together and a group's own zoomed line: a day is the group now, and **Today** replaces Now. The line running
+across on a phone on its side: days go down at every size. The catalog at Time's foot, raised and lowered: Home is the
+catalog, one Back away, and it took a strip of every screen for the one thing nobody opens Time for. The light that
+repeated down the line (`hoursLight`). "4 of 5": a rating's value is "4 stars".
+
+Language check: words new: Days, Year, All, Today; reused: sessions, with notes, Rating, stars. Gone: Now, and
+"Practices and bells" here. Kinds: none added; the group becomes the day. Kernel: one list, and one number, how tall a
+day is. Second paths closed: the line down or across, the group's own line, the catalog in two places. Left open: a
+place pressed on All goes to its days, while a year's name pressed with no place goes to that year. **Still to come:**
+Find; then pinching, sliding on All, and the change of distance moving (a cut with reduced motion).
 
 ## Leaving the player (Shawn, 2026-12-01)
 
@@ -2190,11 +2171,10 @@ what it does.
 - **On a session's page** (not a group's), under the figure, before the notes: one control, a star
   for each step (the `rating` glyph, drawn in the icons' line), filled up to the rating in lake blue,
   the rest outlined in ink. A star taps its rating; the rated star again, none. No word shows;
-  screen readers hear "Rating", and each star "3 of 5", the rated one pressed. Not undoable (notes
+  screen readers hear "Rating", and each star "3 stars", the rated one pressed. Not undoable (notes
   are not either; tapping again undoes it).
-- **On Home's line:** a label of one rated session shows that many small filled stars after its time
-  played, in the label's colour (Sit / 20m ★★★★); none when unrated, none on a group's label (a
-  group's sheet draws its own line, where each session's label shows its own).
+- **In Time:** a day's row and its list show that many small filled stars beside the note; none when unrated, and none
+  on the row of a day with more than two sessions.
 - **Apple Health:** About carries it (`aboutOf`); a change of it is said again on the samples still
   there, as notes are.
 
@@ -2488,12 +2468,10 @@ is simpler.) Hole: a session played on the watch reaches Health only when the ph
 name }, start, end }`, time/other.ts), so export, sync and delete cannot take one. They are read
 whole when Time opens or returns to the front (studio/others.ts) and held only while the app runs:
 never kept, exported, synced or put in Copy or Report, which say states and counts only
-(`tests/health.test.ts` holds each). On Time they open, group, count and are in the totals, in our
-ink, under the app's name; their page says whose it is and to change or delete it there. A group's
-menu deletes only ours ("Delete your 2 sessions"); a group of only others' has none. Totals, ours
-too, are time covered, so overlaps count once. Records of our own bundle id are never read back, and
-one of theirs is hidden when both its ends are within a minute of one of ours (a session or a stretch
-of it). Apple never says whether a read was allowed, so asked is `unknown`. A bad entry from the
+(`tests/health.test.ts` holds each). In Time they open, count and are in the totals, grey,
+under the app's name; their page says whose it is and to change or delete it there. Records of our own bundle id are
+never read back, and one of theirs that is the same session as one of ours, or of another app's, is counted with it
+("One session, however many apps kept it", under Time). Apple never says whether a read was allowed, so asked is `unknown`. A bad entry from the
 shell is told by its place and field, never by app or time. Hole: whether they show on the person's
 other devices is Shawn's to decide (1.0: only on the phone that read them).
 
@@ -2917,22 +2895,9 @@ get out or cancel … after the final bell, get out or cancel or record."
 is More's first item, saying what a tap does), then Continue, Practices (+), Bells (+: a bell from a file, as in the editor's catalog), as the catalog sheet has them now. No line, no sheet
 over it, no Close for the catalog.
 
-**Years of sessions** (2026-12-31, after a phone with 1,045 of them from five apps stood still): the line is set out once for a list
-(`time/line.ts`), and only the days within two screens of what shows are drawn, drawn and taken away as it is scrolled. A day's length is the page's height,
-whatever a sheet takes of it, so opening one moves nothing. A group's sheet fits its room, each session under a label of its own.
-Yours stand on the line, 14 px and gold; another app's beside it, 6 px in the colour of quiet words, and never pushes yours off (2027-01-01: with 1,045 of
-theirs, no one could tell which were yours without tapping). Not a ring, which means chance, nor blue, which means selected.
-
-**Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left,
-Esc and the browser's Back close it). It is the line as it is now, whole: opens at Now, Go to Now,
-the ruler; its sheet is again Home's old one ("One sheet beside it", under "Home is the line"):
-its floor is the catalog (the same rows and Play as Home's, to start a practice from Time), and a label picked on it puts that session's page over the catalog, Close showing the catalog again.
-Upright the catalog's Close lowers the sheet to its head (a tap on the head raises it); across, the sheet stands at the right and the catalog has no Close. Its button in Home's
-head is the `time` icon redrawn: an ensō (one brush ring, 1.75 px, round caps, a small gap at
-about 1 o'clock where the stroke began and ended) with **one hand** from the centre, in the brand's
-gold (`--gilded`), pointing at the local hour on a 12-hour dial; redrawn every 15 minutes and
-whenever Home shows (as the theme button's moon is drawn from code). Title and label "Time". The
-page's one name is Time: no label or new code name says "line" for it.
+**Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left, Esc and the browser's
+Back close it). What is on it: "Time: days down, hours across", above. Its button in Home's head is the `time` icon:
+the sun or the moon where it stands now, redrawn every 15 minutes and whenever Home shows. Title and label "Time".
 
 **The player** has no word top left. Its one control row is the disc, centred, and two words
 either side of it:

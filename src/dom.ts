@@ -12,11 +12,20 @@ export const IDS = {
   timeBtn: 'button',
   time: 'section',
   timeBack: 'button',
+  timeTitle: 'h2',
+  timeSum: 'p',
+  timeHours: 'div',
+  timeField: 'div',
+  timeScroll: 'div',
+  timeAll: 'div',
+  timeCanvas: 'canvas',
+  timeRows: 'ul',
+  timeNone: 'p',
+  timeFoot: 'div',
+  timeScales: 'div',
+  timeToday: 'button',
   timeSheet: 'aside',
-  timeCanvas: 'div',
-  timeNotation: 'div',
   homeSheet: 'aside',
-  toNow: 'button',
   ctop: 'div',
   csearch: 'input',
   clist: 'div',
@@ -500,7 +509,7 @@ export function setClipboard(f: (text: string) => Promise<void>): void {
  * promise within the press, since Safari takes nothing after it. Where that is refused (some web views),
  * the older way, a selection copied.
  */
-async function copyText(gather: () => Promise<string>): Promise<void> {
+export async function copyText(gather: () => Promise<string>): Promise<void> {
   if (clipboard) return clipboard(await gather());
   const text = gather();
   let refused: unknown = new Error('this browser has no clipboard');

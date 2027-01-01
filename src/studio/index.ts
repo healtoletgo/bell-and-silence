@@ -32,16 +32,7 @@ import { installSit, sitItems } from './sit.ts';
 import { namesGiven } from './state.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
 import { drawSync, installSync, showSync } from './sync-page.ts';
-import {
-  closeSheet,
-  goToNow,
-  installTime,
-  noteTimeScroll,
-  redrawTime,
-  renderTime,
-  showTime,
-  timeAcross,
-} from './time.ts';
+import { closeSheet, installTime, redrawTime, renderTime, showTime, stepScale, timePlace } from './time.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 /** The bell shown in the editor, if any: the open page's, or the open sheet's. */
@@ -75,7 +66,6 @@ function render(): void {
   }
   if (ui.view === 'time') {
     renderTime();
-    fitPanel();
     return;
   }
   if (!doc.root || !K.get(S, doc.root)) {
@@ -121,12 +111,6 @@ function render(): void {
 function fitPanel(): void {
   const shown = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
   $('editor').style.setProperty('--panel-h', `${shown?.offsetHeight ?? 0}px`);
-  // Time's sheet, upright: its height; lowered, the head it is lowered to
-  const ts = $('timeSheet');
-  const h = ts.classList.contains('lowered')
-    ? (ts.querySelector<HTMLElement>('.shead')?.offsetHeight ?? 0)
-    : ts.offsetHeight;
-  $('time').style.setProperty('--panel-h', `${h}px`);
 }
 function select(path: number[]): void {
   ui.sel = selectable(path);
@@ -183,7 +167,7 @@ export function installStudio(): void {
   window.setInterval(() => {
     if (ui.view === 'home') renderTimeButton();
   }, 15 * 60_000);
-  $('timeBtn').addEventListener('click', () => go({ view: 'time', sel: null }));
+  $('timeBtn').addEventListener('click', () => go(timePlace()));
   $('timeBack').addEventListener('click', back);
   $('homeUndo').addEventListener('click', doUndo);
   let homeMore = moreMenu([]);
@@ -253,7 +237,6 @@ export function installStudio(): void {
     if (ui.view === 'time') redrawTime();
   };
   installDevices(drawn);
-  $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
     homeMenu();
@@ -261,7 +244,7 @@ export function installStudio(): void {
   });
   setRender(render);
   installPlayer();
-  installTime();
+  installTime(render);
   installAbout();
   setKnown({
     screen: () => ui.view,
@@ -278,7 +261,7 @@ export function installStudio(): void {
       else {
         ui.sel = null;
         ui.panel = 'none';
-        if (p.view === 'time') showTime(p.sel);
+        if (p.view === 'time') showTime(p);
         else if (p.view === 'about') showAbout();
         else if (p.view === 'sync') showSync(p.part);
         else showHome();
@@ -349,8 +332,14 @@ export function installStudio(): void {
     }
     if (ui.view === 'time' && e.key === 'Escape') {
       if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
-      // Esc undoes one level: a page over the catalog, then Time itself (Back)
+      // Esc undoes one level: a session, its day, then Time itself (Back)
       if (!closeSheet()) back();
+      return;
+    }
+    if (ui.view === 'time' && (e.key === '+' || e.key === '=' || e.key === '-')) {
+      // never from a field, and not the browser's own zoom
+      if (e.metaKey || e.ctrlKey || closest(e.target, 'input,select,textarea,[contenteditable]')) return;
+      stepScale(e.key === '-' ? -1 : 1);
       return;
     }
     if ((ui.view === 'practice' || ui.view === 'about' || ui.view === 'sync') && e.key === 'Escape') {
@@ -379,13 +368,11 @@ export function installStudio(): void {
   });
   // turned: drawn again once the window has its new size (the change can come before it does), what
   // was in the middle of the screen still in the middle
-  $('timeCanvas').addEventListener('scroll', noteTimeScroll, { passive: true });
   $('canvas').addEventListener('scroll', noteScoreMiddle, { passive: true });
   landscape.addEventListener('change', () =>
     requestAnimationFrame(() => {
       if (document.documentElement.classList.contains('typing')) return;
-      if (ui.view === 'time') redrawTime();
-      else if (ui.view !== 'editor') render();
+      if (ui.view !== 'editor') render();
       else {
         // the score is laid out again as the canvas settles at its new width: the place is set once
         // drawn, and again once settled; what scrolls meanwhile is not noted
@@ -399,18 +386,7 @@ export function installStudio(): void {
       }
     }),
   );
-  // a window resized on Home: its line is drawn to the window's size (and turned, where it now runs
-  // the other way)
-  let resized = 0;
-  window.addEventListener('resize', () => {
-    if (ui.view !== 'time') return;
-    clearTimeout(resized);
-    resized = window.setTimeout(redrawTime, 150);
-  });
   installTyping();
-  timeAcross.addEventListener('change', () => {
-    if (ui.view === 'time') requestAnimationFrame(redrawTime);
-  });
   // the score fits the canvas's width, so lay it out again when that changes (a window resized, or
   // first drawn before the page had a size), not only when the orientation turns
   let lastWidth = 0;
@@ -420,21 +396,10 @@ export function installStudio(): void {
     lastWidth = w;
     render();
   }).observe($('canvas'));
-  // Home's line is drawn to its width: the sheet beside it takes its room after the first drawing
-  // (and a window resized changes it), so it is drawn again when its width changes
-  let lineWidth = 0;
-  new ResizeObserver(([e]) => {
-    const w = Math.round(e?.contentRect.width ?? 0);
-    if (!w || w === lineWidth) return;
-    const first = lineWidth === 0;
-    lineWidth = w;
-    if (!first && ui.view === 'time') redrawTime();
-  }).observe($('timeCanvas'));
   // a sheet grows and shrinks (More opened, a list longer): its room follows
   const panels = new ResizeObserver(fitPanel);
   panels.observe($('sheet'));
   panels.observe($('catalog'));
-  panels.observe($('timeSheet'));
   render();
   const damage = damageNote();
   if (damage) fail('read everything kept here', damage);

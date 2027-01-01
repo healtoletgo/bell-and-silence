@@ -4,14 +4,36 @@
 // Pages slide by which way was gone (pages.ts).
 // Within a page (a selection, a sheet) nothing is pushed: the place is rewritten as it changes.
 import { going } from '../pages.ts';
+import { SCALES, type Scale } from '../time/layout.ts';
 
-/** A page: Home; About; Sync (with Add or Join over it); Time, with its selection (a session's id); the practice page or the editor, on a thing; any with the player over it. */
+/** A page: Home; About; Sync (with Add or Join over it); Time, with where one is in it; the practice page or the editor, on a thing; any with the player over it. */
 export type Place =
   | { view: 'home' }
   | { view: 'about' }
   | { view: 'sync'; part: 'add' | 'join' | null }
-  | { view: 'time'; sel: string | null }
+  | TimePlace
   | { view: 'practice' | 'editor'; root: string };
+/**
+ * Time, and where one is in it: the distance, the day at the top (null: the latest), the day whose
+ * list is open, the session open, and what is being found (nothing yet). Days are numbered (time/days.ts).
+ */
+export interface TimePlace {
+  view: 'time';
+  scale: Scale;
+  at: number | null;
+  day: number | null;
+  sel: string | null;
+  find: string | null;
+}
+/** A Time place from what history kept: an older entry has less, and gets the rest. */
+export const timeOf = (e: Partial<Record<keyof TimePlace, unknown>>): TimePlace => ({
+  view: 'time',
+  scale: SCALES.find((x) => x === e.scale) ?? 'days',
+  at: Number.isFinite(e.at) ? (e.at as number) : null,
+  day: Number.isFinite(e.day) ? (e.day as number) : null,
+  sel: typeof e.sel === 'string' ? e.sel : null,
+  find: typeof e.find === 'string' ? e.find : null,
+});
 /** A place as history keeps it: how many places are beneath it (Android's Back reads it: MainActivity.java), and whether the player is over it. */
 export type Entry = Place & { i: number; playing?: boolean };
 
@@ -36,7 +58,7 @@ const placeOf = (e: Entry): Place =>
   e.view === 'editor' || e.view === 'practice'
     ? { view: e.view, root: e.root }
     : e.view === 'time'
-      ? { view: 'time', sel: e.sel ?? null }
+      ? timeOf(e)
       : e.view === 'sync'
         ? { view: 'sync', part: e.part ?? null }
         : { view: e.view === 'about' ? 'about' : 'home' };

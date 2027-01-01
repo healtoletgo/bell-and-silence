@@ -317,20 +317,6 @@ export function ridge(): HTMLElement {
   box.innerHTML = `${theme() === 'day' ? '<svg class="sunup" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/></svg>' : moonIcon(moonPhase(Date.now())).replace('<svg ', '<svg class="sunup" ')}<svg viewBox="0 0 390 150" preserveAspectRatio="none"><path class="h2" d="M0 84C70 60 130 92 210 88S330 56 390 74V150H0Z"/><path class="h3" d="M0 112C80 128 150 102 230 108S340 128 390 110V150H0Z"/></svg>`;
   return box;
 }
-/** The hour's own light down Time's line: midnight, dawn, noon, dusk. */
-export function hoursLight(dayPx: number, midnightAt: number, across: boolean): Partial<CSSStyleDeclaration> {
-  const c =
-    theme() === 'day'
-      ? ['#c5cfe6', '#cfd6ea', '#fbe0c8', '#eaf2f8', '#eef6fb', '#e6eff7', '#fbd9c2', '#d5d4e8', '#c5cfe6']
-      : ['#070b19', '#0a1022', '#40303f', '#1b3350', '#1f3d60', '#1a3454', '#432f3d', '#11162c', '#070b19'];
-  const at = [0, 18, 26, 36, 50, 66, 76, 86, 100];
-  return {
-    backgroundImage: `linear-gradient(${across ? 'to right' : 'to bottom'}, ${c.map((x, i) => `${x} ${at[i]}%`).join(', ')})`,
-    backgroundSize: across ? `${dayPx}px 100%` : `100% ${dayPx}px`,
-    backgroundPosition: across ? `${midnightAt}px 0` : `0 ${midnightAt}px`,
-  };
-}
-
 /** Time's sign where the sun or the moon stands now. */
 export function hourIcon(at: Date): string {
   const h = at.getHours() + at.getMinutes() / 60;
