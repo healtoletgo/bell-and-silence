@@ -35,7 +35,16 @@ import {
 } from '../time/layout.ts';
 import { sameSessions } from '../time/same.ts';
 import type * as T from '../time/session.ts';
-import { clockSaid, countSaid, listSaid, numberSaid, totalSaid, WEEKDAYS, whenSaid } from '../time/words.ts';
+import {
+  clockSaid,
+  countSaid,
+  listSaid,
+  nothingMatches,
+  numberSaid,
+  totalSaid,
+  WEEKDAYS,
+  whenSaid,
+} from '../time/words.ts';
 import { notePlace, type TimePlace } from './nav.ts';
 import { onOthers, others, othersSettled, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
@@ -538,7 +547,7 @@ function say(s: number, t: number): void {
   const nothing = !any
     ? 'Nothing yet. What you play is kept here.'
     : days.found && !days.sits.length
-      ? `Nothing with “${place.find?.trim()}”.`
+      ? nothingMatches(place.find ?? '')
       : '';
   // not over the list of what there is to find
   setText($('timeNone'), settled && !$('time').classList.contains('asking') ? nothing : '');

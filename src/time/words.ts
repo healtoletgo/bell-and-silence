@@ -8,6 +8,8 @@ export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
 
 /** A number of things, in figures: 1,204. The app's words are English, and so are its figures, whatever the device's. */
 export const numberSaid = (n: number): string => n.toLocaleString('en');
+/** A search that found nothing says what it looked for. */
+export const nothingMatches = (query: string): string => `Nothing matches ‘${query.trim()}’.`;
 /** An hour of the day (7.25) as a clock says it: 7:15am. */
 export function clockSaid(h: number): string {
   const m = Math.floor(h * 60 + 1e-6) % 1440;

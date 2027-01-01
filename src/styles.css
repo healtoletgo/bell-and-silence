@@ -1796,28 +1796,27 @@ body.dragging {
   left: max(14px, env(safe-area-inset-left, 0px), var(--bar-left));
   z-index: 3;
 }
-/* the way out: two words round the disc once it is paused or ended (Discard, Done); a preview has Back */
-.player .pword {
+/* a word to press that stands on a scene, whatever the scene: Edit on a practice, Discard and Done round the player's disc */
+.scenepill {
   min-height: 44px;
   min-width: 44px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 22px;
+  background: rgba(8, 14, 24, 0.5);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  font-family: var(--f-display);
-  cursor: pointer;
-  background: rgba(8, 14, 24, 0.5);
-  letter-spacing: 0;
-  font-size: 18px;
   color: var(--white);
-  padding: 0 16px;
+  font: 500 18px var(--f-body);
+  cursor: pointer;
 }
-.player .pword[hidden] {
+.scenepill[hidden] {
   display: none;
 }
-.player .pword:hover {
-  background: rgba(0, 0, 0, 0.58);
+.scenepill:hover {
+  background: rgba(8, 14, 24, 0.64);
 }
+/* the way out: two words round the disc once it is paused or ended (Discard, Done); a preview has Back */
 .player .pleft {
   grid-column: 1;
   justify-self: end;
@@ -1827,12 +1826,12 @@ body.dragging {
   justify-self: start;
 }
 /* Discard asked once: the same control, in the danger colour */
-.player .pword.armed {
+.player .scenepill.armed {
   background: var(--warn);
   /* by night the warning colour is light: dark words on it, as .trash.over has */
   color: #2a0f06;
 }
-:root[data-theme="day"] .player .pword.armed {
+:root[data-theme="day"] .player .scenepill.armed {
   color: var(--white);
 }
 .player canvas {
@@ -2611,25 +2610,9 @@ li.led > .rmore {
   height: 44px;
 }
 .pedit {
-  justify-self: end;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  font: 400 var(--t-body) var(--f-body);
-  cursor: pointer;
-  color: var(--white);
-  font-weight: 500;
-  font-size: 19px;
   position: absolute;
   right: 16px;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  margin: 0;
-  padding-inline: 16px;
-  border-radius: 22px;
-  background: rgba(10, 20, 36, 0.5);
-}
-.pedit:hover {
-  color: var(--ink);
 }
 @media (max-width: 385px) {
   .practice {
