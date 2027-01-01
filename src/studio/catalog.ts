@@ -2,7 +2,7 @@
 // name, a line of its notes and its duration. Home and the + sheet are this one list; they differ
 // in which sections they show and in what a tap does (open, or add).
 import { el, timeEl } from '../dom.ts';
-import { ICONS } from '../icons.ts';
+import { iconButton } from '../icons.ts';
 import { list, row } from '../row.ts';
 import * as K from '../score/index.ts';
 import { nothingMatches } from '../time/words.ts';
@@ -132,12 +132,7 @@ function heading(sec: Section, o: ListOptions, plus: { title: string; tap: () =>
     h.appendChild(t);
   } else h.appendChild(el('span', 'csectitle', TITLE[sec]));
   if (plus) {
-    const b = el('button', 'csecplus');
-    b.type = 'button';
-    b.innerHTML = ICONS.plus;
-    b.title = plus.title;
-    b.setAttribute('aria-label', plus.title);
-    b.addEventListener('click', plus.tap);
+    const b = iconButton('plus', plus.title, plus.tap, 'csecplus');
     h.appendChild(b);
   }
   return h;

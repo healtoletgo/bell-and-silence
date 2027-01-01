@@ -93,3 +93,9 @@ test('a name is kept once, though keeping it takes the field away (and so leaves
   press('Enter');
   assert.deepEqual([kept, field.textContent], [['Morning rain', ''], 'Sit'], 'emptied, the default is back');
 });
+
+test('two typefaces, each named once: what is read, and what is used', () => {
+  const css = readFileSync(new URL('styles.css', SRC), 'utf8');
+  const faces = [...css.matchAll(/^ {2}(--f-[\w-]+):/gm)].map((m) => m[1]);
+  assert.deepEqual([...new Set(faces)].sort(), ['--f-body', '--f-mono', '--f-read']);
+});
