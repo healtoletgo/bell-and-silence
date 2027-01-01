@@ -4287,6 +4287,9 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   margin-top: 10px;
 }
 /* the whole code always shows: never wider than the column */
+.sync .code + .stell {
+  margin-top: 20px;
+}
 .code .dqr {
   width: min(212px, 100%);
   padding: 6px;

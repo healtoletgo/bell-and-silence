@@ -72,6 +72,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "answer", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "post", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "settings", returnType: CAPPluginReturnPromise),
     ]
     /// your devices: the listener, Bonjour, and the POST to another (Devices.swift)
     private let devices = DevicesShell()
@@ -150,9 +151,14 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
     @objc func scan(_ call: CAPPluginCall) {
         guard ScanController.hasCamera else { return call.reject("this device has no camera") }
+        // Screen Time or a manager keeps it off: this app's page in Settings has no switch for it
+        if AVCaptureDevice.authorizationStatus(for: .video) == .restricted {
+            return call.reject("the camera is turned off on this device, by Screen Time or whoever manages it")
+        }
+        // iOS asks once; after a no, this answers no at once, without a word to the person
         AVCaptureDevice.requestAccess(for: .video) { allowed in
             DispatchQueue.main.async {
-                guard allowed else { return call.reject("the camera is not allowed (Settings, Bell & Silence)") }
+                guard allowed else { return call.reject("the camera is not allowed (Settings, Bell & Silence)", "refused") }
                 // over whatever is shown; once (a second press while it is open does nothing)
                 var top = self.bridge?.viewController
                 while let shown = top?.presentedViewController { top = shown }
@@ -163,6 +169,16 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
                     case .failure(let err): call.fail(err)
                     }
                 }, animated: true)
+            }
+        }
+    }
+
+    /// This app's own page in Settings, where the camera and the local network are allowed.
+    @objc func settings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else { return call.bug("no address for Settings") }
+            UIApplication.shared.open(url) { opened in
+                if opened { call.resolve() } else { call.bug("Settings did not open") }
             }
         }
     }

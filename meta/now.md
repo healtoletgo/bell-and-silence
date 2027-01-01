@@ -18,6 +18,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note on a session is saved at each pause in writing; a reload within half a second of the last letter loses only what came after the last pause.
 - **TestFlight and Google's internal testers were sent 819** (2027-01-01): joining, on top of 793's new look and safe store. The closed test still has 577.
+  From 821 on: a refused camera is said by Scan, with Open Settings (Shawn's iPhone refused it without asking: iOS asks once). That button was not pressed on an iPhone.
   Release one platform at a time: side by side, the second can see the first's half-written files and refuse.
 - **Live (2027-01-01): the new look** (`review/look/`): one header, a sky at half speed behind pages of words, List 2 on a paler ground, Sync, + and About laid
   out anew. An opened page's title takes the focus. Not tried on a real phone: the sky under a finger, the swipe back.

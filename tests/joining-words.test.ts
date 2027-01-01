@@ -110,6 +110,17 @@ test('On this Wi-Fi, where nothing can be found, says why and where the code wil
   ]);
 });
 
+test('a camera refused is said by Scan, with the way to allow it, and both phones name the refusal alike', () => {
+  const read = (f: string): string => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('src/native.ts'), /cameraRefused[^;]*'refused'/);
+  for (const f of [
+    'ios/App/App/NativePlugin.swift',
+    'android/app/src/main/java/com/healtoletgo/bellsilence/NativePlugin.java',
+  ])
+    assert.match(read(f), /the camera is not allowed[^"]*",\s*"refused"/, f);
+  assert.match(read('src/studio/join-page.ts'), /may not use the camera[\s\S]*settingsButton\(\)/);
+});
+
 test('before Health is disconnected, and on an iPhone where its permission is taken back', () => {
   assert.equal(
     healthAsked('Apple Health', true).ask,

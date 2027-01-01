@@ -2,7 +2,7 @@
 // sign, and this device's name, changed in its own place (DESIGN.md, "Sync").
 import { el, fail } from '../dom.ts';
 import { ICONS, type IconName } from '../icons.ts';
-import { appKind } from '../native.ts';
+import { appKind, openSettings } from '../native.ts';
 import { deviceName, hereSaid, nameDevice, systemName } from './devices.ts';
 
 /** A button of words, in a pill. `key` keeps the keyboard on it across redraws. */
@@ -32,6 +32,21 @@ export function sign(name: IconName): HTMLElement {
 /** The sign of a device known only by its name. */
 export const leadOf = (name: string): IconName =>
   /Mac|PC/.test(name) ? 'computer' : /iPad|tablet/i.test(name) ? 'tablet' : 'phone';
+
+/** Open Settings, at this app's page; nothing where there is no such page (a computer). */
+export function settingsButton(): HTMLElement[] {
+  const open = openSettings;
+  if (!open) return [];
+  const b = word(
+    'Open Settings',
+    () => {
+      open().catch((err: unknown) => fail('open Settings', err));
+    },
+    { key: 'settings' },
+  );
+  b.classList.add('go');
+  return [buttons(b)];
+}
 
 /** How to allow the local network, where the phone refuses it. */
 export const howToAllow = (): string =>

@@ -6,7 +6,7 @@ import { $, el, fail, noteError, toast } from '../dom.ts';
 import { ICONS, type IconName } from '../icons.ts';
 import type { CodeView } from '../join.ts';
 import { digest, isGone } from '../merge.ts';
-import { appKind, shell } from '../native.ts';
+import { appKind, cameraRefused, shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
 import { focusTitle, type Page, page, part as section } from '../pages.ts';
 import { list, row } from '../row.ts';
@@ -35,6 +35,7 @@ import {
   onJoined,
   removeDevice,
   removedSaid,
+  scanned,
   syncNow,
   syncsRead,
   wasRemoved,
@@ -52,7 +53,7 @@ import {
   onHealth,
   showHealthConnect,
 } from './health.ts';
-import { addWords, type CameraPage, cameraPage, questionWords } from './join-page.ts';
+import { type AddState, addWords, type CameraPage, cameraPage, questionWords } from './join-page.ts';
 import { keptFiles } from './media.ts';
 import { back, go } from './nav.ts';
 import { onOthers, others, othersRead } from './others.ts';
@@ -68,6 +69,7 @@ import {
   penButton,
   quiet,
   renaming,
+  settingsButton,
   sign,
   startRename,
   whileDrawing,
@@ -105,8 +107,8 @@ let imported: Imported | null = null;
 const unfolded = new Set<string>();
 /** The device whose removal is asked, by its id; put back by folding its row or leaving. */
 let asking: string | null = null;
-/** Why Scan could not, on Add. */
-let scanFailed = '';
+/** Why Scan could not, on Add: said by its button. */
+let scanFailed: AddState['scan'] = null;
 
 // ---------- what is kept, read when it changes ----------
 /** Your closed sessions, as they are now. */
@@ -484,7 +486,7 @@ function allow(): void {
 const toAdd = (): void => {
   // what ended before is not said again on a new visit
   hush();
-  scanFailed = '';
+  scanFailed = null;
   go({ view: 'sync', part: 'add' });
 };
 
@@ -535,7 +537,7 @@ function mainPage(): void {
   const ended = saidNow();
   if (ended) words.push(el('p', 'stell snote', ended));
   announce(ended ?? '');
-  if (glance.blocked) words.push(quiet(howToAllow(), 'plede warn'));
+  if (glance.blocked) words.push(quiet(howToAllow(), 'plede warn'), ...settingsButton());
 
   // this device: its name, which the pencil changes, and what kind it is
   const here = `This ${hereSaid()}`;
@@ -642,7 +644,6 @@ function hush(): void {
   for (const s of [joinNow().said, nearbyNow().said]) if (s) heard.add(s);
 }
 function saidNow(): string | null {
-  if (scanFailed) return `Could not join: ${scanFailed.replace(/\.$/, '')}.`;
   const s = lastSaid();
   return s && !heard.has(s) ? nearbyEnded(s.outcome, s.name) : null;
 }
@@ -668,16 +669,29 @@ function addPage(): void {
       long: !!lookingSince && Date.now() - lookingSince >= LONG_MS,
       camera: hasCamera,
       scanPage: () => go({ view: 'sync', part: 'scan' }),
-      scanFailed: (err) => {
-        // left meanwhile: nowhere on the page to say it
-        if (ui.view !== 'sync' || part !== 'add') return fail('join your other device', err);
-        scanFailed = err instanceof Error ? err.message : String(err);
-        noteError('scan the code of your other device', err);
-        drawSync();
-      },
+      scan: scanFailed,
+      scanCode,
       files: () => copyWords(),
     }),
   );
+}
+
+/** The app's Scan. What it said before goes as it is pressed again. */
+function scanCode(): void {
+  scanFailed = null;
+  scanned()
+    .catch((err: unknown) => {
+      // left meanwhile: nowhere on the page to say it
+      if (ui.view !== 'sync' || part !== 'add') return fail('join your other device', err);
+      scanFailed = cameraRefused(err) ? 'refused' : { why: err instanceof Error ? err.message : String(err) };
+      noteError('scan the code of your other device', err);
+    })
+    .finally(() => {
+      drawSync();
+      // what it says, and what to press, are under the code: often below the screen's edge
+      if (scanFailed)
+        $('sync').querySelector('.code')?.parentElement?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    });
 }
 
 /** A website: whether there is a camera to scan with, asked once on Add. */
@@ -741,7 +755,7 @@ export function drawSync(): void {
   const q = asked();
   // a question says more than what ended, or a scan that failed, before it
   if (q) {
-    scanFailed = '';
+    scanFailed = null;
     hush();
   }
   // a question takes a page of its own, so that Back, Escape and a swipe answer No
@@ -792,7 +806,7 @@ export function showSync(next: Part): void {
     unfolded.clear();
     asking = null;
     keptRead = false;
-    scanFailed = '';
+    scanFailed = null;
     lookingSince = 0;
     announce('');
   }

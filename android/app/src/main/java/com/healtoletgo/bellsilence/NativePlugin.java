@@ -2,6 +2,7 @@ package com.healtoletgo.bellsilence;
 
 import android.Manifest;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -11,6 +12,7 @@ import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Parcelable;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.MimeTypeMap;
 import androidx.activity.result.ActivityResult;
@@ -475,9 +477,23 @@ public class NativePlugin extends Plugin {
     @PermissionCallback
     private void cameraAsked(PluginCall call) {
         if (getPermissionState(CAMERA) != PermissionState.GRANTED) call.reject(
-            "the camera is not allowed. Allow it in Settings, under Apps, Bell & Silence, Permissions"
+            "the camera is not allowed. Allow it in Settings, under Apps, Bell & Silence, Permissions",
+            "refused"
         );
         else startActivityForResult(call, new Intent(getContext(), ScanActivity.class), "scanned");
+    }
+
+    /** This app's own page in Settings, where its permissions are. */
+    @PluginMethod
+    public void settings(PluginCall call) {
+        try {
+            getActivity().startActivity(
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null))
+            );
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            refuse(call, String.valueOf(e), e);
+        }
     }
 
     @ActivityCallback

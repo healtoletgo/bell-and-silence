@@ -121,6 +121,8 @@ interface NativePlugin {
   network(o: { ask: boolean }): Promise<{ allowed: boolean }>;
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
   scan(): Promise<{ text?: string }>;
+  /** this app's own page in the phone's Settings, where its permissions are */
+  settings(): Promise<void>;
 }
 /** The phones' plugin, for a part of the boundary kept in a file of its own (native-health.ts). */
 export const nativePlugin = <P>(): P | null => phone as P | null;
@@ -154,6 +156,7 @@ type Phone = Pick<
   | 'answer'
   | 'post'
   | 'scan'
+  | 'settings'
   | 'network'
   | 'copy'
 >;
@@ -282,6 +285,10 @@ export const shell: Shell | null =
   typeof window === 'undefined' ? null : desktop ? desktopShell(desktop) : phone ? pluginShell(phone) : null;
 /** Scan (the phone and tablet apps): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
 export const scan: (() => Promise<string | null>) | null = phone ? async () => (await phone.scan()).text ?? null : null;
+/** Scan failed because the person refused the camera: the phone does not ask again, only its Settings can allow it. */
+export const cameraRefused = (err: unknown): boolean => err instanceof Error && 'code' in err && err.code === 'refused';
+/** Open this app's page in the phone's Settings (the phone and tablet apps). Elsewhere, none. */
+export const openSettings: (() => Promise<void>) | null = phone ? () => phone.settings() : null;
 
 // ---------- a file, handed to the person ----------
 /** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */

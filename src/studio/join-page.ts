@@ -19,7 +19,6 @@ import {
   nearbyPress,
   nearbyYes,
   network,
-  scanned,
 } from './devices.ts';
 import { healthNow, healthWrote } from './health.ts';
 import { type Scan, scanHere } from './scan.ts';
@@ -33,6 +32,7 @@ import {
   penButton,
   quiet,
   renaming,
+  settingsButton,
   sign,
   startRename,
   word,
@@ -42,15 +42,18 @@ import { adds, healthCannot, NOT_OURS, onWifi, type Question, WAY } from './sync
 // ---------- Add ----------
 export interface AddState {
   allow(): void;
-  /** how the last join ended, or why a scan could not; null: nothing to say */
+  /** how the last join ended; null: nothing to say */
   said: string | null;
+  /** why the app's Scan could not: the camera refused, or in words; null: it could */
+  scan: 'refused' | { why: string } | null;
   /** nothing has been found for 20 s */
   long: boolean;
   /** a website: whether this computer or phone has a camera (null: not yet known) */
   camera: boolean | null;
   /** the website's camera page */
   scanPage(): void;
-  scanFailed(err: unknown): void;
+  /** the app's Scan, pressed */
+  scanCode(): void;
   /** Export and Import, where neither can join */
   files(): HTMLElement[];
 }
@@ -142,6 +145,7 @@ function wifiParts(o: AddState): HTMLElement[] {
   if (w.kind === 'blocked') {
     parts.push(told(w.tell));
     if (w.more) parts.push(quiet(w.more));
+    if (!net.asking && !net.allowed) parts.push(...settingsButton());
     announce(said ?? w.tell);
     return [section('On this Wi-Fi', parts as Node[]), blank(w.foot)];
   }
@@ -152,19 +156,13 @@ function wifiParts(o: AddState): HTMLElement[] {
   });
   if (w.looking) items.push(row({ name: el('span', 'looking', w.looking), lead: rings() }));
   parts.push(list(items), hintOf(w, said));
-  announce(said ?? (rows.length ? rows.map((r) => `${r.name}, Join`).join('. ') : w.looking));
+  announce(scanLine(o.scan, here) ?? said ?? (rows.length ? rows.map((r) => `${r.name}, Join`).join('. ') : w.looking));
   const out = [section('On this Wi-Fi', parts)];
   if (code.qr) {
     const box = el('div', 'code');
     box.append(code.qr);
     if (canScan()) {
-      const scan = word(
-        'Scan its code',
-        () => {
-          scanned().catch(o.scanFailed);
-        },
-        { icon: 'scan' },
-      );
+      const scan = word('Scan its code', o.scanCode, { key: 'scan', icon: 'scan' });
       scan.classList.add('tall');
       box.append(scan);
     }
@@ -172,10 +170,25 @@ function wifiParts(o: AddState): HTMLElement[] {
       section('Not in the list?', [
         quiet(canScan() ? 'Scan this with your other device.' : 'Scan this from your phone or tablet.'),
         box,
+        ...scanSaid(o.scan, here),
       ]),
     );
   }
   return out;
+}
+/** Why Scan could not, in one line. */
+const scanLine = (s: AddState['scan'], here: string): string | null =>
+  !s ? null : s === 'refused' ? `This ${here} may not use the camera.` : `Could not join: ${s.why.replace(/\.$/, '')}.`;
+/** Under the code: that line, and what to do about it. */
+function scanSaid(s: AddState['scan'], here: string): HTMLElement[] {
+  const line = scanLine(s, here);
+  if (!line) return [];
+  if (s !== 'refused') return [told(line)];
+  return [
+    told(line),
+    quiet('Turn on Camera, then come back. Or scan this code with your other device.'),
+    ...settingsButton(),
+  ];
 }
 const blank = (text: string): HTMLElement => quiet(text, 'plede noc');
 

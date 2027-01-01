@@ -2951,7 +2951,9 @@ routes and CSP are the desktop's, kept the same by hand (each file names the oth
 (AVFoundation, `AVCaptureMetadataOutput`, QR only) full screen with Cancel; what it reads is joined
 as a #join link would be; not another device's code: "Could not join your other device: it is not
 another device's QR code"; no camera (the Simulator): "…: this device has no camera"; not allowed:
-"…: the camera is not allowed (Settings, Bell & Silence)". Tested in the Simulator against two
+said under the code, by Scan, as "This iPhone may not use the camera.", with **Open Settings** (this
+app's own page there; the same button where the local network is refused). iOS asks once: after a no
+it answers no at once, without asking. Turned off by Screen Time or a manager, it says that. Tested in the Simulator against two
 desktops on the Mac: joined (a #join put in its page, as no camera is there), everything taken;
 found by Bonjour both ways, and a thing kept on a desktop reached the iPhone through its listener
 in seconds. Not tested: Scan with a camera; a real iPhone's local-network prompt. The privacy page
