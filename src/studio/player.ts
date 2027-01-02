@@ -921,7 +921,7 @@ export function installPlayer(): void {
       if (player) feelAgain(player);
     },
   });
-  $('player').append(volumes.sign, volumes.panel);
+  $('player').append(volumes.sign, volumes.panel, volumes.hint);
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();

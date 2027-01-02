@@ -4,6 +4,7 @@
 //   `ask`, Android tells the person what it does and opens its page, and it answers on their return
 // - motor(): what the phone's motor can do: 'none', 'pulse' (on or off) or 'strength'
 // - vibrate({ strike }): one strike now, by hand; it changes nothing that is to come
+// - model(): which iPhone this is, in Apple's own word (iPhone18,1): iOS only
 // - deviceVolume(): how loud the device itself is set, 0 to 1 (not the player's Volumes); back: deviceVolume
 //   { level }, as it changes
 // - back: problem (as native.ts's) and note({ doing, error }): for the messages log, no card
@@ -18,6 +19,7 @@ interface SitPlugin {
   motor(): Promise<{ motor: Motor }>;
   vibrate(o: { strike: Feel }): Promise<void>;
   doNotDisturb(o: { ask: boolean }): Promise<{ state: Access }>;
+  model(): Promise<{ model: string }>;
   deviceVolume(): Promise<{ level: number }>;
   addListener(event: 'deviceVolume', fn: (e: { level: number }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
@@ -37,6 +39,10 @@ export const doNotDisturb = async (ask: boolean): Promise<Access> =>
 export function vibrate(strike: Feel): void {
   plugin?.vibrate({ strike }).catch((err: unknown) => fail('vibrate', err));
 }
+
+/** Which iPhone this is (iPhone18,1); empty: not an iPhone, or not yet said. */
+let model = '';
+export const deviceModel = (): string => model;
 
 /** Whether the device's own volume is all the way down; null: not known (a browser, a computer, or it could not be read). */
 let silent: boolean | null = null;
@@ -64,6 +70,15 @@ export function readDeviceVolume(): void {
 
 export function installSitNative(): void {
   if (!plugin) return;
+  if (!isAndroid)
+    plugin
+      .model()
+      .then((r) => {
+        if (typeof r.model !== 'string') throw new Error(`the model came as ${String(r.model)}, not as a word`);
+        model = r.model;
+        for (const f of told) f();
+      })
+      .catch((err: unknown) => noteError('read which iPhone this is', err));
   plugin
     .addListener('problem', (e) => fail(e.doing, problemError(e)))
     .catch((err: unknown) => noteError('listen for the phone’s own failures', err));

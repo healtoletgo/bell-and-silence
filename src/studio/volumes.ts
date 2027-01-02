@@ -10,6 +10,7 @@ import { Body, bodySound } from '../physio/index.ts';
 import { type Pill, pill } from '../pill.ts';
 import type { Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { volumeHint } from '../volume-hint.ts';
 import { choices } from './breathing.ts';
 import { hereSaid } from './devices.ts';
 import { canVibrate, onMotor, tryVibration, vibrationSaid } from './sit.ts';
@@ -132,6 +133,8 @@ for (const c of B.CHANNELS) follow(c);
 export interface Volumes {
   sign: HTMLButtonElement;
   panel: HTMLFieldSetElement;
+  /** the swell beside the phone's own button, while the practice would be missed for its volume */
+  hint: HTMLElement;
   /** draw it as things stand; true: the device's own volume is off, and this practice would be missed for it */
   draw(): boolean;
   /** as it opens on a practice: its sliders are those the practice has something for, at what is kept */
@@ -203,6 +206,7 @@ export function volumesFor(o: {
   sign.title = 'Volumes';
   sign.setAttribute('aria-label', sign.title);
   sign.setAttribute('aria-controls', panel.id);
+  const { hint, show: showHint } = volumeHint();
   let drawn = '';
   const draw = (): boolean => {
     const s = o.sounds();
@@ -219,6 +223,7 @@ export function volumesFor(o: {
       : ['M16 9.5l5 5M21 9.5l-5 5'];
     sign.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8v4.4h3L11 18V6L6.5 9.8z" fill="currentColor"/>${d.map((w) => `<path d="${w}"/>`).join('')}</svg>`;
     sign.classList.toggle('unheard', missed);
+    showHint(missed);
     off.textContent = unheard ? `This ${hereSaid()}’s volume is off. Turn it up with the volume buttons.` : '';
     off.hidden = !unheard;
     // beside its label, which stays one of those a report may name (failure.ts)
@@ -252,7 +257,7 @@ export function volumesFor(o: {
     { capture: true },
   );
   // turned up or down here, or while the app was behind another
-  onDeviceVolume(() => draw());
+  onDeviceVolume(() => showHint(draw()));
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && o.sounds()) readDeviceVolume();
   });
@@ -273,5 +278,5 @@ export function volumesFor(o: {
   onMotor(open);
   show(false);
   draw();
-  return { sign, panel, draw, open, close: () => show(false) };
+  return { sign, panel, hint, draw, open, close: () => show(false) };
 }

@@ -34,7 +34,7 @@ export function leavePractice(): void {
 export function renderPractice(): void {
   const host = $('practice');
   volumes ??= volumesFor({ place: host, id: 'pVolumes', sounds: () => sounds, plays: () => false });
-  const { sign, panel, open, close } = volumes;
+  const { sign, panel, hint, open, close } = volumes;
   // opened, not drawn again as it changes
   if (here !== root()) {
     leavePractice();
@@ -92,7 +92,7 @@ export function renderPractice(): void {
     row.append(play, edit);
     start.append(row);
     open();
-    host.append(panel, sign);
+    host.append(panel, sign, hint);
   });
 }
 

@@ -1,7 +1,7 @@
 // The shell's side of src/native-sit.ts: what the motor can do (`motor`), one strike now
 // (`vibrate`); back go `problem` and `note`. The bells to come with a practice arrive with `playing`
 // (Sit) and are timed here. iOS plays haptics only with the screen on: with it off the bells sound
-// and are not felt. `deviceVolume` is how loud this device is set, and is heard again as it changes. Do Not Disturb is not an app's to set, so `doNotDisturb` is unavailable.
+// and are not felt. `model` is which iPhone this is. `deviceVolume` is how loud this device is set, and is heard again as it changes. Do Not Disturb is not an app's to set, so `doNotDisturb` is unavailable.
 import AVFoundation
 import Capacitor
 import CoreHaptics
@@ -153,6 +153,7 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "motor", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "vibrate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "doNotDisturb", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "model", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceVolume", returnType: CAPPluginReturnPromise),
     ]
     /// this device's volume, watched from the first time it is asked for
@@ -177,6 +178,18 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
         } catch {
             call.reject(error.localizedDescription, "internal", error, ["trace": trace(error)])
         }
+    }
+    /// Which iPhone this is, as Apple names the machine (iPhone18,1): the web side knows where each has its buttons.
+    @objc func model(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        call.resolve(["model": ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? ""])
+        #else
+        var info = utsname()
+        guard uname(&info) == 0 else {
+            return call.reject("uname failed: \(String(cString: strerror(errno)))", "internal")
+        }
+        call.resolve(["model": withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }])
+        #endif
     }
     /// The volume is only true, and only said again as it changes, while this app's own audio session is active:
     /// it mixes, so nothing else playing stops. Off the main thread, which making it active can hold.

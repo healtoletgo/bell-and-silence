@@ -3797,6 +3797,83 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     animation: none;
   }
 }
+/* the volume hint (volume-hint.ts): the black of the phone's edge, swelling in beside its Volume Up button. It comes
+   out of the edge, swells once more and rests; it goes back in as the volume comes up */
+.volhint {
+  position: fixed;
+  z-index: 15;
+  width: 24px;
+  height: 150px;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--gilded);
+}
+.volhint[data-edge="left"] {
+  left: 0;
+  top: var(--along);
+  translate: 0 -50%;
+}
+.volhint[data-edge="bottom"] {
+  bottom: 0;
+  left: var(--along);
+  rotate: -90deg;
+  transform-origin: 0 100%;
+  translate: 75px 0;
+}
+.volhint[data-edge="top"] {
+  top: 0;
+  left: var(--along);
+  rotate: 90deg;
+  transform-origin: 0 0;
+  translate: 75px 0;
+}
+.volhint > div {
+  height: 100%;
+  translate: -25px 0;
+  transition: translate 0.5s ease-in;
+}
+.volhint[data-on] > div {
+  translate: 0 0;
+  transition: translate 0.9s cubic-bezier(0.3, 1.3, 0.5, 1);
+  animation: volswell 1.6s ease-in-out 1.1s 1;
+}
+.volhint svg {
+  position: absolute;
+  inset: 0;
+  width: 24px;
+  height: 150px;
+}
+.volhint .swell {
+  fill: #000;
+}
+.volhint .lit {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+.volhint .say {
+  inset: 67px auto auto 2px;
+  width: 16px;
+  height: 16px;
+}
+.volhint[data-edge="bottom"] .say {
+  rotate: 90deg;
+}
+.volhint[data-edge="top"] .say {
+  rotate: -90deg;
+}
+@keyframes volswell {
+  50% {
+    translate: -9px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .volhint > div,
+  .volhint[data-on] > div {
+    transition: none;
+    animation: none;
+  }
+}
 .pdevice {
   flex: 1 0 100%;
   margin: 0 0 10px;
