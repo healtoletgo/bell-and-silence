@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Bell &amp; Silence: messages, three designs</title>
+<script>document.documentElement.className=matchMedia('(prefers-color-scheme:dark)').matches?'night':'day'</script>
+<style>
+@font-face{font-family:Alegreya;font-weight:400;font-display:swap;src:url(fonts/alegreya-latin-ext-400-normal.woff2)}
+@font-face{font-family:Alegreya;font-weight:400;font-display:swap;src:url(fonts/alegreya-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Alegreya;font-weight:400;font-style:italic;font-display:swap;src:url(fonts/alegreya-latin-400-italic.woff2)}
+@font-face{font-family:Alegreya;font-weight:500;font-display:swap;src:url(fonts/alegreya-latin-ext-500-normal.woff2)}
+@font-face{font-family:Alegreya;font-weight:500;font-display:swap;src:url(fonts/alegreya-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-400-normal.woff2)}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-500-normal.woff2)}
+/* the app's own colours and sizes, from the head of src/styles.css */
+.day{--bg:#edf4f9;--surface:#fbfdfe;--ink:#14252f;--muted:#465a67;--line:#c3d3de;--sage:#2f6c96;--select:#0d6480;--card:#fff;--card-shadow:0 1px 2px rgba(20,37,47,.1),0 10px 32px rgba(20,37,47,.22);--drop:drop-shadow(0 1px 1px rgba(20,37,47,.16)) drop-shadow(0 8px 14px rgba(20,37,47,.18));--rim:transparent;--warn:#a83a17;--verdigris:#1d6b5c;color-scheme:light}
+.night{--bg:#0b1022;--surface:#151b34;--ink:#eef1f8;--muted:#a9b2cb;--line:#313a5e;--sage:#9db4e0;--select:#7fd0e6;--card:#1e2646;--card-shadow:0 0 0 1px #3a4470,0 12px 36px rgba(0,0,0,.55);--drop:drop-shadow(0 10px 16px rgba(0,0,0,.45));--rim:#3a4470;--warn:#ff9f7a;--verdigris:#8fd3c0;color-scheme:dark}
+:root{--f-body:"Alegreya Sans","Gill Sans","Segoe UI",sans-serif;--f-read:"Alegreya",Georgia,serif;--k:1;--red:#c8102e;font-variant-numeric:lining-nums}
+:root.night{--red:#ff7b8a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:400 18px/1.5 var(--f-body)}
+.w{max-width:1160px;margin:auto;padding:28px 16px 96px}
+h1,h2,h3{font-family:var(--f-read);font-weight:500;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px);max-width:19em}
+h2{font-size:32px;margin-bottom:10px}
+h3{font-size:22px}
+p{margin:0 0 12px;max-width:38em}
+section{margin-top:88px}
+.quiet{color:var(--muted);font-size:16px}
+header .quiet{margin-bottom:22px}
+header h1+p{margin-top:18px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--select);outline-offset:2px}
+
+/* ---- now ---- */
+.now{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto 1fr;gap:40px 32px;margin-top:28px}
+.now figure{margin:0;grid-column:span 4}
+.now .tall{grid-column:9/-1;grid-row:1/3}
+.now figcaption{margin-top:12px;max-width:26em}
+.now figcaption b{display:block;font:500 20px/1.25 var(--f-read);margin-bottom:4px}
+.pic{position:relative;border-radius:8px;overflow:hidden}
+.pic img,.pic svg{display:block;width:100%;height:auto}
+.pic svg{position:absolute;inset:0;height:100%;overflow:visible}
+.pic svg :is(path,circle){fill:none;stroke:#e8203c;stroke-width:1.5}
+.pic svg text{font:500 14px var(--f-body);fill:#fff;paint-order:stroke;stroke:#c8102e;stroke-width:7px;stroke-linejoin:round}
+
+/* ---- an option ---- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:start;margin-top:8px}
+.duo{display:flex;gap:20px}
+.phone{position:relative;flex:none;width:calc(393px*var(--s));height:calc(852px*var(--s));--s:.78;border-radius:calc(44px*var(--s));overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.glass{position:absolute;inset:0 auto auto 0;width:393px;height:852px;transform:scale(var(--s));transform-origin:0 0;overflow:hidden;background-size:393px 852px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:18px 0 26px;max-width:36em}
+.facts dt{font-weight:500}.facts dd{margin:0}
+.ctl{margin-bottom:14px}
+.ctl>span{display:block;color:var(--muted);font-size:16px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500}
+.chip[aria-pressed=true]{border-color:var(--select);box-shadow:inset 0 0 0 1px var(--select);color:var(--select)}
+.again{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl output{display:block;min-height:1.5em;margin-top:8px;color:var(--muted);font-size:16px}
+.kinds{margin-top:36px;display:grid;grid-template-columns:minmax(0,1fr) repeat(2,393px);gap:20px;align-items:center}
+.kinds h3{font-size:20px}.kinds .quiet{margin:2px 0 0}
+.crop{box-shadow:0 0 0 1px var(--line);position:relative;width:100%;max-width:393px;overflow:hidden;border-radius:8px;background-size:393px 852px;background-repeat:no-repeat}
+.crop.slim{width:320px;justify-self:start}
+.last{align-items:end}
+
+/* ---- what every design shares: one place, 44 px to press, its text by the app's sizes ---- */
+.at{position:absolute;left:16px;right:16px;bottom:var(--clear);display:grid;justify-items:center;align-items:end;pointer-events:none}
+.m{grid-area:1/1;position:relative;pointer-events:auto;color:var(--ink);font:400 calc(18px*var(--k))/1.4 var(--f-body);text-align:left}
+.m p{margin:0;max-width:none;overflow-wrap:anywhere}
+.m button{min-height:44px;border:0;background:none;cursor:pointer;padding:0;flex:none}
+.m svg{display:block}
+.m .x{width:44px;height:44px;display:grid;place-items:center;color:var(--muted);border-radius:50%}
+.m .x svg{width:18px;height:18px}
+.m .cp svg{width:20px;height:20px}
+.m .a{color:var(--select);font-weight:500;font-size:calc(18px*var(--k));white-space:nowrap}
+.m .a>span{display:inline-flex;align-items:center;gap:6px}
+.m .reason{max-height:30vh;overflow-y:auto}
+.m .a.done{color:var(--verdigris)}
+
+/* 1. on a line */
+.line{width:100%;max-width:440px;filter:var(--drop)}
+.line .c{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--rim);padding:6px 4px 12px 18px}
+.line .r{display:flex;align-items:flex-start}
+.line .b{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.line .t{flex:1 1 auto;padding:8px 0 6px;font:500 calc(20px*var(--k))/1.4 var(--f-read);text-wrap:pretty}
+.line .h{font:500 calc(20px*var(--k))/1.3 var(--f-read);color:var(--warn)}
+.line .reason{margin-top:3px}
+.line .a{padding:0 2px}
+.line .a>span{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:2px 13px;border-radius:17px;border:1px solid color-mix(in srgb,var(--select) 45%,transparent)}
+.line .a:hover>span{background:color-mix(in srgb,var(--select) 9%,transparent)}
+.line .l{height:2px;margin:2px 14px 0 0;position:relative}
+.line .l::before{content:"";position:absolute;inset:.5px 0;background:var(--line)}
+.line .run{position:absolute;inset:0;background:var(--sage);border-radius:1px;transform-origin:0 0}
+.line .f{display:flex;flex-wrap:wrap;gap:0 4px;margin:8px 10px -6px -2px}
+.line:has(.f) .l{margin-top:8px}
+.line.failure .l::before{inset:0;background:var(--warn);border-radius:1px}
+
+/* 2. in mist */
+.at:has(.mist){left:0;right:0}
+.mist{--mist:var(--bg);width:100%;padding:44px 24px 30px;text-align:center;background:linear-gradient(transparent,color-mix(in srgb,var(--mist) 55%,transparent) 16px,var(--mist) 38px,var(--mist) calc(100% - 22px),transparent)}
+.mist.ground{padding-bottom:20px;background:linear-gradient(transparent,color-mix(in srgb,var(--mist) 55%,transparent) 16px,var(--mist) 38px)}
+.mist.air{--mist:#0a1424}
+.mist .t{font:500 calc(22px*var(--k))/1.32 var(--f-read);max-width:15.5em;margin:auto;text-wrap:balance}
+.mist .h{font:500 calc(24px*var(--k))/1.25 var(--f-read);color:var(--warn);text-wrap:balance}
+.mist .reason{margin:4px auto 0;max-width:19em;text-wrap:balance}
+.mist .f{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;margin-top:4px}
+.mist .a{padding:0 10px;display:inline-flex;align-items:center;gap:6px}
+.mist .run{flex:1 1 20px;max-width:84px;height:1.5px;background:var(--sage);transform-origin:100% 50%}
+.mist .run:last-child{transform-origin:0 50%}
+
+/* 3. a dark pill */
+.pill{max-width:min(440px,100%);--ink:#fff;--muted:#c3cbe0;--select:#7fd0e6;--warn:#ff9f7a;--verdigris:#8fd3c0;--line:#4a5a78;color-scheme:dark}
+.pill .c{position:relative;border-radius:24px;background:#0a1424;padding:2px 4px 2px 20px}
+.pill .r{display:flex;align-items:center}
+.pill .t{flex:0 1 auto;min-width:0;padding:10px 6px 10px 0;line-height:1.35;text-wrap:pretty}
+.pill .a{padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pill .edge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pill .edge rect{x:3px;y:3px;width:calc(100% - 6px);height:calc(100% - 6px);rx:21px;fill:none;stroke:var(--line);stroke-width:1.5}
+.pill .edge .run{stroke:#dbe7ff;stroke-width:2;stroke-dasharray:100 100}
+.pill.tallw .r{align-items:flex-start}
+.pill.tallw .r .a{align-self:flex-end}
+.pill.failure .r{align-items:flex-start}
+.pill.failure .b{flex:1;padding-top:10px}
+.pill .h{text-wrap:balance;font-weight:500;color:var(--warn);line-height:1.35}
+.pill .reason{margin-top:2px}
+.pill .f{display:flex;flex-wrap:wrap;margin:0 0 4px -12px}
+
+table{border-collapse:collapse;width:100%;margin-top:20px}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);font-weight:400;vertical-align:top}
+thead th,tbody th{font-weight:500}
+ul.q{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+ul.q b{font:500 20px/1.25 var(--f-read);display:block;margin-bottom:4px}
+.scroll{overflow-x:auto}td{white-space:nowrap}
+#broke{color:var(--warn)}
+@media (max-width:1100px){.top{grid-template-columns:minmax(0,1fr)}.kinds{grid-template-columns:repeat(2,minmax(0,393px))}.kinds>div:not(.crop){grid-column:1/-1}.now figure{grid-column:span 6}.now .tall{grid-column:span 6;grid-row:auto;max-width:300px}}
+@media (max-width:700px){.w{padding-top:20px}section{margin-top:68px}.now{display:flex;flex-direction:column}.now .tall{max-width:none;width:72%}.kinds{grid-template-columns:minmax(0,1fr);gap:14px}.kinds>div:not(.crop){margin-top:16px}.duo{overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 8px;gap:12px}.phone{scroll-snap-align:center}ul.q{grid-template-columns:1fr}}
+</style></head><body><div class="w">
+<header><p class="quiet">Bell &amp; Silence, drawn on January 1, 2027. Nothing here is built.</p>
+<h1>A message should look as if it belongs to the sky it stands on</h1>
+<p>The app’s messages work, but they are plain white boxes, and the short ones are badly laid out. Here are three designs, each a different idea. They are live: press a kind of message, watch it come, hold it, close it.</p>
+<p><b>I would build the first, “On a line”.</b> A practice in this app is already a name standing on a line as long as it lasts. A message can be the same: words on a line that runs out.</p>
+<p id="broke" role="alert" hidden></p></header>
+
+<section id="now"><h2>Now</h2><p>Real pictures of the app, 393 px wide, by day. The sizes were measured in the running page; the messages were raised by hand.</p>
+<div class="now">
+<figure><div class="pic"><img src="img/now-undo.webp" width="786" height="290" alt="Home with the message Deleted Evening sit. Undo and Close stand on a second row under the words."><svg viewBox="0 0 393 145" aria-hidden="true"><path d="M344 32.9H354M349 32.9V127M344 127H354M226 46.9H236M231 46.9V67.9M226 67.9H236"/><text x="357" y="54">94</text><text x="244" y="62">21</text></svg></div><figcaption><b>Three words, two rows</b>One line of words 21 px high gets a card 94 px high. Undo and Close drop to a second row although there is room beside the words, and the lower left stays empty. It happens to every short message.</figcaption></figure>
+<figure><div class="pic"><img src="img/now-long.webp" width="786" height="364" alt="Home with a long message. Open Sync stands beside the middle of the words, Close alone at the lower right."><svg viewBox="0 0 393 182" aria-hidden="true"><path d="M283 52H365V82H283ZM331 116H371V160H331Z"/></svg></div><figcaption><b>Nothing keeps its place</b>Open Sync floats beside the middle line, and Close has a row to itself. The words start 34, 79 or 101 px from the screen’s edge, by the message’s length. In a failure, Close is at the top instead.</figcaption></figure>
+<figure class="tall"><div class="pic"><img src="img/now-practice.webp" width="786" height="1704" alt="A practice’s page with a message above the arc."><svg viewBox="0 0 393 852" aria-hidden="true"><path d="M340 846V424M332 434L340 422L348 434"/><text x="328" y="700" text-anchor="end">538 px</text></svg></div><figcaption><b>It crosses Play to arrive</b>On a practice’s page it rests above the arc, but it flies there from under the screen: 538 px in half a second, over Play and Duration, and back again.</figcaption></figure>
+<figure><div class="pic"><img src="img/now-player.webp" width="786" height="364" alt="The player at dusk with a white message card."><svg viewBox="0 0 393 182" aria-hidden="true"></svg></div><figcaption><b>A white box in a dark scene</b>By day the card is pure white over the player too: 6.7 to 1 against the hills beside it. It is the brightest thing in a scene made for closing your eyes.</figcaption></figure>
+<figure><div class="pic"><img src="img/now-failure.webp" width="786" height="364" alt="Home with a failure, which covers the Bells heading and its plus."><svg viewBox="0 0 393 182" aria-hidden="true"><circle cx="368" cy="137" r="15" stroke-dasharray="4 3"/></svg></div><figcaption><b>The heading is only a colour</b>“Could not play” is the same size as the reason under it. On Home a failure also covers the Bells heading and its + (circled), and it stays until closed. See the questions at the end.</figcaption></figure>
+</div>
+<p style="margin-top:32px">The first two are faults, not taste: the words ask for at least 216 px before anything may stand beside them, which is more than a short card has. They can be mended whatever you choose.</p></section>
+
+<div id="options"></div>
+
+<section id="rec"><h2>What I recommend</h2>
+<p><b>Build 1, On a line.</b> It is the only one whose clock is already a word of this app: a line is as long as the thing lasts. Words and Close keep one place in every kind, and a failure is the same card with a line that does not run. A short message takes 66 px where it takes 94 now. A long one and a failure grow by about 27 px, for larger words and real buttons.</p>
+<p>2 is the most beautiful over the player and the least sure on lists. 3 is the smallest and the easiest to build, but any app could have it.</p>
+<div class="scroll"><table><thead><tr><th>Measured at 393 px</th><th>Now</th><th>1. On a line</th><th>2. In mist</th><th>3. A dark pill</th></tr></thead><tbody id="sizes"></tbody></table></div>
+<p class="quiet" style="margin-top:12px">Least contrast is the lowest of all words against what is right behind them, by day and by night. 4.5 is needed. The heights of 2 include its soft edges.</p></section>
+
+<section id="ask"><h2>Separate questions</h2><ul class="q">
+<li><b>Home’s own +</b>Home scrolls under a message, so a failure can lie over the + beside Bells. This is so now and in all three designs. Should Home get extra room at its end while a message is up, so the + can always be scrolled clear?</li>
+<li><b>A card that is always dark over the player</b>In all three designs, a message over the player’s dark scene wears the night’s colours, by day too. May it?</li>
+<li><b>Copy, with its word</b>Now Copy is only a sign, and Report beside it is a word. I drew both as words, since there is room. Keep it so?</li></ul></section>
+
+<section><h2>How it was drawn, and what was not checked</h2><p>The grounds are pictures of the real app. The messages over them are drawings in code, with words from the app and made-up names. A short or long message closes when its time is up, and waits under a mouse, a finger or the keyboard. In the drawings Undo and Open Sync only close the message, and Report opens nothing. If your device asks for less motion, each one simply fades.</p><p>Not checked: a real phone, Safari, a screen reader, a phone on its side, and scenes other than Rolling hills.</p></section>
+</div>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+// the app's own signs (src/icons.ts)
+const X = svg('<path d="M6 6l12 12M18 6L6 18"/>');
+const COPY = svg('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/>');
+const CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+const less = matchMedia('(prefers-reduced-motion: reduce)');
+/** What went wrong in this page is said at its top. */
+function broke(doing, err) {
+  const p = $('#broke');
+  p.hidden = false;
+  p.textContent = `Could not ${doing}: ${err?.message ?? err}`;
+}
+addEventListener('error', (e) => broke('run this page', e.error ?? e.message));
+addEventListener('unhandledrejection', (e) => broke('run this page', e.reason));
+
+const KINDS = {
+  short: { name: 'Short', words: 'Saved Evening sit.json.' },
+  undo: { name: 'With Undo', words: 'Deleted Evening sit.', act: 'Undo' },
+  resume: { name: 'With Resume', words: 'Stopped at 4m:10s.', act: 'Resume' },
+  long: { name: 'Long', words: 'Your Studio iPad has a newer Bell & Silence. Update this one to sync with it.', act: 'Open Sync' },
+  failure: { name: 'Failure', head: 'Could not play Evening sit', words: 'Its sound could not be fetched. Check your connection.' },
+  both: { name: 'Failure with Undo', head: 'Could not work out the times of Evening sit', words: 'Something inside the app broke. Report sends the makers the details.', act: 'Undo' },
+};
+// where a message stands, as in the app (--clear), and how much of the screen a cropped picture leaves off below
+const GROUNDS = {
+  home: { name: 'Home', clear: 18, foot: 0 },
+  practice: { name: 'A practice', clear: 436, foot: 384 },
+  player: { name: 'The player', clear: 164, foot: 96 },
+};
+const OPTIONS = [
+  {
+    id: 'line', name: '1. On a line',
+    say: 'Words stand on a line, as a practice’s name does on Home. The line is the time left: it shortens toward its start, and when it is gone so is the message. A failure’s line is whole and does not run.',
+    good: 'It is this app’s own way to show time. Words and Close keep one place in every kind.',
+    cost: 'It is still a card, and always as wide as the page, even for three words.',
+    move: 'The line is drawn first, then the card opens up from it. It never travels over Play.',
+  },
+  {
+    id: 'mist', name: '2. In mist',
+    say: 'No card. Mist in the page’s own colour gathers where the message stands, and the words are set in it like a passage in a practice. Two fine lines draw in toward the buttons as the time goes.',
+    good: 'The quietest over a scene, and the largest words.',
+    cost: 'It takes the most room, hides a whole band of a list, and its edge is unsure: people may not see that it can be closed.',
+    move: 'It thickens in place and thins away.',
+  },
+  {
+    id: 'pill', name: '3. A dark pill',
+    say: 'The same dark pill as Edit and the time under Pause, by day and by night. It is only as wide as its words, and its rim is the clock. A failure is the same pill, opened.',
+    good: 'The smallest, one row for most messages, and one set of colours for every ground.',
+    cost: 'The least our own: many apps have a dark pill. By day it is the heaviest thing on a page.',
+    move: 'A dot rises and opens to the width of its words, then closes to a dot.',
+  },
+];
+
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+const btn = (cls, html, label) => `<button type="button" class="${cls}"${label ? ` aria-label="${label}"` : ''}>${html}</button>`;
+/** A message of `kind` in the design `id`. */
+function message(id, kind, ground) {
+  const k = KINDS[kind];
+  const failed = Boolean(k.head);
+  const m = el('div', `m ${id}${failed ? ' failure' : ''}`);
+  const x = btn('x', X, 'Close');
+  const act = k.act ? btn('a act', `<span>${k.act}</span>`) : '';
+  // an act beside more than one line of words goes under them
+  const long = k.words.length > 40 && act;
+  const acts = btn('a cp', `<span>${COPY}Copy</span>`) + btn('a report', '<span>Report</span>') + act;
+  const said = failed ? `<p class="h">${k.head}</p><div class="reason" ><p>${k.words}</p></div>` : `<p class="t">${k.words.replace('&', '&amp;')}</p>`;
+  if (id === 'line')
+    m.innerHTML = `<div class="c"><div class="r"><div class="b">${failed ? `<div class="t">${said.replace('class="reason"', 'class="reason" style="font:400 calc(18px*var(--k))/1.4 var(--f-body)"')}</div>` : said + (long ? '' : act)}</div>${x}</div><div class="l">${failed ? '' : '<i class="run"></i>'}</div>${failed || long ? `<div class="f">${failed ? acts : act}</div>` : ''}</div>`;
+  else if (id === 'mist') {
+    if (ground === 'home') m.classList.add('ground');
+    if (ground === 'player') m.classList.add('air');
+    m.innerHTML = failed ? `${said}<div class="f">${acts}${x}</div>` : `${said}<div class="f"><i class="run"></i>${act}${x}<i class="run"></i></div>`;
+  } else {
+    if (k.words.length > 40) m.classList.add('tallw');
+    m.innerHTML = `<div class="c"><svg class="edge" aria-hidden="true"><rect/>${failed ? '' : '<rect class="run" pathLength="100"/>'}</svg>${
+      failed ? `<div class="r"><div class="b">${said}</div>${x}</div><div class="f">${acts}</div>` : `<div class="r">${said}${long ? '' : act}${x}</div>${long ? `<div class="f">${act}</div>` : ''}`
+    }</div>`;
+  }
+  return m;
+}
+/** The clock of a passing message, drawn in its own way: full, and it goes. */
+function clocks(m, ms) {
+  const frames = m.classList.contains('pill') ? [{ strokeDashoffset: 0 }, { strokeDashoffset: -100 }] : [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }];
+  return [...m.querySelectorAll('.run')].map((r) => r.animate(frames, { duration: ms, fill: 'forwards' }));
+}
+/** Coming (into) or going. */
+function move(m, into) {
+  const play = (e, frames, o) => e.animate(into ? frames : [...frames].reverse(), { fill: 'both', ...o });
+  if (less.matches) return play(m, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  const ease = into ? 'cubic-bezier(.2,.8,.25,1)' : 'cubic-bezier(.5,0,.8,.4)';
+  const c = $('.c', m);
+  if (m.classList.contains('line')) {
+    const shut = `inset(calc(100% - 16px) 0 0 0 round 8px)`;
+    if (!into) {
+      play(m, [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], { duration: 380 });
+      return play(c, [{ clipPath: shut }, { clipPath: 'inset(0 0 0 0 round 16px)' }], { duration: 340, easing: ease });
+    }
+    $('.l', m).animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 320, easing: 'ease-out', fill: 'both' });
+    c.animate([{ clipPath: 'inset(calc(100% - 16px) 100% 0 0 round 8px)' }, { clipPath: shut, offset: 0.4, easing: ease }, { clipPath: 'inset(0 0 0 0 round 16px)' }], { duration: 780, fill: 'both' });
+    return m.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 780 });
+  }
+  if (m.classList.contains('mist')) return play(m, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: into ? 700 : 450, easing: 'ease-in-out' });
+  play(m, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none', offset: 0.45 }, { opacity: 1, transform: 'none' }], { duration: into ? 620 : 420 });
+  const dot = 'inset(calc(100% - 48px) calc(50% - 24px) 0 calc(50% - 24px) round 24px)';
+  return play(c, [{ clipPath: dot }, { clipPath: dot, offset: 0.35, easing: ease }, { clipPath: 'inset(0 0 0 0 round 24px)' }], { duration: into ? 620 : 420 });
+}
+/** Put a message on `at`, alive: one at a time, with its time, its holds and its Close. */
+function show(at, id, kind, ground, say) {
+  at.leave?.();
+  const m = message(id, kind, ground);
+  let gone = false;
+  let time = [];
+  const leave = () => {
+    if (gone) return;
+    gone = true;
+    for (const t of time) t.pause();
+    m.inert = true;
+    move(m, false).onfinish = () => m.remove();
+  };
+  at.leave = leave;
+  at.append(m);
+  move(m, true);
+  m.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.matches('.cp')) {
+      navigator.clipboard.writeText(`${KINDS[kind].head}: ${KINDS[kind].words}`).then(
+        () => {
+          b.classList.add('done');
+          $('svg', b).outerHTML = CHECK;
+        },
+        (err) => say(`Could not copy: ${err.message}`),
+      );
+    } else if (b.matches('.report')) say('In the app, Report opens a report, filled in for you to send.');
+    else leave();
+  });
+  if (KINDS[kind].head) return;
+  const words = KINDS[kind].words;
+  time = clocks(m, Math.max(KINDS[kind].act ? 8000 : 3200, words.length * 60));
+  time[0].onfinish = leave;
+  const holds = new Set();
+  const hold = (why, on) => {
+    if (on) holds.add(why);
+    else holds.delete(why);
+    if (gone) return;
+    for (const t of time) holds.size ? t.pause() : t.play();
+  };
+  const mouse = (e) => e.pointerType === 'mouse';
+  m.addEventListener('pointerenter', (e) => mouse(e) && hold('mouse', true));
+  m.addEventListener('pointerleave', (e) => mouse(e) && hold('mouse', false));
+  m.addEventListener('pointerdown', (e) => mouse(e) || hold('finger', true));
+  for (const up of ['pointerup', 'pointercancel']) m.addEventListener(up, () => hold('finger', false));
+  m.addEventListener('focusin', () => hold('keys', $(':focus-visible', m) !== null));
+  m.addEventListener('focusout', () => hold('keys', false));
+}
+const colours = (theme, ground) => (ground === 'player' ? 'night' : theme);
+const clearOf = (id, ground) => (id === 'mist' && ground === 'home' ? 0 : GROUNDS[ground].clear);
+
+/** A real-size piece of the screen with a message standing still on it, its time a little over half gone. */
+function crop(id, kind, ground, theme, h, { slim = false, k = 1 } = {}) {
+  const c = el('div', `crop ${colours(theme, ground)}${slim ? ' slim' : ''}`);
+  const g = GROUNDS[ground];
+  c.style.cssText = `height:${h}px;--k:${k};background-image:url(img/${ground}-${theme}.webp);background-position:50% ${-(852 - g.foot - h)}px`;
+  c.setAttribute('role', 'img');
+  c.setAttribute('aria-label', `${KINDS[kind].name}, over ${g.name}, by ${theme}${k > 1 ? ', large text' : ''}`);
+  const at = el('div', 'at');
+  at.style.setProperty('--clear', `${clearOf(id, ground) - g.foot}px`);
+  const m = message(id, kind, ground);
+  m.inert = true;
+  at.append(m);
+  c.append(at);
+  for (const t of clocks(m, 1000)) {
+    t.pause();
+    t.currentTime = 400;
+  }
+  return c;
+}
+const ROWS = [
+  ['short', 'home', 176, 'It says something and goes.'],
+  ['undo', 'practice', 210, 'It goes after 8 seconds.'],
+  ['resume', 'player', 220, 'The same, after a practice was stopped.'],
+  ['long', 'player', 290, 'It wraps, and gets longer to be read.'],
+  ['failure', 'practice', 260, 'It stays until it is closed.'],
+  ['both', 'home', 300, 'The fullest there is.'],
+];
+for (const o of OPTIONS) {
+  const s = el('section', 'option');
+  s.id = o.id;
+  s.innerHTML = `<h2>${o.name}</h2><div class="top"><div><p>${o.say}</p><dl class="facts"><dt>Good at</dt><dd>${o.good}</dd><dt>Costs</dt><dd>${o.cost}</dd><dt>Motion</dt><dd>${o.move}</dd></dl>
+  <div class="ctl" role="group" aria-label="Message"><span>Message</span><div class="chips" data-k="kind">${Object.entries(KINDS).filter(([k]) => k !== 'resume').map(([k, v]) => `<button type="button" class="chip" data-v="${k}">${v.name}</button>`).join('')}</div></div>
+  <div class="ctl" role="group" aria-label="Over"><span>Over</span><div class="chips" data-k="ground">${Object.entries(GROUNDS).map(([k, v]) => `<button type="button" class="chip" data-v="${k}">${v.name}</button>`).join('')}</div></div>
+  <div class="ctl"><div class="chips"><button type="button" class="chip again">Show again</button><button type="button" class="chip shut">Close both</button></div><output></output></div></div>
+  <div class="duo">${['day', 'night'].map((t) => `<div class="phone" data-t="${t}" role="group" aria-label="A phone by ${t}"><div class="glass"><div class="at"></div></div></div>`).join('')}</div></div>`;
+  const S = { kind: 'undo', ground: 'home' };
+  const glasses = [...s.querySelectorAll('.glass')];
+  const say = (words) => {
+    $('output', s).textContent = words;
+  };
+  const draw = (live = true) => {
+    for (const set of s.querySelectorAll('[data-k]')) for (const b of set.children) b.setAttribute('aria-pressed', String(S[set.dataset.k] === b.dataset.v));
+    say('');
+    for (const g of glasses) {
+      const theme = g.parentElement.dataset.t;
+      g.className = `glass ${colours(theme, S.ground)}`;
+      g.style.backgroundImage = `url(img/${S.ground}-${theme}.webp)`;
+      const at = $('.at', g);
+      at.style.setProperty('--clear', `${clearOf(o.id, S.ground)}px`);
+      if (live) show(at, o.id, S.kind, S.ground, say);
+    }
+  };
+  s.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    if (b.matches('.shut')) {
+      for (const g of glasses) $('.at', g).leave?.();
+      return;
+    }
+    const set = b.closest('[data-k]');
+    if (set) S[set.dataset.k] = b.dataset.v;
+    draw();
+  });
+  draw(false);
+  // the first is shown as the phones come into view
+  const seen = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    seen.disconnect();
+    draw();
+  }, { threshold: 0.6 });
+  seen.observe($('.phone', s));
+  const kinds = el('div', 'kinds');
+  for (const [k, g, h, note] of ROWS) {
+    kinds.append(el('div', '', `<h3>${KINDS[k].name}</h3><p class="quiet">${note} Over ${{ home: 'Home', practice: 'a practice’s page', player: 'the player' }[g]}.</p>`));
+    for (const t of ['day', 'night']) kinds.append(crop(o.id, k, g, t, h));
+  }
+  s.append(kinds);
+  const tight = el('div', 'kinds last');
+  tight.append(
+    el('div', '', '<h3>The hardest case</h3><p class="quiet">A screen 320 px wide, then the same with text half as large again.</p>'),
+    crop(o.id, 'both', 'home', 'day', 330, { slim: true }),
+    crop(o.id, 'both', 'home', 'night', 470, { slim: true, k: 1.5 }),
+  );
+  s.append(tight);
+  $('#options').append(s);
+}
+const SIZES = [
+  ['A short message, high', '94 px', '66 px', '141 px', '48 px'],
+  ['A long one', '146 px', '172 px', '209 px', '121 px'],
+  ['A failure', '140 px', '167 px', '206 px', '139 px'],
+  ['Least contrast of its words', '6.4', '6.4', '5.8', '9.2'],
+];
+$('#sizes').innerHTML = SIZES.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
+</script></body></html>

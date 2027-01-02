@@ -31,7 +31,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
   Tried on an Android emulator. NOT on an iPhone: does it know the volume before the first Play, and after a change made behind another app?
 - **Vibration is a slider in Volumes, and Volumes are on the practice page too** (Shawn, 2027-01-01; `studio/volumes.ts`), with samples while nothing plays. With them: ∞ drawn as two
   hours that go on, the editor's notes opening when written in, land under Home's end. Vibration's strength was not felt on a real phone yet.
-- **Toasts:** a page of options is being drawn in `../bellandsilence-toasts` (branch `toasts`), to go to `/review/toasts/`. Shawn picks; nothing in the app changes before.
+- **Toasts:** three designs at `/review/toasts/` (the first, On a line, recommended) and three questions at its end. Shawn picks; nothing in the app changes before. A fault to mend with it: `.twords`'s 12em basis puts short messages on two rows.
 - **Orin's review of all the code is being mended, a step at a time.** Live: shared sounds, no silent bell, no idle frame loop, one wake lock, minified page, the
   watch's sessions kept until they arrive, the native code under the no-silent-catch test.
   Live too: two tabs merge, newer and damaged stores are never written over, Import says what it left out.

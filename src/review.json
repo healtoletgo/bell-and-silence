@@ -208,6 +208,12 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
+          "name": "More beautiful messages: three designs",
+          "what": "The small cards that say what was done or what went wrong. On a line: words on a line that shortens as their time runs out. In mist: no card, the words set into the scene. A dark pill: the smallest. Each with every kind of message, by day and by night. The first is recommended.",
+          "look": [["The three designs", "https://bell.healtoletgo.com/review/toasts/"]],
+          "judge": "Which one? And the three separate questions at the end of the page."
+        },
+        {
           "name": "Questions that came out of the review",
           "what": "1. Files you added are never deleted, also when their practice is. Recommended: delete one 30 days after nothing uses it, and show on Sync how much they take. 2. The player draws up to 60 times a second for a whole sit. Recommended: measure the battery over 20 minutes on a real phone, then draw less often where only the sky moves. 3. A phone restored from a backup may take itself for the old one, and the two would not sync. Recommended: try it with two phones once joining is out. 4. Disconnect is a goodbye, not a lock: a device you no longer have keeps the key. Recommended: leave it so in 1.0, and say it there.",
           "look": [],
