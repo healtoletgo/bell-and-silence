@@ -4,6 +4,8 @@
 //   `ask`, Android tells the person what it does and opens its page, and it answers on their return
 // - motor(): what the phone's motor can do: 'none', 'pulse' (on or off) or 'strength'
 // - vibrate({ strike }): one strike now, by hand; it changes nothing that is to come
+// - deviceVolume(): how loud the device itself is set, 0 to 1 (not the player's Volumes); back: deviceVolume
+//   { level }, as it changes
 // - back: problem (as native.ts's) and note({ doing, error }): for the messages log, no card
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Feel } from './bells/feel.ts';
@@ -16,6 +18,8 @@ interface SitPlugin {
   motor(): Promise<{ motor: Motor }>;
   vibrate(o: { strike: Feel }): Promise<void>;
   doNotDisturb(o: { ask: boolean }): Promise<{ state: Access }>;
+  deviceVolume(): Promise<{ level: number }>;
+  addListener(event: 'deviceVolume', fn: (e: { level: number }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(
     event: 'note',
@@ -34,6 +38,26 @@ export function vibrate(strike: Feel): void {
   plugin?.vibrate({ strike }).catch((err: unknown) => fail('vibrate', err));
 }
 
+/** Whether the device's own volume is all the way down; null: not known (a browser, a computer, or it could not be read). */
+let silent: boolean | null = null;
+export const deviceSilent = (): boolean => silent === true;
+function heard(level: unknown): void {
+  silent = null;
+  if (typeof level !== 'number' || !(level >= 0 && level <= 1))
+    throw new Error(`the device’s volume came as ${String(level)}, not 0 to 1`);
+  silent = level === 0;
+}
+/** Read the device's volume again: as a practice starts, and as the app comes to the front. */
+export function readDeviceVolume(): void {
+  plugin
+    ?.deviceVolume()
+    .then((r) => heard(r.level))
+    .catch((err: unknown) => {
+      silent = null;
+      noteError('read the device’s volume', err);
+    });
+}
+
 export function installSitNative(): void {
   if (!plugin) return;
   plugin
@@ -42,4 +66,13 @@ export function installSitNative(): void {
   plugin
     .addListener('note', (e) => noteError(e.doing, new Error(e.error)))
     .catch((err: unknown) => noteError('listen for the phone’s own notes', err));
+  plugin
+    .addListener('deviceVolume', (e) => {
+      try {
+        heard(e.level);
+      } catch (err) {
+        noteError('hear the device’s volume change', err);
+      }
+    })
+    .catch((err: unknown) => noteError('listen for the device’s volume', err));
 }

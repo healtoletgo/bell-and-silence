@@ -749,6 +749,11 @@ by are in review/sky. **Colours, faces and marks are said here and nowhere else.
 - **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, Edit.
 - **The player:** the sun crosses its arc (by night the moon) and sets at the end; words stand on a darker air of their own. The
   volumes are behind the speaker, called Volumes: they stay until the speaker, a tap on the sky, or Escape.
+- **The device's own volume, all the way down** (the phone and tablet apps; a browser and a computer cannot say): while a practice that
+  sounds plays, the speaker is crossed and gold, with one ring going out from it as it becomes so, and the line under Pause says "4:59 · volume is off". That line is
+  the one place for how the play stands, and no practice's words come there: a passage keeps to the sky above `--crown`. In Volumes: "This iPhone’s volume is off. Turn it up
+  with the volume buttons." Not said where the practice has nothing to sound or our own volumes are off; not known is not off. There is no slider for it: the
+  device has its buttons, and ours are for what the practice sounds. `deviceVolume` (native-sit.ts) is the device's; "volume" alone is ours. Reviewed by orin before it was built.
 - **Privacy, support, Get the app and To review** wear the same colours, faces and mark (scripts/build.ts `skyPage`).
 - **Outside the app** the native places take Sky's colours from one file each (ios/App/Shared/Brand.swift, android values/colors_widget.xml); both phones open on a night sky at night.
 - **The score line** begins at the first event and ends at the last, never beyond.
@@ -771,7 +776,7 @@ with its glyph discs); spacing sits on a 4 px grid, with 2 and 6 for fine work. 
 shows any value off these, so drift is visible at once.
 
 Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything changed (a
-property's and a name's). Sage marks controls: sliders, switches. Lake blue (`--select`, Shawn,
+property's and a name's), and the speaker while the device's own volume is off. Sage marks controls: sliders, switches. Lake blue (`--select`, Shawn,
 2026-12-01) marks selection and choice, one look: its ring or edge, `--sel-ground` (it at 16%)
 behind, for the selected item and group, a chosen option, a pressed toggle, a table row, a
 session's rating (its stars filled up to it), and selected text (it at 38%). A value shown, not chosen (a rating on a day's row), is in the star colour. A hovered control's ground is neutral (`--hover-ground`, ink at 7%).

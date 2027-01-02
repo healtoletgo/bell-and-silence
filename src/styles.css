@@ -1875,6 +1875,12 @@ body.dragging {
   border-radius: 14px;
   background: rgba(10, 20, 36, 0.62);
 }
+/* the longest of its lines, "1h:59m:58s · volume is off", clear of the speaker */
+@media (max-width: 340px) {
+  .player .ptime {
+    font-size: 17px;
+  }
+}
 .player .pcontrols {
   align-items: center;
   position: absolute;
@@ -3684,6 +3690,41 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   width: 24px;
   height: 24px;
 }
+/* the device's own volume is off: gold and crossed for as long as it is, and one breath of gold as it becomes so */
+.player .psound.unheard {
+  color: var(--gilded);
+}
+.player .psound.unheard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--gilded);
+  opacity: 0;
+  animation: unheard 1.8s ease-out 1;
+}
+@keyframes unheard {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player .psound.unheard::after {
+    animation: none;
+  }
+}
+.player .pdevice {
+  flex: 1 0 100%;
+  margin: 0 0 10px;
+  color: var(--on-scene);
+  font-size: var(--t-body);
+  text-align: center;
+  text-wrap: balance;
+}
 .player .psession[data-up] {
   opacity: 1;
   visibility: visible;
@@ -4056,6 +4097,10 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   .player .psession {
     padding-top: 60px;
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+  /* no room over the volumes for it and a passage: the line under Pause says it */
+  .player .pdevice {
+    display: none;
   }
 }
 .hline.past {

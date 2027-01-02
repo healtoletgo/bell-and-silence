@@ -1,7 +1,8 @@
 // The shell's side of src/native-sit.ts: what the motor can do (`motor`), one strike now
 // (`vibrate`); back go `problem` and `note`. The bells to come with a practice arrive with `playing`
 // (Sit) and are timed here. iOS plays haptics only with the screen on: with it off the bells sound
-// and are not felt. Do Not Disturb is not an app's to set, so `doNotDisturb` is unavailable.
+// and are not felt. `deviceVolume` is how loud this device is set, and is heard again as it changes. Do Not Disturb is not an app's to set, so `doNotDisturb` is unavailable.
+import AVFoundation
 import Capacitor
 import CoreHaptics
 import Foundation
@@ -152,7 +153,11 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "motor", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "vibrate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "doNotDisturb", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceVolume", returnType: CAPPluginReturnPromise),
     ]
+    /// this device's volume, watched from the first time it is asked for
+    private var loud: NSKeyValueObservation?
+    private let audio = DispatchQueue(label: "bellsilence.volume")
 
     override public func load() {
         Felt.shared.tell = { [weak self] event, data in
@@ -171,6 +176,25 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve()
         } catch {
             call.reject(error.localizedDescription, "internal", error, ["trace": trace(error)])
+        }
+    }
+    /// The volume is only true, and only said again as it changes, while this app's own audio session is active:
+    /// it mixes, so nothing else playing stops. Off the main thread, which making it active can hold.
+    @objc func deviceVolume(_ call: CAPPluginCall) {
+        audio.async { [weak self] in
+            guard let self else { return call.reject("the app closed while the volume was read", "internal") }
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setActive(true)
+            } catch {
+                return call.reject(error.localizedDescription, nil, error, ["trace": trace(error)])
+            }
+            if self.loud == nil {
+                self.loud = session.observe(\.outputVolume) { [weak self] s, _ in
+                    self?.notifyListeners("deviceVolume", data: ["level": s.outputVolume])
+                }
+            }
+            call.resolve(["level": session.outputVolume])
         }
     }
     @objc func doNotDisturb(_ call: CAPPluginCall) {

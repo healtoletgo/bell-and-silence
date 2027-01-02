@@ -6,6 +6,12 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "When the device's own volume is off",
+          "what": "In the iPhone, iPad and Android apps, while a practice that sounds plays with the device's volume all the way down: the speaker is crossed and gold, a single ring goes out from it, and the line under Pause says \"4:59 · volume is off\". A passage is never covered: its words keep to the top of the sky. Volumes says what to do. A website and a computer cannot tell, so they say nothing. Tried on an Android emulator with its volume keys; not yet on an iPhone.",
+          "look": [["A practice with passages, in the app", "https://bell.healtoletgo.com/"]],
+          "judge": "On your iPhone: turn the volume all the way down, play Buddhist passages, then turn it up. Do you notice the gold speaker, and does it stay out of the way?"
+        },
+        {
           "name": "Joining your devices",
           "what": "On Sync, + shows Apple Health, your devices on the same Wi-Fi, each with Join, and the code to scan. Both devices show one number, and nothing goes over before both have said yes. A pencil changes this device's name. A browser can't search the network, so the website joins by the code. At the end of + is where to get the app for a device without it: one address, whose page will hold the stores' links once the apps are public. Walked through with two copies of the app on a made-up network; never yet with real phones. A device with it does not join one with an older version: update them all.",
           "look": [

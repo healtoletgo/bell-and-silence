@@ -91,3 +91,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | builder | Opus | the store of practices made safe | 182,871 | 55 | 608 s | done, to be gated |
 | 2027-01-01 | riven | Opus | gate on the safe store | 97,542 | 23 | 346 s | fail: 2 blockers, mended |
 | 2027-01-01 | orin | Opus | the app's address at the end of Add | 44,246 | 4 | 25 s | build, with new words |
+| 2027-01-01 | orin | Opus | the device's volume at zero, said in the player | 42,077 | 3 | 29 s | approved with changes, taken |

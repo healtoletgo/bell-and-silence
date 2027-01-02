@@ -27,6 +27,8 @@ public, so no keys and nothing private. Last written 2027-01-01.
   versions, so every device needs the new build. NEVER TRIED BETWEEN REAL PHONES on real Wi-Fi: that is Shawn's next look.
 - **Add ends with bell.healtoletgo.com/app** (Shawn asked for the stores' links there). Neither store lists the app yet. WHEN THEY DO: put both stores'
   links on `src/app.html`; Add and Home already lead there.
+- **The device's own volume at zero is said in the player** (Shawn, 2027-01-01; phone and tablet apps): gold crossed speaker, "· volume is off" under Pause. No slider for it.
+  Tried on an Android emulator. NOT on an iPhone: does it know the volume before the first Play, and after a change made behind another app?
 - **Orin's review of all the code is being mended, a step at a time.** Live: shared sounds, no silent bell, no idle frame loop, one wake lock, minified page, the
   watch's sessions kept until they arrive, the native code under the no-silent-catch test.
   Live too: two tabs merge, newer and damaged stores are never written over, Import says what it left out.
