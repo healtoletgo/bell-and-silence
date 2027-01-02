@@ -25,6 +25,8 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **Shawn, 2027-01-01, then left: "I accept all recommendations. Please proceed without me."**
 - **Joining is out (2027-01-01):** Shawn approved `docs/design/privacy-words.md`, now in `src/privacy.html`; `nearby` is merged. It does not join older
   versions, so every device needs the new build. NEVER TRIED BETWEEN REAL PHONES on real Wi-Fi: that is Shawn's next look.
+- **Add ends with bell.healtoletgo.com/app** (Shawn asked for the stores' links there). Neither store lists the app yet. WHEN THEY DO: put both stores'
+  links on `src/app.html`; Add and Home already lead there.
 - **Orin's review of all the code is being mended, a step at a time.** Live: shared sounds, no silent bell, no idle frame loop, one wake lock, minified page, the
   watch's sessions kept until they arrive, the native code under the no-silent-catch test.
   Live too: two tabs merge, newer and damaged stores are never written over, Import says what it left out.

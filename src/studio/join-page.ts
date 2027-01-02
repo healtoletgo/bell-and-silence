@@ -2,6 +2,7 @@
 // "Devices", "Joining"). What they say is worked out in sync-state.ts; how a join goes is join.ts,
 // driven by devices.ts. sync-page.ts decides which of them stands.
 import { el, fail } from '../dom.ts';
+import { APP_PAGE } from '../link.ts';
 import { shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
 import { part as section } from '../pages.ts';
@@ -219,10 +220,21 @@ function hintOf(w: Extract<ReturnType<typeof onWifi>, { kind: 'look' }>, said: s
   return p;
 }
 
+/** The other device has no app yet: where to have it. The address is the link's text, as it is opened there, not here. */
+function noApp(): HTMLElement {
+  const p = quiet('Open ');
+  const a = el('a', null, APP_PAGE.replace(/^https:\/\/|\/$/g, ''));
+  a.href = APP_PAGE;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  p.append(a, ' on it.');
+  return section('No app on your other device?', [p]);
+}
+
 /** Add's words: Health first, then devices; a website can only scan. */
 export function addWords(o: AddState): HTMLElement[] {
   const out = healthPart(o.allow);
-  if (shell) return [...out, ...wifiParts(o)];
+  if (shell) return [...out, ...wifiParts(o), noApp()];
   const words: Node[] = [];
   if (o.camera === false) {
     const why = `This ${noCamera()} has no camera, so this website cannot join.`;
@@ -239,7 +251,8 @@ export function addWords(o: AddState): HTMLElement[] {
     );
     announce(o.said ?? 'Join the app on your other device.');
   }
-  return [...out, section('', words)];
+  // with no camera nothing can be joined from here, app or not
+  return [...out, section('', words), ...(o.camera === false ? [] : [noApp()])];
 }
 
 // ---------- a question ----------

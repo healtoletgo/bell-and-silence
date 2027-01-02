@@ -2,6 +2,7 @@
 // head (the brand, Time, Undo, day or night). The sessions are Time's (time.ts). DESIGN.md, "Home is the practices".
 
 import { $, el } from '../dom.ts';
+import { APP_PAGE } from '../link.ts';
 import { shell } from '../native.ts';
 import { list } from '../row.ts';
 import * as K from '../score/index.ts';
@@ -22,7 +23,7 @@ export function showHome(): void {
 function getTheApp(): HTMLElement {
   const p = el('p', 'getapp', 'On iPhone and Android too, for early testers. ');
   const a = el('a', null, 'Get the app');
-  a.href = 'https://bell.healtoletgo.com/app/';
+  a.href = APP_PAGE;
   a.target = '_blank';
   a.rel = 'noopener';
   p.append(a);

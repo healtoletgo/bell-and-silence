@@ -7,7 +7,7 @@
       "items": [
         {
           "name": "Joining your devices",
-          "what": "On Sync, + shows Apple Health, your devices on the same Wi-Fi, each with Join, and the code to scan. Both devices show one number, and nothing goes over before both have said yes. A pencil changes this device's name. A browser can't search the network, so the website joins by the code. Walked through with two copies of the app on a made-up network; never yet with real phones. A device with it does not join one with an older version: update them all.",
+          "what": "On Sync, + shows Apple Health, your devices on the same Wi-Fi, each with Join, and the code to scan. Both devices show one number, and nothing goes over before both have said yes. A pencil changes this device's name. A browser can't search the network, so the website joins by the code. At the end of + is where to get the app for a device without it: one address, whose page will hold the stores' links once the apps are public. Walked through with two copies of the app on a made-up network; never yet with real phones. A device with it does not join one with an older version: update them all.",
           "look": [
             ["Sync", "https://bell.healtoletgo.com/"],
             ["The privacy page", "https://bell.healtoletgo.com/privacy/"],

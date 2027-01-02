@@ -2803,6 +2803,7 @@ li.led > .rmore {
   /* a typeface's notice holds a long address */
   overflow-wrap: anywhere;
 }
+.sync .plede a,
 .skied .prose a {
   color: inherit;
   text-decoration: underline;

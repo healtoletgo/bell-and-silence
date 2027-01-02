@@ -2347,7 +2347,8 @@ in CSS, all at one scale (`--mm` to a real millimetre) with their middles on one
 tap; dragged or thrown, they go on at that speed and ease back into the drift; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
 guidelines reserve it; Android's robot, with the credit its licence asks for. The caption names what is shown, never the device.
 Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
-the line at Home's foot is instead of it, so there is one way).
+the line at Home's foot is instead of it). Two ways lead to the page: Home's line, for this device, and the end of Add, for the other one (Shawn, 2027-01-01:
+Add is the place for the stores' links).
 
 ## To review (Shawn, 2026-12-31)
 
@@ -2454,6 +2455,8 @@ which is pure and tested. The design it was built from is `review/sync/`.
 - **+** is Add, in this order: Apple Health or Health Connect with **Connect** (gone once allowed); "On this Wi-Fi", the
   devices found, each with **Join**, and what to do under them (looking: the mark with rings going out; after 20 s
   "Nothing found yet."; both names the same: "Rename this one"); "Not in the list?", the code and **Scan its code**.
+  Last, "No app on your other device?" and the address of Get the app, as a link: one address for every device, whose page will lead to the
+  stores (not on a website with no camera, which cannot join).
   A website has **Scan its code** alone, whose camera opens in the page (with no camera, it says it cannot join).
 - **A join's question** is a page, "Join X?": one sentence, the number if there is one, the two devices, Yes or No. It
   is a place on the history, so Back, Escape and a swipe answer No. What ended it without a join is said on the page it

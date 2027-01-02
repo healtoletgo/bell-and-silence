@@ -2,6 +2,8 @@
 // voice. The shells pass it here unread; this is its one parser, and the one decision of what it does
 // while something is open. No imports: it is tested in Node.
 
+/** How to have the app, on any device: where the stores' links will be (src/app.html). */
+export const APP_PAGE = 'https://bell.healtoletgo.com/app/';
 /** A practice's link: this, then its id. The id is in the fragment, so no server sees it. */
 export const PLAY_LINK = 'https://bell.healtoletgo.com/play/#';
 
