@@ -6,6 +6,12 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "Volumes before you begin, and a practice with no end",
+          "what": "The speaker is on a practice's page too, across from Edit. While nothing plays, a slider let go gives a short sample: a bell, a breath, a heartbeat or one vibration. A practice set to ∞ has the same arc, as its first two hours, and the line goes on past the horizon in fading dots. In the editor, notes open to their whole length when tapped; held short, the last line fades. Home pulled past its end shows land, not sky.",
+          "look": [["Open any practice", "https://bell.healtoletgo.com/"]],
+          "judge": "Are the samples long enough to judge by? Do the dots say that it does not end? Would you rather have the speaker at the right, where the player has it, and Edit at the left?"
+        },
+        {
           "name": "When the device's own volume is off",
           "what": "In the iPhone, iPad and Android apps, while a practice that sounds plays with the device's volume all the way down: the speaker is crossed and gold, a single ring goes out from it, and the line under Pause says \"4:59 · volume is off\". A passage is never covered: its words keep to the top of the sky. Volumes says what to do. A website and a computer cannot tell, so they say nothing. Tried on an Android emulator with its volume keys; not yet on an iPhone.",
           "look": [["A practice with passages, in the app", "https://bell.healtoletgo.com/"]],
@@ -157,11 +163,11 @@
         },
         {
           "name": "Bells you can feel",
-          "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on. On an Android simulator with the screen off, each came within 6 thousandths of a second of its bell. The iPhone's has never been felt. On your Galaxy they came within 60 thousandths of a second with the screen off. Its motor has only one strength, so all bells feel alike in strength there.",
+          "what": "A slider, Vibration, under the volumes (the speaker, on a practice's page and in the player): all the way left is off. Let go while nothing plays, it strikes once at that strength. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on. On an Android simulator with the screen off, each came within 6 thousandths of a second of its bell. The iPhone's has never been felt. On your Galaxy they came within 60 thousandths of a second with the screen off. Its motor has only one strength, so all bells feel alike in strength there, and the slider makes each longer or shorter instead.",
           "look": [
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/vibration.md"]
           ],
-          "judge": "Each bell in the hand."
+          "judge": "Each bell in the hand, with Vibration low, halfway and full."
         },
         {
           "name": "A quiet sit, on Android",
@@ -237,8 +243,8 @@
     ["Nothing replaces a practice that is playing", "The app offers to play the new one instead."],
     ["A pause holds Do Not Disturb for ten minutes", "The design had an hour, long enough to miss a call."],
     [
-      "Vibration and Do Not Disturb are in Home's ⋯",
-      "Vibration also covers bells struck by hand, so it can't live only in the player."
+      "Vibration is a slider beside the volumes; Do Not Disturb stays in Home's ⋯",
+      "What you hear and feel is set in one place. Bells struck by hand follow it; it is changed on the page of any practice that has bells."
     ],
     ["The Android wallpaper is a still picture that follows the hour", "A moving one would cost battery all day."],
     [

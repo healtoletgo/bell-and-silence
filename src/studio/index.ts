@@ -19,7 +19,7 @@ import { hourIcon } from './look.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
-import { renderPractice } from './practice.ts';
+import { leavePractice, renderPractice } from './practice.ts';
 import {
   type MenuItem,
   moreMenu,
@@ -50,6 +50,7 @@ function render(): void {
   $('editor').hidden = ui.view !== 'editor';
   $('time').hidden = ui.view !== 'time';
   $('practice').hidden = ui.view !== 'practice';
+  if (ui.view !== 'practice') leavePractice();
   $('about').hidden = ui.view !== 'about';
   $('sync').hidden = ui.view !== 'sync';
   // a page without a sky says its own colour again
@@ -490,8 +491,10 @@ function installTyping(): void {
   const raised = window.matchMedia('(pointer: coarse)');
   const seekingIn = (t: EventTarget | null): boolean =>
     !!closest(t, '#timeQ') || (raised.matches && !!closest(t, '#timePages textarea,#timePages [contenteditable]'));
+  // the editor's notes: written, they open to all there is of them, above the keyboard
+  const notingIn = (t: EventTarget | null): boolean => !!closest(t, '#ehead .snotes');
   document.addEventListener('focusin', (e) => {
-    const into = typingIn(e.target) ? 'typing' : seekingIn(e.target) ? 'seeking' : null;
+    const into = typingIn(e.target) ? 'typing' : seekingIn(e.target) ? 'seeking' : notingIn(e.target) ? 'noting' : null;
     if (!into) return;
     set();
     root.classList.add(into);
@@ -499,9 +502,10 @@ function installTyping(): void {
   document.addEventListener('focusout', (e) => {
     if (typingIn(e.target) && !typingIn(e.relatedTarget)) root.classList.remove('typing');
     if (seekingIn(e.target)) root.classList.remove('seeking');
+    if (notingIn(e.target)) root.classList.remove('noting');
   });
   for (const type of ['resize', 'scroll'])
     vv?.addEventListener(type, () => {
-      if (root.classList.contains('typing') || root.classList.contains('seeking')) set();
+      if (['typing', 'seeking', 'noting'].some((c) => root.classList.contains(c))) set();
     });
 }

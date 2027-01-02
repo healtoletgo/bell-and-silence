@@ -18,14 +18,18 @@ type Breath = NonNullable<ReturnType<typeof K.breathOf>>;
 export interface Shape {
   /** seconds; Infinity when it has no end */
   len: number;
-  /** the seconds its bells are placed in: its length, or with no end a little past the last laid out */
+  /** the seconds its bells are placed in: its length, or with no end the first ENDLESS_S */
   span: number;
   /** each bell: when it rings, 0..1 of `span`, and whether that is left to chance */
   bells: Bell[];
   /** the breath it leads, if any */
   breath: Breath | null;
   scene: SceneSpec | null;
+  /** all it does, as it was laid out to be drawn */
+  events: K.Layout['events'];
 }
+/** As much as is drawn of a practice with no end, seconds (Shawn: two hours). */
+const ENDLESS_S = 2 * 3600;
 /** What a practice is in time. Throws where it cannot be laid out (too many repetitions). */
 export function shapeOf(id: string): Shape {
   let n = 7;
@@ -37,7 +41,7 @@ export function shapeOf(id: string): Shape {
     pick: () => 0,
   });
   const len = L.length;
-  const span = Number.isFinite(len) && len > 0 ? len : Math.max(1, ...L.events.map((e) => e.t)) * 1.2;
+  const span = Number.isFinite(len) ? Math.max(1, len) : ENDLESS_S;
   const pic = L.events.find((e) => e.kind === 'image')?.choice as Media | undefined;
   const bells = bellsOf(S, id, durationOf(id), L.events, span);
   return {
@@ -46,6 +50,7 @@ export function shapeOf(id: string): Shape {
     bells,
     breath: L.events.map((e) => (e.kind === 'breath' ? K.breathOf(S, e.id) : null)).find((b) => b) ?? null,
     scene: pic && typeof pic === 'object' ? sceneOf(pic) : null,
+    events: L.events,
   };
 }
 /** A bell's pitch (Hz) and how long it rings (s). */
@@ -69,7 +74,15 @@ const onArc = (k: number, cx: number, y: number, rx: number, ry: number): [numbe
   const a = Math.PI * (1 - k);
   return [cx + rx * Math.cos(a), y - ry * Math.sin(a)];
 };
-/** The arc of a practice's page: the way the sun will go, its bells on it. */
+/** Past the horizon, when it has no end: the line goes on down in dots, each smaller, fainter and further on. */
+function goesOn(x: number, y: number): string {
+  let at = y + 3;
+  return Array.from({ length: 5 }, (_, i) => {
+    at += 6 + i * 1.5;
+    return `<circle class="on" cx="${f(x)}" cy="${f(at)}" r="${f(2.3 - i * 0.28)}" opacity="${f(0.9 - i * 0.16)}"/>`;
+  }).join('');
+}
+/** The arc of a practice's page: the way the sun will go, its bells on it. With no end, it is its first two hours, and goes on. */
 export function arcMarks(sh: Shape, cx: number, y: number, rx: number, ry: number, r: number): string {
   const steps = 96;
   const path = Array.from({ length: steps + 1 }, (_, i) =>
@@ -78,7 +91,9 @@ export function arcMarks(sh: Shape, cx: number, y: number, rx: number, ry: numbe
       .join(' '),
   ).join('L');
   const many = sh.bells.length > 9;
-  const rr = many ? r * 0.78 : r;
+  // one a minute for two hours: each as small as leaves air between it and the next
+  const room = (Math.PI * ((rx + ry) / 2)) / Math.max(1, sh.bells.length - 1);
+  const rr = Math.min(many ? r * 0.78 : r, Math.max(0.9, room * 0.3));
   // three at the start would fall on one another at this size: each clears the last
   const min = (rr * 2.2) / (Math.PI * ((rx + ry) / 2));
   const ks = spaced(
@@ -91,7 +106,7 @@ export function arcMarks(sh: Shape, cx: number, y: number, rx: number, ry: numbe
     return `<circle class="${b.chance ? 'maybe' : 'bell'}" cx="${f(x)}" cy="${f(yy)}" r="${f(rr)}"/>`;
   });
   const chance = sh.bells.some((b) => b.chance);
-  return `<path d="M${path}" stroke-width="1.5" opacity="${many || chance ? 0.4 : 0.6}"/>${dots.join('')}`;
+  return `<path d="M${path}" stroke-width="1.5" opacity="${many || chance ? 0.4 : 0.6}"/>${Number.isFinite(sh.len) ? '' : goesOn(cx + rx, y)}${dots.join('')}`;
 }
 // ---------- a line for each practice and each bell, in every list ----------
 /** How far along the row a minute goes: every practice at one scale, everywhere it is listed. */

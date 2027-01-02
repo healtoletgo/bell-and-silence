@@ -207,13 +207,16 @@ export const latestVoice = (): Voice | null => lastVoice;
 
 /**
  * Hush: the one way sound ends early. What sounds fades (2 s by default; a new strike that must
- * not overlap uses a short one); a strike not yet sounded is cancelled, never heard faded.
+ * not overlap uses a short one); a strike not yet sounded is cancelled, never heard faded. `only`: that one
+ * strike, and the rest ring on.
  */
-export function hush(fade = 2): void {
+export function hush(fade = 2, only: Voice | null = null): void {
   const a = started();
   if (!a) return;
   const t = a.ctx.currentTime;
-  for (const v of voices) {
+  for (const v of only ? [only] : voices) {
+    // it ended by itself, or was hushed already
+    if (!voices.has(v)) continue;
     if (v.t0 > t) {
       for (const s of v.sources) {
         try {

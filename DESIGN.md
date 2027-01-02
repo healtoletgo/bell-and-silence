@@ -746,11 +746,16 @@ by are in review/sky. **Colours, faces and marks are said here and nowhere else.
   does; too short for a line, it is a dot. Its bells stand where they ring, hollow when chance decides that bell's time (src/studio/ringing.ts). Its shape is its scene's horizon, level in Space; a breathing practice's waves are texture, not time. **A bell's line**
   is its strike and its sound dying away: lower, longer waves; longer ringing, a longer line. A screen reader hears "4 bells",
   "bells by chance", or "bells" for one with no end. A line that cannot be drawn says why, in its row.
-- **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, Edit.
+- **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, Edit, and across from Edit the speaker (below).
+  A practice with no end has the same arc (Shawn, 2027-01-01): it is its first two hours, and at the horizon the line goes on down in dots, each fainter and further on.
+  Bells too many for their size are drawn smaller, never run together. On a screen narrower than the arc it is drawn smaller, its ends still on it.
+- **Land goes on:** Home pulled up past its end shows land there, not sky.
 - **The player:** the sun crosses its arc (by night the moon) and sets at the end; words stand on a darker air of their own. The
-  volumes are behind the speaker, called Volumes: they stay until the speaker, a tap on the sky, or Escape.
+  volumes are behind the speaker, called Volumes: they stay until the speaker, a tap on the sky, or Escape. The same speaker is on the practice's page (`studio/volumes.ts`, one part for
+  both), so they can be set before Play; with them up, the page is as the player is, Play standing where Pause does. While nothing plays (there, or the player paused
+  or ended) a slider let go gives a sample: the practice's own first bell for 1.5 s and a fade, 3 s of its breath or its heart, or one vibration. A practice that plays is its own sample.
 - **The device's own volume, all the way down** (the phone and tablet apps; a browser and a computer cannot say): while a practice that
-  sounds plays, the speaker is crossed and gold, with one ring going out from it as it becomes so, and the line under Pause says "4:59 · volume is off". That line is
+  sounds plays (unless all of it that is turned up is bells, and Vibration is on: then it is felt), the speaker is crossed and gold, with one ring going out from it as it becomes so, and the line under Pause says "4:59 · volume is off". That line is
   the one place for how the play stands, and no practice's words come there: a passage keeps to the sky above `--crown`. In Volumes: "This iPhone’s volume is off. Turn it up
   with the volume buttons." Not said where the practice has nothing to sound or our own volumes are off; not known is not off. There is no slider for it: the
   device has its buttons, and ours are for what the practice sounds. `deviceVolume` (native-sit.ts) is the device's; "volume" alone is ours. Reviewed by orin before it was built.
@@ -1815,7 +1820,10 @@ strike by naming the field. The rest is a second plugin, `Sit` (`src/native-sit.
 `vibrate({ strike })` for one strike now, `doNotDisturb({ ask })` (access alone: unavailable, ask,
 on, off), and back `problem` and `note` (the messages log only).
 
-**Vibration** (Home's ⋯, off until chosen, kept on this phone). A bell's feel is computed in one
+**Vibration** is a slider, last in Volumes (Shawn, 2027-01-01; it was a switch in Home's ⋯): all the way left, as it starts, is off. Shown
+where the phone has a motor and the practice has bells, as only they are felt; kept on this phone. Let go while a practice plays, the bells
+still to come are said again at it. Turned down, a strike is as a softer one, never under 0.2, which a motor still renders; a motor with one strength says it by
+its pulse's length, 40 to 80 ms. Bells struck by hand follow it too. A bell's feel is computed in one
 place, `src/bells/feel.ts`, from its compiled modes: the summed decay as at most 16 points, cut under
 0.06 or at 6 s, its force scaling it, and `sharp` from the mallet's contact time and where the pitch
 energy lies. Hand strikes are caught in `bells/strike.ts`. There too is made the waveform both Android
@@ -2254,7 +2262,8 @@ tap opens **the practice page**, which says what it is and starts it; the editor
 - **On it, top to bottom:** Back and More (the editor's own ⋯, the same items); the whole name, wrapping, never cut; its notes, all of
   them, as paragraphs to read; Duration (the editor's own control); Play, large; Edit, a quiet word beside it. Its name and notes are read
   here and changed in the editor. With no notes, nothing stands in for them. Too short to play, it says so under Duration. A message (a toast) stands over the words, never over Play.
-- **In the editor,** long notes take three lines of its head and scroll there, so the score keeps its room.
+- **In the editor,** long notes take three lines of its head, the last fading into the ground, so the score keeps its room. Tapped to be written, they open to their whole
+  length, above the keyboard, and close to three lines when left.
 - **Its notes are the one text.** `notes` may have more than one line, on every kind, as a session's do. The lists and the watch show the first line (`firstLine`), the page all of them, and the
   editor's field writes them (Enter is a new line). There is no second property for a description.
 - **Where it stands:** a place of its own, `{ view: 'practice', root }`, between Home (or Time) and the editor. Edit goes to the editor on the same root;

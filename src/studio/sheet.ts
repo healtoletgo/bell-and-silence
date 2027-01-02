@@ -924,15 +924,20 @@ export function notesField(
     inp.classList.toggle('runson', inp.scrollTop + inp.clientHeight < inp.scrollHeight - 2);
   };
   inp.addEventListener('scroll', more);
+  // left, it is held again from its first line
+  inp.addEventListener('blur', () => {
+    inp.scrollTop = 0;
+  });
   inp.addEventListener('input', grow);
   requestAnimationFrame(grow);
-  // its width changed (the layout turned while it was typed in): its height follows, not the old one
+  // its width changed (the layout turned while it was typed in): its height follows, not the old one;
+  // its height alone (held, or let out to be written in): only whether there is more below
   let wide = 0;
   new ResizeObserver(() => {
     if (inp.clientWidth !== wide) {
       wide = inp.clientWidth;
       grow();
-    }
+    } else more();
   }).observe(inp);
   inp.value = value;
   inp.placeholder = 'Notes';

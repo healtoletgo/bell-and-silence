@@ -1,7 +1,7 @@
 // What the phone does beside a practice's sound: Vibration, Do Not Disturb and the lock screen's
-// picture. Their items in Home's ⋯, and what each `playing` says of them. The choice is the page's; the shell only does what it is told.
+// picture. Do Not Disturb's item in Home's ⋯, and what each `playing` says of them. The choice is the page's; the shell only does what it is told.
 
-import { feelFor, feelNow, setVibration, vibrationOn } from '../bells/motor.ts';
+import { feelFor, feelNow, vibration } from '../bells/motor.ts';
 import { fail, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
@@ -27,8 +27,18 @@ function found(a: Access): void {
 const QUIET_KEY = 'bellsilence.quiet';
 const quietChosen = (): boolean => localStorage.getItem(QUIET_KEY) === 'on';
 const chooseQuiet = (on: boolean): void => localStorage.setItem(QUIET_KEY, on ? 'on' : 'off');
-/** Struck through the motor when Vibration is turned on, so the person knows at once what it does. */
-const TRY = 'bell:earth';
+const motorTold: (() => void)[] = [];
+/** Told once the phone has said what its motor can do. */
+export const onMotor = (f: () => void): number => motorTold.push(f);
+/** Whether this phone can let a bell be felt. */
+export const canVibrate = (): boolean => motor !== 'none';
+/** What its slider says of itself: a motor that is only on or off is turned up by a longer pulse. */
+export const vibrationSaid = (): string =>
+  motor === 'pulse'
+    ? 'How long each bell is felt: this phone’s motor has one strength. Slide it; all the way left is off.'
+    : 'How strongly you feel the bells. Slide it; all the way left is off.';
+/** One strike through the motor as Vibration is set, so the person knows at once what it does. */
+export const tryVibration = (): void => feelNow(K.patchOf(S, 'bell:earth'));
 
 /** Ask the phone what it has; `redraw` when the menu's items are known. */
 export function installSit(redraw: () => void): void {
@@ -37,7 +47,7 @@ export function installSit(redraw: () => void): void {
   motorKind()
     .then((m) => {
       motor = m;
-      redraw();
+      for (const f of motorTold) f();
     })
     .catch((err: unknown) => fail('ask about the phone’s vibration', err));
   const look = (): void => {
@@ -82,19 +92,6 @@ function checkQuiet(): void {
 
 export function sitItems(redraw: () => void): MenuItem[] {
   const items: MenuItem[] = [];
-  if (motor !== 'none')
-    items.push({
-      label: 'Vibration',
-      title: 'Feel each bell through the phone',
-      can: true,
-      checked: vibrationOn(),
-      icon: ICONS.vibrate,
-      run: () => {
-        setVibration(!vibrationOn());
-        feelNow(K.patchOf(S, TRY));
-        redraw();
-      },
-    });
   if (access !== 'unavailable')
     items.push({
       label: 'Do Not Disturb during practice',
@@ -148,7 +145,7 @@ interface Played {
 /** What `playing` says as a practice plays or plays on: the bells to be felt, `lead` seconds before the sound. */
 export function sitOf(p: Played, lead: number): Partial<NowPlaying> {
   const strikes: NonNullable<NowPlaying['strikes']> = [];
-  if (vibrationOn()) {
+  if (vibration()) {
     // once a bell for this list; one card a play for those that cannot be made
     const felt = new Map<string, ReturnType<typeof feelFor>>();
     for (const ev of p.L.events) {

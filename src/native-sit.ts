@@ -40,12 +40,16 @@ export function vibrate(strike: Feel): void {
 
 /** Whether the device's own volume is all the way down; null: not known (a browser, a computer, or it could not be read). */
 let silent: boolean | null = null;
+const told: (() => void)[] = [];
+/** Told each time the device's volume is heard again. */
+export const onDeviceVolume = (f: () => void): number => told.push(f);
 export const deviceSilent = (): boolean => silent === true;
 function heard(level: unknown): void {
   silent = null;
   if (typeof level !== 'number' || !(level >= 0 && level <= 1))
     throw new Error(`the device’s volume came as ${String(level)}, not 0 to 1`);
   silent = level === 0;
+  for (const f of told) f();
 }
 /** Read the device's volume again: as a practice starts, and as the app comes to the front. */
 export function readDeviceVolume(): void {

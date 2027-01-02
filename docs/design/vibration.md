@@ -7,7 +7,7 @@ Where the design below says otherwise, this wins.
 1. One account of what is playing: `playing` gains `strikes` (practice times), `quiet` and `picture`; a field left out is unchanged. `vibrate({ strike })` is for one strike now, by hand, and changes nothing that is to come. A separate query says what the motor can do.
 2. Pause silences what is to come. An ending lets the last bell finish. The 0.35 s lead is counted.
 3. Hand strikes are caught in src/bells/strike.ts, which every strike passes through.
-4. The switch, **Vibration**, is in Home's ⋯, since it covers hand strikes too. Breath and heartbeat: later. Without amplitude control, one pulse.
+4. **Vibration** is a slider in the player's Volumes, and hand strikes follow it (Shawn, 2027-01-01; until then a switch in Home's ⋯). Breath and heartbeat: later. Without amplitude control, one pulse.
 
 **Recommendation.** One switch, **Vibration**, off until chosen. Each strike's feel is computed once, in the page, from the bell's own strike and decay, and both phones play that. One bridge call.
 

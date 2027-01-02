@@ -48,7 +48,6 @@ export const IDS = {
   pRing: 'canvas',
   pMedia: 'div',
   pTime: 'div',
-  pSession: 'fieldset',
   pPause: 'button',
   toast: 'div',
   toastSaid: 'div',

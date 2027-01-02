@@ -2,20 +2,45 @@
 // "The practice page". It works on the open score (doc.root), as the editor does.
 
 import { $, el, fail } from '../dom.ts';
+import { readDeviceVolume } from '../native-sit.ts';
 import { page } from '../pages.ts';
 import * as K from '../score/index.ts';
 import { themeColor } from '../theme.ts';
 import { openEditor } from './edit.ts';
-import { arcMarks, darkScene, footOf, paintStill, shapeOf } from './look.ts';
+import { arcMarks, darkScene, footOf, paintStill, type Shape, shapeOf } from './look.ts';
 import { layOut } from './notation.ts';
 import { soundButton } from './player.ts';
 import { bellsSaid } from './ringing.ts';
 import { changedSaid, durationEditor, moreOf, pageCtx, redrawPage, shownName } from './sheet.ts';
 import { doUndo, needsText, root, S } from './store.ts';
+import { hushSample, type Sounds, soundsOf, type Volumes, volumesFor } from './volumes.ts';
+
+/** The speaker and its sliders, as in the player: made once, and kept as the page is drawn again. */
+let volumes: Volumes | null = null;
+/** what the practice here sounds; null: not known, or the page is not open */
+let sounds: Sounds | null = null;
+/** the practice the page stands on; null: it is not open */
+let here: string | null = null;
+/** The page is left, by any way: its sliders are put away, and a sample does not ring on elsewhere. */
+export function leavePractice(): void {
+  if (here === null) return;
+  here = null;
+  sounds = null;
+  volumes?.close();
+  hushSample();
+}
 
 /** Draw the practice page. */
 export function renderPractice(): void {
   const host = $('practice');
+  volumes ??= volumesFor({ place: host, id: 'pVolumes', sounds: () => sounds, plays: () => false });
+  const { sign, panel, open, close } = volumes;
+  // opened, not drawn again as it changes
+  if (here !== root()) {
+    leavePractice();
+    here = root();
+    readDeviceVolume();
+  }
   redrawPage(host, renderPractice, () => {
     const id = root();
     const words = el('div', 'pwords');
@@ -35,8 +60,11 @@ export function renderPractice(): void {
     head.head.append(moreOf(c, head.name));
     host.append(words, start);
     // laid out first: the duration reads what the whole comes to
+    sounds = null;
     try {
-      start.append(...figureOf(id, host));
+      const sh = shapeOf(id);
+      sounds = soundsOf(sh.events);
+      start.append(...figureOf(sh, host));
       const L = layOut();
       durationEditor(c);
       if (L && !L.fits) start.append(el('p', 'pshort', `Too short to play: this ${needsText(L.required)}.`));
@@ -48,14 +76,17 @@ export function renderPractice(): void {
     edit.title = 'Change its name, notes, and what is in it';
     edit.addEventListener('click', () => openEditor(root()));
     const row = el('div', 'pplay');
-    row.append(soundButton(id), edit);
+    const play = soundButton(id);
+    play.addEventListener('click', close);
+    row.append(play, edit);
     start.append(row);
+    open();
+    host.append(panel, sign);
   });
 }
 
 /** What the practice is in time, drawn large over its own scene, behind Duration and Play. */
-function figureOf(id: string, host: HTMLElement): HTMLElement[] {
-  const sh = shapeOf(id);
+function figureOf(sh: Shape, host: HTMLElement): HTMLElement[] {
   const box = el('div', 'pfigure');
   box.setAttribute('aria-hidden', 'true');
   host.classList.toggle('dark', darkScene(sh.scene));

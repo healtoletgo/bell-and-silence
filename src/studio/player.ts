@@ -11,15 +11,13 @@ import { Bug, Said } from '../errors.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import type { Open } from '../link.ts';
 import { playing, type Wanted } from '../native.ts';
-import { deviceSilent, readDeviceVolume } from '../native-sit.ts';
-import { pill } from '../pill.ts';
+import { readDeviceVolume } from '../native-sit.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
 import { amend, forget } from '../time/db.ts';
 import * as T from '../time/session.ts';
-import { Breathing, choices } from './breathing.ts';
-import { hereSaid } from './devices.ts';
+import { Breathing } from './breathing.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { leavePlaying, pushPlaying } from './nav.ts';
@@ -28,6 +26,7 @@ import { sitOf } from './sit.ts';
 import { page } from './sky.ts';
 import { durationOf, needsText, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
+import { hushSample, type Sounds, soundsOf, type Volumes, volumesFor } from './volumes.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
 interface Stretch {
@@ -136,8 +135,8 @@ interface Playing {
   toldComplete?: boolean;
 }
 let player: Playing | null = null;
-/** Each channel's volume (a pill), made once when the player is installed. */
-const volumes = new Map<B.Channel, HTMLElement>();
+/** The speaker and its sliders, made once when the player is installed. */
+let volumes: Volumes;
 let frame = 0;
 /** Seconds between pressing Play (or Resume) and the first sound. */
 const LEAD = 0.35;
@@ -235,7 +234,7 @@ async function openPlayer(from: Left): Promise<void> {
     wrote: false,
     remember: from.remember,
     L,
-    sounds: soundsOf(L),
+    sounds: soundsOf(L.events),
     patches,
     state: 'preparing',
     stretch: null,
@@ -255,12 +254,7 @@ async function openPlayer(from: Left): Promise<void> {
   $('player').classList.remove('leaving');
   $('player').hidden = false;
   coverTop($('player'));
-  // each volume is offered where the practice has something for it: a breath that guides, a heart that beats
-  for (const kind of ['breath', 'heart'] as const) {
-    const v = volumes.get(kind);
-    if (v) v.hidden = !p.sounds.has(kind);
-  }
-  $('pSession').hidden = false;
+  volumes.open();
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
   renderControls();
@@ -308,6 +302,12 @@ function posOf(p: Playing): number {
   if (p.state !== 'playing' || !r) return p.held;
   return Math.min(p.L.length, Math.max(r.at, B.now() - r.t0));
 }
+/** The bells still to come, said again: Vibration has changed. (Paused, the next Play says them.) */
+function feelAgain(p: Playing): void {
+  const r = p.stretch;
+  if (p.state !== 'playing' || !r || stuck(p) || isComplete(p, posOf(p))) return;
+  tell(p, 'playing', posOf(p), Math.max(0, r.t0 + r.at - B.now()));
+}
 /**
  * Play from a position: every bell at or after it goes on the audio clock now (timers in a
  * hidden tab may be throttled, the clock is not); sound files are started a little ahead.
@@ -325,6 +325,7 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
         : T.start(S, p.id, p.L.item, p.want, now, at),
     );
   }
+  hushSample();
   readDeviceVolume();
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
@@ -669,7 +670,7 @@ function drawPlayer(nowMs: number): void {
   p.stage.draw(g, signals, dt, complete);
   const left = Math.max(0, total - t);
   const held = stuck(p);
-  const unheard = drawSound();
+  const unheard = volumes.draw();
   // made again and still held: that is a failure, said once with what the browser calls it
   if (held && p.stretch?.again && !p.toldStuck) {
     p.toldStuck = true;
@@ -718,6 +719,8 @@ function wordsSignal({ origin: o, media: b }: Placed): Signals['words'] {
   };
 }
 function stopPlayer(silent: boolean): void {
+  // on the page under it too, where nothing plays yet
+  hushSample();
   const p = player;
   if (!p) return;
   // replaced by another play before Close said so: its session ends here, stopped
@@ -879,34 +882,16 @@ export function installPlayer(): void {
     },
     { capture: true },
   );
-  // three volumes, one per channel, as the one slider (pill.ts); all the way left is off: the breath
-  // and the heartbeat are then neither heard nor seen
-  const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breathing', heart: 'Heartbeat' };
-  // the breath and the heartbeat are on while their volume is
-  const follow = (c: B.Channel, x: number): void => {
-    const on = x > B.VOLUME_MIN;
-    if (c === 'breath') choices.breath = on;
-    if (c === 'heart') choices.heart = on;
-  };
-  for (const c of B.CHANNELS) {
-    const p = pill({
-      label: NAME[c],
-      range: [B.VOLUME_MIN, 0, 1],
-      value: B.volume(c),
-      // the fill says how loud; only off is a word
-      text: (x) => (x <= B.VOLUME_MIN ? 'off' : ''),
-      input: (x) => {
-        B.setVolume(c, x);
-        follow(c, x);
-      },
-    });
-    p.el.classList.add(`v-${c}`);
-    p.el.title = `${NAME[c]} volume. Slide it; all the way left is off.`;
-    follow(c, B.volume(c));
-    volumes.set(c, p.el);
-    $('pSession').appendChild(p.el);
-  }
-  installSound();
+  volumes = volumesFor({
+    place: $('player'),
+    id: 'pSession',
+    sounds: () => player?.sounds ?? null,
+    plays: () => !!player && player.state !== 'paused' && !done(player),
+    felt: () => {
+      if (player) feelAgain(player);
+    },
+  });
+  $('player').append(volumes.sign, volumes.panel);
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();
@@ -932,91 +917,3 @@ export function soundButton(id: string): HTMLButtonElement {
 }
 /** A part of a score, played on its own to hear it: not remembered. */
 export const previewButton = (id: string): HTMLButtonElement => iconButton('play', 'Play', () => preview(id));
-
-/** What a practice sounds: our volumes that are for it, and whether it has sound files, which have none. */
-type Sounds = ReadonlySet<B.Channel | 'file'>;
-function soundsOf(L: Layout): Sounds {
-  const out = new Set<B.Channel | 'file'>();
-  for (const e of L.events) {
-    if (e.kind === 'bell') out.add('bells');
-    else if (e.kind === 'sound') out.add('file');
-    else if (e.kind === 'breath' && K.breathOf(S, e.id)) out.add('breath');
-    else if (e.kind === 'heart' && K.heartOf(S, e.id)) out.add('heart');
-  }
-  return out;
-}
-/** How loud the loudest of them is set, 0 to 1 (0: it sounds nothing, or all of it is off). */
-const loudest = (sounds: Sounds): number =>
-  Math.max(0, ...[...sounds].map((c) => (c === 'file' ? 1 : 1 - B.volume(c) / B.VOLUME_MIN)));
-/** Draw the speaker as things stand; true: this practice sounds, and the device's own volume is off. */
-let drawSound = (): boolean => false;
-
-/**
- * The volumes, put away: one sign, the speaker, which shows about how loud it is, or that the device's own volume is off; a tap brings the
- * volumes, one for each thing the practice sounds. They close by the speaker, a tap on the sky, or Escape.
- */
-function installSound(): void {
-  const panel = $('pSession');
-  const b = el('button', 'iconbtn psound');
-  b.type = 'button';
-  b.setAttribute('aria-controls', 'pSession');
-  $('player').insertBefore(b, panel);
-  const off = el('p', 'pdevice');
-  off.id = 'pDevice';
-  off.hidden = true;
-  panel.prepend(off);
-  let drawn = '';
-  const draw = (): boolean => {
-    const x = player ? loudest(player.sounds) : 0;
-    const unheard = x > 0 && deviceSilent();
-    const waves = x <= 0 || unheard ? 0 : x > 0.5 ? 2 : 1;
-    // every frame: written only as it changes
-    const now = `${waves} ${unheard}`;
-    if (now === drawn) return unheard;
-    drawn = now;
-    const d = waves
-      ? ['M15.2 9.3a3.8 3.8 0 0 1 0 5.4', 'M17.8 6.9a7.2 7.2 0 0 1 0 10.2'].slice(0, waves)
-      : ['M16 9.5l5 5M21 9.5l-5 5'];
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8v4.4h3L11 18V6L6.5 9.8z" fill="currentColor"/>${d.map((w) => `<path d="${w}"/>`).join('')}</svg>`;
-    b.classList.toggle('unheard', unheard);
-    off.textContent = unheard ? `This ${hereSaid()}’s volume is off. Turn it up with the volume buttons.` : '';
-    off.hidden = !unheard;
-    // beside its label, which stays one of those a report may name (failure.ts)
-    if (unheard) b.setAttribute('aria-describedby', off.id);
-    else b.removeAttribute('aria-describedby');
-    return unheard;
-  };
-  drawSound = draw;
-  const show = (on: boolean): void => {
-    panel.toggleAttribute('data-up', on);
-    $('player').classList.toggle('sounding', on);
-    b.setAttribute('aria-expanded', String(on));
-  };
-  b.title = 'Volumes';
-  b.setAttribute('aria-label', b.title);
-  b.addEventListener('click', () => {
-    const on = !panel.hasAttribute('data-up');
-    show(on);
-    // by the keyboard, the first volume next
-    if (on && b.matches(':focus-visible')) panel.querySelector<HTMLInputElement>('.pill:not([hidden]) input')?.focus();
-  });
-  // turned up or down while the app was behind another
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && player) readDeviceVolume();
-  });
-  $('player').addEventListener('pointerdown', (e) => {
-    if (panel.hasAttribute('data-up') && !closest(e.target, '#pSession, button')) show(false);
-  });
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape' || !panel.hasAttribute('data-up')) return;
-      e.stopPropagation();
-      show(false);
-      b.focus();
-    },
-    { capture: true },
-  );
-  show(false);
-  draw();
-}

@@ -18,6 +18,8 @@ export interface Feel {
 export const POINTS = 16;
 /** Below this a motor renders nothing worth feeling: the tail is cut there (to be tuned on phones). */
 export const FLOOR = 0.06;
+/** No strike begins weaker than this, however soft or turned down. */
+const LEAST = 0.2;
 /** No strike is felt longer than this, seconds (to be tuned on phones). */
 export const CAP_S = 6;
 /** The rate the bell is compiled at to be measured: any fixed one does. */
@@ -31,8 +33,9 @@ const unit = (x: number): number => Math.min(1, Math.max(0, x));
 /** Where x lies from a to b on a scale of ratios, 0..1. */
 const between = (x: number, a: number, b: number): number => unit(Math.log(x / a) / Math.log(b / a));
 
-/** Throws what compile throws for a bell that cannot be made, and for one with nothing to hear. */
-export function feelOf(patch: Patch): Feel {
+/** `strength`, 0 to 1, is how far Vibration is turned up: it weakens the strike, as a softer one is weaker, never under what a motor
+ *  renders. Throws what compile throws for a bell that cannot be made, and for one with nothing to hear. */
+export function feelOf(patch: Patch, strength = 1): Feel {
   const plan = compile(atUnitForce(patch), RATE);
   let start = 0;
   let weighted = 0;
@@ -43,7 +46,8 @@ export function feelOf(patch: Patch): Feel {
   }
   if (!(start > 0) || !Number.isFinite(start)) throw new Error('the bell has no sounding mode to feel');
   // force: forte (0 dB) is full strength, and a softer strike weaker, at half the sound's slope
-  const force = Math.min(1, Math.max(0.2, 10 ** ((patch.mallet?.strengthDb ?? 0) / 40)));
+  const turned = LEAST + (1 - LEAST) * unit(strength);
+  const force = Math.min(1, Math.max(LEAST, turned * 10 ** ((patch.mallet?.strengthDb ?? 0) / 40)));
   const envelope = (t: number): number => {
     let sum = 0;
     for (let i = 0; i < plan.modeCount; i++) sum += (plan.effMag[i] ?? 0) * 10 ** ((-3 * t) / (plan.t60[i] ?? 1));

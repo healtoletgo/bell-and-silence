@@ -19,6 +19,8 @@ export interface PillOptions {
 export interface Pill {
   el: HTMLLabelElement;
   input: HTMLInputElement;
+  /** show another value, set elsewhere (nothing is told of it) */
+  set(x: number): void;
 }
 export function pill(o: PillOptions): Pill {
   const [min, max, step] = o.range;
@@ -53,7 +55,11 @@ export function pill(o: PillOptions): Pill {
   });
   inp.addEventListener('change', () => o.change?.(Number(inp.value)));
   slide(inp, box);
-  return { el: box, input: inp };
+  const set = (x: number): void => {
+    inp.value = String(x);
+    show(x);
+  };
+  return { el: box, input: inp, set };
 }
 
 /**

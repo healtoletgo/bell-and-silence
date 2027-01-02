@@ -72,3 +72,16 @@ test('the waveform is the points, sampled, a round strike swelling in', () => {
   assert.deepEqual(round.wave.slice(3), crisp.wave.slice(3), 'and only its onset differs');
   for (const p of bells) assert.ok(feelOf(p).wave.length <= (CAP_S * 1000) / STEP_MS);
 });
+
+test('Vibration turned down is weaker, and never under what is felt, however soft the strike', () => {
+  const first = (p: Patch, x: number): number => feelOf(p, x).points[0]?.[1] ?? 0;
+  for (const p of bells) {
+    assert.deepEqual(feelOf(p, 1), feelOf(p));
+    assert.ok(first(p, 0.01) >= 0.2 && first(p, 0.01) <= first(p, 0.5) && first(p, 0.5) <= first(p, 1));
+    assert.ok(Math.max(...feelOf(p, 0.01).wave) / 255 > FLOOR);
+    assert.ok(feelOf(p, 0.01).pulse >= 40);
+  }
+  const loud = bells.find((p) => first(p, 1) > 0.9);
+  assert.ok(loud && first(loud, 0.01) < first(loud, 0.5) && first(loud, 0.5) < first(loud, 1));
+  assert.ok(loud && feelOf(loud, 0.01).pulse < feelOf(loud, 1).pulse);
+});

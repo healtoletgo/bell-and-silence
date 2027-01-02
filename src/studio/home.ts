@@ -44,7 +44,14 @@ function land(sheet: HTMLElement): void {
   let cv = home.querySelector<HTMLCanvasElement>('canvas.hsky');
   if (!cv) {
     cv = el('canvas', 'hsky');
-    home.prepend(cv);
+    // the list pulled up past its end shows what is behind it: there, land, as high as the land on the screen
+    const under = el('div', 'hland');
+    const rise = (): void => {
+      const top = sheet.querySelector('.c-bell')?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+      under.style.height = `${Math.max(0, Math.min(home.clientHeight, home.getBoundingClientRect().bottom - top))}px`;
+    };
+    sheet.addEventListener('scroll', rise, { passive: true });
+    home.prepend(cv, under);
   }
   paintSky(cv, home.clientWidth, home.clientHeight);
   themeColor();

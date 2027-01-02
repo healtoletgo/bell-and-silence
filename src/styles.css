@@ -123,8 +123,8 @@ body {
 /* An app, not a page: nothing selects or calls out on a long press but what you type into (and
    a message, so a failure's words can be copied); a
    double tap never zooms; the page never bounces or pulls to refresh; no grey flash on a tap. */
-/* hidden is hidden, whatever a rule's display says; the player's volumes fade instead (.psession) */
-[hidden]:not(.psession) {
+/* hidden is hidden, whatever a rule’s display says */
+[hidden] {
   display: none !important;
 }
 html {
@@ -1779,7 +1779,7 @@ body.dragging {
 .player .pname,
 .player .ptime,
 .player .media p,
-.player .pill {
+.psession .pill {
   color: var(--on-scene);
   text-shadow:
     0 1px 3px rgba(8, 14, 20, 0.6),
@@ -2287,7 +2287,7 @@ li.led > .rmore {
 /* under the player's title: the volumes */
 /* each volume a slope: more is higher */
 /* the volumes: dusk comes up over the land, and they stand in it, over Pause; no box */
-.player .psession {
+.psession {
   border: 0;
   position: absolute;
   left: 0;
@@ -2313,18 +2313,8 @@ li.led > .rmore {
     opacity 0.4s ease,
     visibility 0s linear 0.4s;
 }
-.player .psession[hidden] {
-  display: flex;
-  opacity: 0;
-  /* faded out, and out of reach (keys, screen readers) once it has faded */
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 1s ease,
-    visibility 0s linear 1s;
-}
 /* the volumes: the one slider (pill.ts), drawn over the scene in its ink, a veil behind */
-.player .pill {
+.psession .pill {
   flex: none;
   --fillcol: var(--gilded);
   --trackcol: rgba(255, 253, 246, 0.34);
@@ -2336,18 +2326,18 @@ li.led > .rmore {
   -webkit-backdrop-filter: none;
   background: none;
 }
-.player .pfill {
+.psession .pfill {
   background: color-mix(in srgb, var(--on-scene) 22%, transparent);
   border-right-color: var(--on-scene);
 }
-.player .plabel {
+.psession .plabel {
   color: inherit;
   opacity: 0.85;
 }
-.player .pval {
+.psession .pval {
   font-size: var(--t-small);
 }
-.player .pill.off .pval {
+.psession .pill.off .pval {
   opacity: 0.7;
 }
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
@@ -2877,14 +2867,14 @@ li.led > .rmore {
     animation: none;
   }
 }
-/* the editor's head keeps its room for the score: long notes scroll in three lines there */
+/* the editor's head keeps its room for the score: long notes show three lines there, and all of them while they are written */
 .ehead .snotes {
   max-height: 4.6em;
   overflow-y: auto;
 }
-/* more below: the last line fades, as the practice page's words do */
-.ehead .snotes.runson:not(:focus) {
-  mask-image: linear-gradient(#000 calc(100% - 1.4em), transparent);
+/* more below: the last line goes into the ground, as the practice page's words do */
+.ehead .snotes.runson {
+  mask-image: linear-gradient(#000 calc(100% - 2.1em), transparent calc(100% - 6px));
 }
 /* a short wide window has its height for the score: one line of notes, and the score scrolls both ways */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -2896,9 +2886,16 @@ li.led > .rmore {
     max-height: calc(1.4em + 8px);
   }
   /* one line has no last line to spare: it only pales toward its foot */
-  .ehead .snotes.runson:not(:focus) {
-    mask-image: linear-gradient(#000 55%, rgb(0 0 0 / 45%));
+  :root:not(.noting) .ehead .snotes.runson {
+    mask-image: linear-gradient(#000 40%, rgb(0 0 0 / 25%));
   }
+}
+/* being written: as tall as they are, as far as the keyboard; longer still, they scroll */
+.noting .ehead .snotes {
+  max-height: max(2.8em, calc(var(--vv-h, 100vh) - var(--head-top, 0px) - 88px));
+}
+.noting .ehead > .notesline {
+  white-space: normal;
 }
 /* ---------- a bell in its sheet: its details under its properties ---------- */
 .bellmore {
@@ -3678,7 +3675,7 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   padding: 2px 0;
 }
 /* the player: volumes put away behind one sign */
-.player .psound {
+.psound {
   position: absolute;
   z-index: 5;
   color: var(--on-scene);
@@ -3686,15 +3683,15 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   right: max(16px, env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }
-.player .psound svg {
+.psound svg {
   width: 24px;
   height: 24px;
 }
 /* the device's own volume is off: gold and crossed for as long as it is, and one breath of gold as it becomes so */
-.player .psound.unheard {
+.psound.unheard {
   color: var(--gilded);
 }
-.player .psound.unheard::after {
+.psound.unheard::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -3713,11 +3710,11 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .player .psound.unheard::after {
+  .psound.unheard::after {
     animation: none;
   }
 }
-.player .pdevice {
+.pdevice {
   flex: 1 0 100%;
   margin: 0 0 10px;
   color: var(--on-scene);
@@ -3725,23 +3722,62 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   text-align: center;
   text-wrap: balance;
 }
-.player .psession[data-up] {
+/* on a practice's page the speaker is across from Edit; its sliders up, the page is as the player is: Play where
+   Pause stands, and no arc or duration behind them */
+.practice > .psound {
+  right: auto;
+  left: max(16px, env(safe-area-inset-left, 0px));
+}
+.practice .pplay > .play {
+  transition:
+    top 0.4s ease,
+    width 0.4s ease,
+    height 0.4s ease,
+    margin 0.4s ease;
+}
+.practice :is(.pfigure, .pstart > .prop, .pshort) {
+  transition: opacity 0.4s ease;
+}
+.practice.sounding :is(.pfigure, .pstart > .prop, .pshort) {
+  opacity: 0;
+  visibility: hidden;
+}
+.practice.sounding > .pstart {
+  z-index: 4;
+  pointer-events: none;
+}
+.practice.sounding .pplay > * {
+  pointer-events: auto;
+}
+.practice.sounding .pplay > .play {
+  top: calc(100% - 124px - env(safe-area-inset-bottom, 0px));
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice .pplay > .play {
+    transition: none;
+  }
+}
+.psession[data-up] {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
 }
-.player .psession > .pill {
+.psession > .pill {
   flex: 1 1 220px;
   max-width: 380px;
 }
-.player .psession[data-up] > .pill {
+.psession[data-up] > .pill {
   pointer-events: auto;
 }
-.player .pill .plabel {
+.psession .plabel {
   opacity: 1;
   color: var(--on-scene);
 }
-.player .pill .pval {
+.psession .pval {
   color: var(--on-scene);
 }
 .player .media p::before {
@@ -3760,9 +3796,21 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   width: 100%;
   height: 100%;
 }
+/* behind the list, under its land */
+.hland {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  background: var(--land);
+}
 .hline .bell,
 .pfigure .bell {
   fill: var(--accent);
+  stroke: none;
+}
+/* the line of a practice with no end, going on */
+.pfigure .on {
+  fill: currentColor;
   stroke: none;
 }
 .hline .maybe,
@@ -3874,6 +3922,13 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   margin-left: -180px;
   pointer-events: none;
   color: var(--ink);
+}
+/* the narrowest phones: the whole arc, its ends too */
+@media (max-width: 359px) {
+  .pfigure {
+    transform: scale(0.86);
+    transform-origin: bottom;
+  }
 }
 .pfigure svg {
   width: 100%;
@@ -4094,12 +4149,26 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   opacity: 0.6;
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .player .psession {
+  .psession {
     padding-top: 60px;
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
+  /* the sliders take the whole width: the words beside Play give way, and Play stands under them */
+  .practice > .pwords {
+    transition: opacity 0.4s ease;
+  }
+  .practice.sounding > .pwords {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .practice.sounding .pplay > .play {
+    top: calc(100% - 66px - env(safe-area-inset-bottom, 0px));
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+  }
   /* no room over the volumes for it and a passage: the line under Pause says it */
-  .player .pdevice {
+  .pdevice {
     display: none;
   }
 }
