@@ -7,6 +7,8 @@
 // - model(): which iPhone this is, in Apple's own word (iPhone18,1): iOS only
 // - deviceVolume(): how loud the device itself is set, 0 to 1 (not the player's Volumes); back: deviceVolume
 //   { level }, as it changes
+// - output(): the name of what the sound goes to (Speaker, a pair of headphones); back: output { name }, as it changes
+// - chooseOutput(): the system's own picker of it
 // - back: problem (as native.ts's) and note({ doing, error }): for the messages log, no card
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Feel } from './bells/feel.ts';
@@ -21,7 +23,10 @@ interface SitPlugin {
   doNotDisturb(o: { ask: boolean }): Promise<{ state: Access }>;
   model(): Promise<{ model: string }>;
   deviceVolume(): Promise<{ level: number }>;
+  output(): Promise<{ name: string }>;
+  chooseOutput(): Promise<void>;
   addListener(event: 'deviceVolume', fn: (e: { level: number }) => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(event: 'output', fn: (e: { name: string }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(
     event: 'note',
@@ -68,8 +73,39 @@ export function readDeviceVolume(): void {
     });
 }
 
+/** What the phone's sound goes to, as it names it; null: not known. */
+let output: string | null = null;
+const outputTold: (() => void)[] = [];
+export const deviceOutput = (): string | null => output;
+export const onDeviceOutput = (f: () => void): number => outputTold.push(f);
+function heardOutput(name: unknown): void {
+  output = null;
+  if (typeof name !== 'string') throw new Error(`the output came as ${String(name)}, not as a name`);
+  output = name || null;
+  for (const f of outputTold) f();
+}
+/** The system's own picker: headphones, hearing aids, speakers. */
+export function chooseDeviceOutput(): void {
+  plugin?.chooseOutput().catch((err: unknown) => fail('open the phone’s list of outputs', err));
+}
+
 export function installSitNative(): void {
   if (!plugin) return;
+  plugin
+    .output()
+    .then((r) => heardOutput(r.name))
+    .catch((err: unknown) => noteError('read where the sound goes', err));
+  plugin
+    .addListener('output', (e) => {
+      try {
+        heardOutput(e.name);
+        // each output has a volume of its own
+        readDeviceVolume();
+      } catch (err) {
+        noteError('hear the output change', err);
+      }
+    })
+    .catch((err: unknown) => noteError('listen for the output', err));
   if (!isAndroid)
     plugin
       .model()

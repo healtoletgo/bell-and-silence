@@ -1,8 +1,8 @@
 // The warm-up: quiet between Play and the start of a practice, to settle in. It is before the practice and no part of it:
 // not in the score, its time or its session. One for every practice, kept on this device. The player counts it down.
-import { el, noteError } from '../dom.ts';
-import { ICONS } from '../icons.ts';
+import { noteError } from '../dom.ts';
 import * as K from '../score/index.ts';
+import { choice } from './choice.ts';
 
 const KEY = 'bellsilence.warmup';
 /** What it can be, in seconds; 0 is off. The phones take a `lead` up to 61 (Sit.swift, Sit.java). */
@@ -24,23 +24,17 @@ const said = (s: number): string => (s ? K.fmtSeconds(s) : 'off');
 
 /** It, on a practice's page: its time, and a tap chooses another. */
 export function warmUpChoice(): HTMLElement {
-  const box = el('label', 'warmup');
-  const time = el('span', 'warmtime', said(warmUp()));
-  const pick = el('select');
-  pick.title = 'Quiet before every practice starts, to settle in. Kept on this device.';
-  pick.setAttribute('aria-label', 'Warm-up');
-  for (const s of WARM_UPS) {
-    const o = el('option', null, said(s));
-    o.value = String(s);
-    o.selected = s === warmUp();
-    pick.append(o);
-  }
-  pick.addEventListener('change', () => {
-    localStorage.setItem(KEY, pick.value);
-    time.textContent = said(warmUp());
+  const c = choice({
+    label: 'Warm-up',
+    title: 'Quiet before every practice starts, to settle in. Kept on this device.',
+    change(s) {
+      localStorage.setItem(KEY, s);
+      c.set(String(warmUp()));
+    },
   });
-  const sign = el('span');
-  sign.innerHTML = ICONS.choose;
-  box.append(el('span', null, 'Warm-up'), time, sign, pick);
-  return box;
+  c.set(
+    String(warmUp()),
+    WARM_UPS.map((s) => [String(s), said(s)] as const),
+  );
+  return c.el;
 }

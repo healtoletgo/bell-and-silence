@@ -31,8 +31,8 @@ public, so no keys and nothing private. Last written 2027-01-01.
   Tried on an Android emulator. NOT on an iPhone: does it know the volume before the first Play, and after a change made behind another app?
 - **The volume hint is live** (`src/volume-hint.ts`): iPhones only, drawn beside Volume Up from Apple's drawings. Not seen on a real phone.
 - **The warm-up is live** (`src/studio/warm-up.ts`; DESIGN.md, Warm-up): the watch's own player has none yet. Both lock screens were changed for it and not seen.
-- **NEXT, asked for by Shawn 2027-01-01: choosing where the sound goes (Output) in Volumes:** the system's picker on phones, a menu on computers. Orin has
-  reviewed the design: apply the choice again whenever the audio context is made; read the device's volume again when the output changes.
+- **Output is live** (`src/output.ts`; DESIGN.md, Output): tried on an Android emulator and in the Mac app. NOT on an iPhone: its list is opened by pressing the button inside
+  Apple's AVRoutePickerView. For Shawn: browsers (they would have to ask for the microphone); whether a practice pauses when headphones go away.
 - **Vibration is a slider in Volumes, and Volumes are on the practice page too** (Shawn, 2027-01-01; `studio/volumes.ts`), with samples while nothing plays. With them: ∞ drawn as two
   hours that go on, the editor's notes opening when written in, land under Home's end. Vibration's strength was not felt on a real phone yet.
 - **Messages (toasts)** are built as the fourth design (DESIGN.md, "Messages"), with Resume on a practice's page. Not tried on a real phone or with a screen reader. Shawn has not said whether failures should offer a Retry.

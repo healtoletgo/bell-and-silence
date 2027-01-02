@@ -6,6 +6,7 @@ import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, slide 
 import { setKnown } from '../failure.ts';
 import { ICONS, iconButton, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import { appKind } from '../native.ts';
+import { installOutput } from '../output.ts';
 import { page } from '../pages.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme, themeColor } from '../theme.ts';
@@ -235,6 +236,7 @@ export function installStudio(): void {
   installHealth();
   installSync();
   installSit(homeMenu);
+  installOutput();
   // what came in from your other devices, drawn; not under the typing (a session's notes): once it is left
   let waiting = false;
   const drawn = (): void => {

@@ -6,12 +6,14 @@ import * as B from '../bells/index.ts';
 import { setVibration, vibration } from '../bells/motor.ts';
 import { closest, el, fail } from '../dom.ts';
 import { deviceSilent, onDeviceVolume, readDeviceVolume } from '../native-sit.ts';
+import { chooseOutput, onOutput, outputName, outputs, playThrough } from '../output.ts';
 import { Body, bodySound } from '../physio/index.ts';
 import { type Pill, pill } from '../pill.ts';
 import type { Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { volumeHint } from '../volume-hint.ts';
 import { choices } from './breathing.ts';
+import { type Choice, choice } from './choice.ts';
 import { hereSaid } from './devices.ts';
 import { canVibrate, onMotor, tryVibration, vibrationSaid } from './sit.ts';
 import { S } from './store.ts';
@@ -142,6 +144,38 @@ export interface Volumes {
   /** put the sliders away */
   close(): void;
 }
+/** Under the volumes, where the sound goes: a line of its own while there is anywhere to choose. */
+function outputIn(panel: HTMLElement): void {
+  let line: Choice | null = null;
+  const draw = (): void => {
+    line?.el.remove();
+    line = null;
+    const name = outputName();
+    if (!name) return;
+    const all = outputs();
+    const title = 'Where the sound goes, on this device: its speaker, headphones, hearing aids';
+    line = all.length
+      ? choice({
+          label: 'Output',
+          title,
+          change: (id) => {
+            playThrough(id).catch((err: unknown) => {
+              fail('send the sound there', err);
+              draw();
+            });
+          },
+        })
+      : choice({ label: 'Output', title, tap: chooseOutput });
+    const now = all.find((s) => s.name === name)?.id ?? '';
+    line.set(
+      all.length ? now : name,
+      all.map((s) => [s.id, s.name] as const),
+    );
+    panel.append(line.el);
+  };
+  onOutput(draw);
+  draw();
+}
 /** The speaker for `place`, which carries `sounding` while the sliders are up. They go by the speaker, a tap outside them, or Escape. */
 export function volumesFor(o: {
   place: HTMLElement;
@@ -200,6 +234,7 @@ export function volumesFor(o: {
     },
   });
   panel.append(felt.el);
+  outputIn(panel);
 
   const sign = el('button', 'iconbtn psound');
   sign.type = 'button';
@@ -244,7 +279,7 @@ export function volumesFor(o: {
       panel.querySelector<HTMLInputElement>('.pill:not([hidden]) input')?.focus();
   });
   o.place.addEventListener('pointerdown', (e) => {
-    if (isUp() && !closest(e.target, '.psession .pill, button')) show(false);
+    if (isUp() && !closest(e.target, '.psession .pill, .psession .choice, button')) show(false);
   });
   document.addEventListener(
     'keydown',

@@ -72,6 +72,8 @@ export function ensureAudio(): Audio {
     const AC = window.AudioContext ?? window.webkitAudioContext;
     if (!AC) throw new Error('This browser has no Web Audio');
     const ctx = new AC({ latencyHint: 'interactive' });
+    if (sink)
+      (ctx as SinkContext).setSinkId(sink).catch((err: unknown) => fail('send the sound to the output you chose', err));
     const blip = ctx.createBufferSource();
     blip.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
     blip.connect(ctx.destination);
@@ -105,6 +107,16 @@ export function ensureAudio(): Audio {
 /** Take the sound back. Before a touch it waits for one; it fails only when the sound is gone for good. */
 function resume(ctx: AudioContext): void {
   ctx.resume().catch((err: unknown) => fail('start the sound', err));
+}
+/** Whether the sound can be sent to an output of the app's choosing. */
+export const sinkable = (): boolean => typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+type SinkContext = AudioContext & { setSinkId(id: string): Promise<void> };
+/** the output chosen (output.ts); empty: the system's. Every context made is sent to it. */
+let sink = '';
+/** Send the sound to an output, by its id; empty: the system's own. */
+export async function setSink(id: string): Promise<void> {
+  if (audio) await (audio.ctx as SinkContext).setSinkId(id);
+  sink = id;
 }
 /** Whether the sound runs: its clock moves only then. iOS can leave it suspended or interrupted (another app's audio, a call) with no error, its resume never answering. */
 export const sounding = (): boolean => audio?.ctx.state === 'running';

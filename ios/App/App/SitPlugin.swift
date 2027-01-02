@@ -2,7 +2,9 @@
 // (`vibrate`); back go `problem` and `note`. The bells to come with a practice arrive with `playing`
 // (Sit) and are timed here. iOS plays haptics only with the screen on: with it off the bells sound
 // and are not felt. `model` is which iPhone this is. `deviceVolume` is how loud this device is set, and is heard again as it changes. Do Not Disturb is not an app's to set, so `doNotDisturb` is unavailable.
+// `output` is the name of what the sound goes to, said again as it changes, and `chooseOutput` opens the system's list.
 import AVFoundation
+import AVKit
 import Capacitor
 import CoreHaptics
 import Foundation
@@ -155,6 +157,8 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "doNotDisturb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "model", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceVolume", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "output", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "chooseOutput", returnType: CAPPluginReturnPromise),
     ]
     /// this device's volume, watched from the first time it is asked for
     private var loud: NSKeyValueObservation?
@@ -163,6 +167,35 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
     override public func load() {
         Felt.shared.tell = { [weak self] event, data in
             self?.notifyListeners(event, data: data, retainUntilConsumed: true)
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(routed), name: AVAudioSession.routeChangeNotification, object: nil)
+    }
+    /// What the sound goes to, as iOS names it: Speaker, or what is connected.
+    private var outputName: String {
+        AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portName).joined(separator: ", ")
+    }
+    @objc private func routed() {
+        notifyListeners("output", data: ["name": outputName])
+    }
+    @objc func output(_ call: CAPPluginCall) {
+        call.resolve(["name": outputName])
+    }
+    /// iOS opens its list only from a button of its own (AVRoutePickerView): one is put under the page, and pressed.
+    private var picker: AVRoutePickerView?
+    @objc func chooseOutput(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let page = self.bridge?.webView, let under = page.superview else {
+                return call.reject("the page is not on the screen", "internal")
+            }
+            let view = self.picker ?? AVRoutePickerView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+            self.picker = view
+            if view.superview !== under { under.insertSubview(view, belowSubview: page) }
+            guard let button = view.subviews.compactMap({ $0 as? UIButton }).first else {
+                return call.reject("iOS’s output button has changed, and was not found. Use Control Center", "internal")
+            }
+            button.sendActions(for: .touchUpInside)
+            call.resolve()
         }
     }
 

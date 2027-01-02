@@ -769,6 +769,10 @@ by are in review/sky. **Colours, faces and marks are said here and nowhere else.
   volumes are behind the speaker, called Volumes: they stay until the speaker, a tap on the sky, or Escape. The same speaker is on the practice's page (`studio/volumes.ts`, one part for
   both), so they can be set before Play; with them up, the page is as the player is, Play standing where Pause does. While nothing plays (there, or the player paused
   or ended) a slider let go gives a sample: the practice's own first bell for 1.5 s and a fade, 3 s of its breath or its heart, or one vibration. A practice that plays is its own sample.
+- **Output** (Shawn, 2027-01-01; `src/output.ts`): under the volumes, where this device's sound goes, as the system names it (Speaker, a pair of
+  headphones, hearing aids). On a phone a tap opens the system's own list, and the phone moves the sound; in the computer app it is a list, **System default**
+  first, kept on that computer, and sent again to every audio context made. One that goes away is said, and the sound goes to the system's own until it is
+  back. In a browser there is no Output: it names the outputs only to a page allowed the microphone, and the privacy page says this app asks for none.
 - **The volume hint** (Shawn, 2027-01-01; iPhone 12 and later, and the SE of 2022): while the speaker is gold and crossed, the black of the phone's
   edge swells in beside its real Volume Up button, with a small gold speaker in it. It swells once more, rests, and goes back in as the volume
   comes up. It turns with the phone. Apple does not tell an app where the button is, so each model's place is written in `src/volume-hint.ts`, from

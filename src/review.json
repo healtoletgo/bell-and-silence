@@ -21,6 +21,12 @@
           "judge": "Is 5 seconds right to begin with? Should each practice have its own?"
         },
         {
+          "name": "Where the sound goes",
+          "what": "Behind the speaker, under the volumes, Output says where the sound is going: the phone, headphones, hearing aids. On a phone a tap opens the phone's own list. In the computer app you choose from the computer's outputs, and it remembers. A web browser does not offer it: it would have to ask for your microphone first, and the app promises never to.",
+          "look": [["Open any practice", "https://bell.healtoletgo.com/"]],
+          "judge": "On your phone with hearing aids or headphones connected: are they named, and does choosing move the sound?"
+        },
+        {
           "name": "Where the volume button is",
           "what": "On an iPhone with its volume all the way down, a practice that would be missed for it shows more than the gold speaker: the black edge of the phone swells in right beside its real Volume Up button. It goes back as you turn the volume up, and it moves to the right edge when the phone is turned. Android phones do not have it yet: no maker says where its buttons are.",
           "look": [["Open any practice", "https://bell.healtoletgo.com/"]],

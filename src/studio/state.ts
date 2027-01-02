@@ -19,6 +19,7 @@ const KEPT = [
   'bellsilence.health.writing',
   'bellsilence.library.v1',
   'bellsilence.objects.v1',
+  'bellsilence.output',
   'bellsilence.quiet',
   'bellsilence.removed',
   'bellsilence.renamed.v7',

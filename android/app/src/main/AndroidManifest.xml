@@ -172,6 +172,10 @@
 
     <!-- Health Connect, and the names of the apps whose sessions it gives -->
     <queries>
+        <!-- Android 12 and 13: the system's list of where the sound can go -->
+        <intent>
+            <action android:name="com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG" />
+        </intent>
         <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />

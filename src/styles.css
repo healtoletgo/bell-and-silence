@@ -2355,6 +2355,8 @@ li.led > .rmore {
   bottom: 0;
   z-index: 3;
   width: auto;
+  /* a fieldset is else as wide as its longest name */
+  min-width: 0;
   max-width: none;
   margin: 0;
   display: flex;
@@ -2631,23 +2633,23 @@ li.led > .rmore {
   transform: translateX(-50%);
   text-wrap: balance;
 }
-/* under Duration, inside the arc: the warm-up, quieter than it; a select lies over it, and opens the system's choices */
-.warmup {
-  position: absolute;
-  top: 118px;
-  left: 50%;
-  translate: -50% 0;
+/* a choice said in a line (choice.ts): a select lies over it, and opens the system's list */
+.choice {
+  position: relative;
   height: 44px;
   padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
   font-size: var(--t-small);
   color: var(--ink);
   white-space: nowrap;
-  border-radius: 12px;
+  cursor: pointer;
 }
-.warmup > select {
+.choice > select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2655,20 +2657,40 @@ li.led > .rmore {
   opacity: 0;
   cursor: pointer;
 }
-.warmup:focus-within:has(:focus-visible) {
+.choice:focus-within:has(:focus-visible) {
   outline: 2px solid var(--select);
 }
-.warmtime {
-  font-weight: 600;
-}
-.warmup svg {
+.choice svg {
   display: block;
   width: 16px;
   height: 16px;
   margin-left: -3px;
 }
-.pstart:has(> :is(.fielderr, .pshort, .presume)) > .warmup {
+.chosen {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+/* under Duration, inside the arc: the warm-up, quieter than it */
+.pstart > .choice {
+  position: absolute;
+  top: 118px;
+  left: 50%;
+  translate: -50% 0;
+}
+.pstart:has(> :is(.fielderr, .pshort, .presume)) > .choice {
   visibility: hidden;
+}
+/* under the volumes: where the sound goes */
+.psession > .choice {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: 0 auto;
+  color: var(--on-scene);
+}
+.psession[data-up] > .choice {
+  pointer-events: auto;
 }
 /* in the warm-up's place while it is offered: Resume, once a practice was ended early */
 .presume {
@@ -3930,10 +3952,10 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     height 0.4s ease,
     margin 0.4s ease;
 }
-.practice :is(.pfigure, .pstart > .prop, .warmup, .pshort, .presume) {
+.practice :is(.pfigure, .pstart > .choice, .pstart > .prop, .pshort, .presume) {
   transition: opacity 0.4s ease;
 }
-.practice.sounding :is(.pfigure, .pstart > .prop, .warmup, .pshort, .presume, .fielderr) {
+.practice.sounding :is(.pfigure, .pstart > .choice, .pstart > .prop, .pshort, .presume, .fielderr) {
   opacity: 0;
   visibility: hidden;
 }
