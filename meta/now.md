@@ -1,7 +1,7 @@
 # Where Bell & Silence stands
 
 The handoff for whoever works here next: one file, kept true as the work goes on. This repository is
-public, so no keys and nothing private. Last written 2027-01-01.
+public, so no keys and nothing private. Last written 2027-01-02.
 
 ## In hand (2027-01-01)
 
@@ -13,6 +13,8 @@ public, so no keys and nothing private. Last written 2027-01-01.
   app, are mended. Riven: testers yes, on conditions; the public not yet.
 - **Updating build 597 (what testers have) with data in it lost nothing,** on an Android emulator (release build) and an iPhone simulator: exports
   before and after are the same. Not yet done on real phones.
+- **A review with fresh eyes, 2027-01-02** (`review/fresh/`, build 835): 37 findings, seven of them choices that wait for Shawn. Nothing in it is mended yet.
+  First: Space starts a sit over (`player.ts`, the page beneath stays live), one draft for every new practice (`edit.ts` `openNew`), cut names in Session.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.

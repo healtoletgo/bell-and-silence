@@ -97,3 +97,5 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | vesper | Opus | three designs for the messages (toasts) | 186,346 | 31 | 730 s | published for Shawn to pick |
 | 2027-01-01 | orin | Opus | messages that ask for less, before they were built | 57,146 | 6 | 51 s | build, with seven changes, six taken |
 | 2027-01-01 | orin | Opus | the volume hint, Output and the warm-up, before they were built | 76,396 | 9 | 75 s | the hint built with its changes |
+| 2027-01-02 | vesper | Opus | fit and finish of build 835, with fresh eyes | 299,773 | 95 | 1580 s | 18 findings, on /review/fresh/ |
+| 2027-01-02 | general | Opus | ten tasks walked as six people, build 835 | 229,936 | 84 | 2288 s | 19 findings, on /review/fresh/ |

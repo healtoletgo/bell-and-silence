@@ -1,10 +1,16 @@
 {
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "parts": [
     {
       "title": "Live now",
       "about": "On the website, and in the next builds of the apps.",
       "items": [
+        {
+          "name": "A review with fresh eyes",
+          "what": "Two reviewers who had never seen the app: one walked through ten tasks as six kinds of people, one looked at how well it is made. What they found has pictures, what would mend it, and my view.",
+          "look": [["Read it", "https://bell.healtoletgo.com/review/fresh/"]],
+          "judge": "The seven questions under Your choices."
+        },
         {
           "name": "Messages that ask for less",
           "what": "One dark shape as large as its words. A confirmation goes by itself or by a tap; with Undo or Resume a fine line runs out; a failure is a card that stays. What the screen already shows is no longer said, a wrong duration is said under its field, and what is not about the practice waits until you leave it. A practice you end early offers Resume on its own page until you play another.",
@@ -281,6 +287,10 @@
     ["Sky is the app's look", "Agreed, with the notes under each practice kept to its own page."]
   ],
   "waits": [
+    [
+      "A review with fresh eyes",
+      "Two reviewers who had never seen the app went through it on 2 January. Seven choices are yours, each with what I would do: new practices, the end of a sit, past sits, the size of the words, a sit with no end, Get the app, and a bell’s Modes. It is the first thing under Live now."
+    ],
     [
       "iPhone testers from outside",
       "TestFlight needs an outside group, and Apple must review a build before anyone else can install it. That needs your yes."
