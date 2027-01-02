@@ -7,9 +7,9 @@
       "items": [
         {
           "name": "Volumes before you begin, and a practice with no end",
-          "what": "The speaker is on a practice's page too, across from Edit. While nothing plays, a slider let go gives a short sample: a bell, a breath, a heartbeat or one vibration. A practice set to ∞ has the same arc, as its first two hours, and the line goes on past the horizon in fading dots. In the editor, notes open to their whole length when tapped; held short, the last line fades. Home pulled past its end shows land, not sky.",
+          "what": "The speaker is on a practice's page too, at the right, where the player has it; Edit is across from it, at the left. While nothing plays, a slider let go gives a short sample: a bell, a breath, a heartbeat or one vibration. A practice set to ∞ has the same arc, as its first two hours, and the line goes on past the horizon in fading dots. In the editor, notes open to their whole length when tapped; held short, the last line fades. Home pulled past its end shows land, not sky.",
           "look": [["Open any practice", "https://bell.healtoletgo.com/"]],
-          "judge": "Are the samples long enough to judge by? Do the dots say that it does not end? Would you rather have the speaker at the right, where the player has it, and Edit at the left?"
+          "judge": "Are the samples long enough to judge by? Do the dots say that it does not end?"
         },
         {
           "name": "When the device's own volume is off",

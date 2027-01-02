@@ -746,7 +746,7 @@ by are in review/sky. **Colours, faces and marks are said here and nowhere else.
   does; too short for a line, it is a dot. Its bells stand where they ring, hollow when chance decides that bell's time (src/studio/ringing.ts). Its shape is its scene's horizon, level in Space; a breathing practice's waves are texture, not time. **A bell's line**
   is its strike and its sound dying away: lower, longer waves; longer ringing, a longer line. A screen reader hears "4 bells",
   "bells by chance", or "bells" for one with no end. A line that cannot be drawn says why, in its row.
-- **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, Edit, and across from Edit the speaker (below).
+- **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, the speaker at the right, where the player has it (below), and Edit across from it.
   A practice with no end has the same arc (Shawn, 2027-01-01): it is its first two hours, and at the horizon the line goes on down in dots, each fainter and further on.
   Bells too many for their size are drawn smaller, never run together. On a screen narrower than the arc it is drawn smaller, its ends still on it.
 - **Land goes on:** Home pulled up past its end shows land there, not sky.

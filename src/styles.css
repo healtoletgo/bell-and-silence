@@ -2604,7 +2604,7 @@ li.led > .rmore {
 }
 .pedit {
   position: absolute;
-  right: 16px;
+  left: max(16px, env(safe-area-inset-left, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }
 @media (max-width: 385px) {
@@ -2618,6 +2618,10 @@ li.led > .rmore {
   }
   .pstart {
     padding: 6px 0 max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  /* in the right half, clear of the notch: its room there would push Edit into Play */
+  .pedit {
+    left: 16px;
   }
   .pplay > .play {
     width: 52px;
@@ -3722,12 +3726,8 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   text-align: center;
   text-wrap: balance;
 }
-/* on a practice's page the speaker is across from Edit; its sliders up, the page is as the player is: Play where
-   Pause stands, and no arc or duration behind them */
-.practice > .psound {
-  right: auto;
-  left: max(16px, env(safe-area-inset-left, 0px));
-}
+/* a practice's page with its sliders up is as the player is: Play where Pause stands, and no arc or duration
+   behind them; the speaker is at the same place in both, and Edit across from it */
 .practice .pplay > .play {
   transition:
     top 0.4s ease,
