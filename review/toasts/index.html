@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Bell &amp; Silence: messages, three designs</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Bell &amp; Silence: messages, four designs</title>
 <script>document.documentElement.className=matchMedia('(prefers-color-scheme:dark)').matches?'night':'day'</script>
 <style>
 @font-face{font-family:Alegreya;font-weight:400;font-display:swap;src:url(fonts/alegreya-latin-ext-400-normal.woff2)}
@@ -126,6 +126,26 @@ button{font:inherit;color:inherit}
 .pill .reason{margin-top:2px}
 .pill .f{display:flex;flex-wrap:wrap;margin:0 0 4px -12px}
 
+/* 4. only what it needs: one dark object, as wide and as high as its words; time is drawn only where a chance runs out */
+.small{max-width:min(440px,100%);--ink:#eef1f8;--muted:#a9b2cb;--select:#7fd0e6;--warn:#ff9f7a;--verdigris:#8fd3c0;--line:#4a5788;color-scheme:dark}
+.small .c{position:relative;background:#1a2342;border-radius:22px;box-shadow:inset 0 0 0 1px #3a4470,0 6px 18px rgba(5,9,22,.28);padding:0 20px;overflow:hidden}
+.small .r{display:flex;align-items:center}
+.small .t{min-width:0;padding:9px 0 10px;font:400 calc(18px*var(--k))/1.4 var(--f-body);text-wrap:pretty}
+.small .a{padding:0 12px;display:inline-flex;align-items:center}
+.small .r .a{margin-right:-14px;padding:0 14px 0 18px}
+.small .l{position:absolute;left:20px;right:20px;bottom:5px;height:1.5px}
+.small .run{position:absolute;inset:0;background:#7f92c4;border-radius:1px;transform-origin:0 0}
+.small:is(.more,.failure) .c{border-radius:20px;padding:5px 4px 4px 20px}
+.small:is(.more,.failure) .r{align-items:flex-start}
+.small:is(.more,.failure) .b{flex:1;min-width:0;padding-top:7px}
+.small.more .t{padding:0}
+.small .h{font:500 calc(20px*var(--k))/1.3 var(--f-read);color:var(--warn);text-wrap:balance}
+.small .reason{margin-top:3px}
+.small .f{display:flex;flex-wrap:wrap;margin-left:-12px}
+/* what is said at all */
+.says{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:20px}
+.says h3{font-size:20px;margin-bottom:6px}.says ul{margin:0;padding-left:1.1em}.says li{margin-bottom:6px}
+
 table{border-collapse:collapse;width:100%;margin-top:20px}
 th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);font-weight:400;vertical-align:top}
 thead th,tbody th{font-weight:500}
@@ -134,12 +154,12 @@ ul.q b{font:500 20px/1.25 var(--f-read);display:block;margin-bottom:4px}
 .scroll{overflow-x:auto}td{white-space:nowrap}
 #broke{color:var(--warn)}
 @media (max-width:1100px){.top{grid-template-columns:minmax(0,1fr)}.kinds{grid-template-columns:repeat(2,minmax(0,393px))}.kinds>div:not(.crop){grid-column:1/-1}.now figure{grid-column:span 6}.now .tall{grid-column:span 6;grid-row:auto;max-width:300px}}
-@media (max-width:700px){.w{padding-top:20px}section{margin-top:68px}.now{display:flex;flex-direction:column}.now .tall{max-width:none;width:72%}.kinds{grid-template-columns:minmax(0,1fr);gap:14px}.kinds>div:not(.crop){margin-top:16px}.duo{overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 8px;gap:12px}.phone{scroll-snap-align:center}ul.q{grid-template-columns:1fr}}
+@media (max-width:700px){.says{grid-template-columns:1fr}.w{padding-top:20px}section{margin-top:68px}.now{display:flex;flex-direction:column}.now .tall{max-width:none;width:72%}.kinds{grid-template-columns:minmax(0,1fr);gap:14px}.kinds>div:not(.crop){margin-top:16px}.duo{overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 8px;gap:12px}.phone{scroll-snap-align:center}ul.q{grid-template-columns:1fr}}
 </style></head><body><div class="w">
 <header><p class="quiet">Bell &amp; Silence, drawn on January 1, 2027. Nothing here is built.</p>
-<h1>A message should look as if it belongs to the sky it stands on</h1>
-<p>The app’s messages work, but they are plain white boxes, and the short ones are badly laid out. Here are three designs, each a different idea. They are live: press a kind of message, watch it come, hold it, close it.</p>
-<p><b>I would build the first, “On a line”.</b> A practice in this app is already a name standing on a line as long as it lasts. A message can be the same: words on a line that runs out.</p>
+<h1>A message should ask for as little attention as it can</h1>
+<p>The app’s messages work, but they are plain white boxes, and the short ones are badly laid out. Here are four designs. They are live: press a kind of message, watch it come, hold it, put it away.</p>
+<p><b>Build the fourth, “Only what it needs”.</b> This page first had three, and recommended “On a line”. A review of it found that it cared more for how a message suits the scene than for how little it disturbs, and proposed the fourth. That is right, and it stands first here.</p>
 <p id="broke" role="alert" hidden></p></header>
 
 <section id="now"><h2>Now</h2><p>Real pictures of the app, 393 px wide, by day. The sizes were measured in the running page; the messages were raised by hand.</p>
@@ -155,17 +175,25 @@ ul.q b{font:500 20px/1.25 var(--f-read);display:block;margin-bottom:4px}
 <div id="options"></div>
 
 <section id="rec"><h2>What I recommend</h2>
-<p><b>Build 1, On a line.</b> It is the only one whose clock is already a word of this app: a line is as long as the thing lasts. Words and Close keep one place in every kind, and a failure is the same card with a line that does not run. A short message takes 66 px where it takes 94 now. A long one and a failure grow by about 27 px, for larger words and real buttons.</p>
-<p>2 is the most beautiful over the player and the least sure on lists. 3 is the smallest and the easiest to build, but any app could have it.</p>
-<div class="scroll"><table><thead><tr><th>Measured at 393 px</th><th>Now</th><th>1. On a line</th><th>2. In mist</th><th>3. A dark pill</th></tr></thead><tbody id="sizes"></tbody></table></div>
+<p><b>Build 4, Only what it needs.</b> A short message is the smallest of all, and nothing on it moves. Only a chance that runs out, as Undo does, has a line that runs out. A failure is the same object with room for its heading, its reason and what to do.</p>
+<p>1 draws a line that runs out under every message, and so hurries you over things that need no answer. 2 is beautiful, and belongs to what a practice says, not to what the app says: its passages could have it. 3 is nearly as small as 4, but its rim makes a button of the whole message.</p>
+<div class="scroll"><table><thead><tr><th>Measured at 393 px</th><th>Now</th><th>1. On a line</th><th>2. In mist</th><th>3. A dark pill</th><th>4. Only what it needs</th></tr></thead><tbody id="sizes"></tbody></table></div>
 <p class="quiet" style="margin-top:12px">Least contrast is the lowest of all words against what is right behind them, by day and by night. 4.5 is needed. The heights of 2 include its soft edges.</p></section>
 
-<section id="ask"><h2>Separate questions</h2><ul class="q">
-<li><b>Home’s own +</b>Home scrolls under a message, so a failure can lie over the + beside Bells. This is so now and in all three designs. Should Home get extra room at its end while a message is up, so the + can always be scrolled clear?</li>
-<li><b>A card that is always dark over the player</b>In all three designs, a message over the player’s dark scene wears the night’s colours, by day too. May it?</li>
-<li><b>Copy, with its word</b>Now Copy is only a sign, and Report beside it is a word. I drew both as words, since there is room. Keep it so?</li></ul></section>
+<section id="ask"><h2>Whether to say it at all</h2><p>The best message is sometimes none. These are the app’s own messages, sorted by what they are for.</p>
+<div class="says">
+<div><h3>Say nothing: the screen shows it</h3><ul><li>“Undone: …”, when what was undone is on the screen again</li><li>“Your other device disconnected”, as its row goes</li><li>“Apple Health disconnected”, as its row goes</li><li>“Your other device joined”, on the page that shows it joining</li></ul></div>
+<div><h3>Say it where it happened</h3><ul><li>“Type a length such as 12m”: beside the field</li><li>“That is too long: a length can be at most 24h”: beside the field</li><li>“A bell needs at least one partial”: beside the bell’s parts</li></ul></div>
+<div><h3>A message, and no more</h3><ul><li>“Saved Evening sit.json”: the file went somewhere else</li><li>“This is Evening sit 2, a copy”: two pages look the same</li><li>“The sound had stopped. It was started again”</li></ul></div>
+<div><h3>A message that waits for you</h3><ul><li>“Deleted Evening sit. Undo”: and Undo stays at the top of Home after it</li><li>“Stopped at 4m:10s. Resume”: see the questions below</li><li>Every failure, until you close it</li></ul></div>
+</div>
+</section>
+<section><h2>Separate questions</h2><ul class="q">
+<li><b>Resume should outlive its message</b>End a practice early and “Stopped at 4m:10s. Resume” is the only way back into it. After 8 seconds it is gone. Should the practice’s own page offer Resume until you play something else?</li>
+<li><b>Quiet during a practice</b>“Your Studio iPad has a newer Bell &amp; Silence” can come up in the middle of a sit. Should whatever is not about the practice itself wait until it ends?</li>
+<li><b>Home’s own +</b>A failure can lie over the + beside Bells. The review says yes to extra room at Home’s end while one is up, so the + can be scrolled clear. Agreed?</li></ul></section>
 
-<section><h2>How it was drawn, and what was not checked</h2><p>The grounds are pictures of the real app. The messages over them are drawings in code, with words from the app and made-up names. A short or long message closes when its time is up, and waits under a mouse, a finger or the keyboard. In the drawings Undo and Open Sync only close the message, and Report opens nothing. If your device asks for less motion, each one simply fades.</p><p>Not checked: a real phone, Safari, a screen reader, a phone on its side, and scenes other than Rolling hills.</p></section>
+<section><h2>How it was drawn, and what was not checked</h2><p>The grounds are pictures of the real app. The messages over them are drawings in code, with words from the app and made-up names. A short or long message closes when its time is up, and waits under a mouse, a finger or the keyboard. In the fourth, a tap on a message’s words puts it away. In the drawings Undo and Open Sync only close the message, and Report opens nothing. If your device asks for less motion, each one simply fades.</p><p>Not checked: a real phone, Safari, a screen reader, a phone on its side, and scenes other than Rolling hills.</p></section>
 </div>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -199,6 +227,13 @@ const GROUNDS = {
   player: { name: 'The player', clear: 164, foot: 96 },
 };
 const OPTIONS = [
+  {
+    id: 'small', name: '4. Only what it needs',
+    say: 'One dark object, as wide and as high as its words, the same by day and by night. A confirmation is its words and nothing else: no Close, no clock. With Undo or Resume it has a fine line that runs out, for the chance does. A long message and a failure grow into a card, with Close.',
+    good: 'It takes the least room and the least notice. Time is drawn only where time matters.',
+    cost: 'A short message has no button to close it: it goes by itself, or by a tap on its words. By day it is a dark spot on a light page.',
+    move: 'It fades in where it stands, rising 4 px, in a fifth of a second. Nothing unfolds.',
+  },
   {
     id: 'line', name: '1. On a line',
     say: 'Words stand on a line, as a practice’s name does on Home. The line is the time left: it shortens toward its start, and when it is gone so is the message. A failure’s line is whole and does not run.',
@@ -246,6 +281,13 @@ function message(id, kind, ground) {
     if (ground === 'home') m.classList.add('ground');
     if (ground === 'player') m.classList.add('air');
     m.innerHTML = failed ? `${said}<div class="f">${acts}${x}</div>` : `${said}<div class="f"><i class="run"></i>${act}${x}<i class="run"></i></div>`;
+  } else if (id === 'small') {
+    const more = k.words.length > 40 && !failed;
+    if (more) m.classList.add('more');
+    m.innerHTML =
+      failed || more
+        ? `<div class="c"><div class="r"><div class="b">${said}</div>${x}</div><div class="f">${failed ? acts : act}</div>${failed ? '' : '<div class="l"><i class="run"></i></div>'}</div>`
+        : `<div class="c"><div class="r">${said}${act}</div>${act ? '<div class="l"><i class="run"></i></div>' : ''}</div>`;
   } else {
     if (k.words.length > 40) m.classList.add('tallw');
     m.innerHTML = `<div class="c"><svg class="edge" aria-hidden="true"><rect/>${failed ? '' : '<rect class="run" pathLength="100"/>'}</svg>${
@@ -263,6 +305,7 @@ function clocks(m, ms) {
 function move(m, into) {
   const play = (e, frames, o) => e.animate(into ? frames : [...frames].reverse(), { fill: 'both', ...o });
   if (less.matches) return play(m, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  if (m.classList.contains('small')) return play(m, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: into ? 200 : 160, easing: 'ease-out' });
   const ease = into ? 'cubic-bezier(.2,.8,.25,1)' : 'cubic-bezier(.5,0,.8,.4)';
   const c = $('.c', m);
   if (m.classList.contains('line')) {
@@ -298,7 +341,10 @@ function show(at, id, kind, ground, say) {
   move(m, true);
   m.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b) {
+      if (id === 'small' && !KINDS[kind].head) leave();
+      return;
+    }
     if (b.matches('.cp')) {
       navigator.clipboard.writeText(`${KINDS[kind].head}: ${KINDS[kind].words}`).then(
         () => {
@@ -312,7 +358,10 @@ function show(at, id, kind, ground, say) {
   });
   if (KINDS[kind].head) return;
   const words = KINDS[kind].words;
-  time = clocks(m, Math.max(KINDS[kind].act ? 8000 : 3200, words.length * 60));
+  const ms = Math.max(KINDS[kind].act ? 8000 : 3200, words.length * 60);
+  time = clocks(m, ms);
+  // no line to be seen: the same clock, undrawn
+  if (!time.length) time = [m.animate([{}, {}], { duration: ms })];
   time[0].onfinish = leave;
   const holds = new Set();
   const hold = (why, on) => {
@@ -419,10 +468,10 @@ for (const o of OPTIONS) {
   $('#options').append(s);
 }
 const SIZES = [
-  ['A short message, high', '94 px', '66 px', '141 px', '48 px'],
-  ['A long one', '146 px', '172 px', '209 px', '121 px'],
-  ['A failure', '140 px', '167 px', '206 px', '139 px'],
-  ['Least contrast of its words', '6.4', '6.4', '5.8', '9.2'],
+  ['A short message, high', '94 px', '66 px', '141 px', '48 px', '44 px'],
+  ['A long one', '146 px', '172 px', '209 px', '121 px', '110 px'],
+  ['A failure', '140 px', '167 px', '206 px', '139 px', '139 px'],
+  ['Least contrast of its words', '6.4', '6.4', '5.8', '9.2', '7.7'],
 ];
 $('#sizes').innerHTML = SIZES.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
 </script></body></html>
