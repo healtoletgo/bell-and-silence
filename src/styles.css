@@ -2020,8 +2020,8 @@ body.dragging {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 14px 0 8px;
+  gap: 6px;
+  padding: 0 14px 0 2px;
 }
 li:not(.led) > .ritem {
   padding-left: 12px;
@@ -2035,7 +2035,7 @@ li:not(.led) > .ritem {
   background: var(--between);
 }
 .rows > li.led:not(:last-child)::after {
-  margin-left: 60px;
+  margin-left: 52px;
 }
 .ritem > .ract {
   flex: none;
@@ -2049,7 +2049,7 @@ li:not(.led) > .ritem {
   min-height: 60px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 10px 0 9px;
   background: none;
   border: 0;
@@ -2135,7 +2135,24 @@ button.ropen:disabled {
   padding: 0 20px 12px 12px;
 }
 li.led > .rmore {
-  padding-left: 60px;
+  padding-left: 52px;
+}
+/* A sign belongs to the name, so it stands on the name's line (25px, 10px down) and not half way down what
+   is under it; a sign's middle is 24px in from the ground's edge, before the name and at the row's end */
+.ropen:has(.rline, .rsay) > :is(.rlead, .rchev) {
+  align-self: flex-start;
+  height: 25px;
+}
+.rchev {
+  display: grid;
+  place-items: center;
+}
+.ritem:has(.rline, .rsay) > :is(.ract, .iconbtn.rtail) {
+  align-self: flex-start;
+  margin-top: 1px;
+}
+.ritem > .iconbtn.rtail {
+  margin-right: -12px;
 }
 .cnotes {
   display: -webkit-box;
