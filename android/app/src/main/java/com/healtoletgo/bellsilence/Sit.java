@@ -86,7 +86,7 @@ final class Sit {
         }
         if (s.has("picture")) picture(s.isNull("picture") ? null : s.getString("picture"));
         if (s.has("quiet")) quiet = s.getBoolean("quiet");
-        double lead = s.has("lead") ? number(s.opt("lead"), "lead", 0, 5) : 0;
+        double lead = s.has("lead") ? number(s.opt("lead"), "lead", 0, 61) : 0;
         keepQuiet(context, session, lead);
         // a bell struck as the practice completes still sounds, and is still felt
         if (session.is("playing")) Felt.schedule(context, strikes, session.at / 1000.0, lead);

@@ -3103,6 +3103,10 @@ either side of it:
 - **Again** keeps the ended play (as Done would) and starts a new one.
 - While paused or ended, Esc and Back do nothing (they never choose for you; Back puts its entry
   back).
+- **Warm-up** (Shawn, 2027-01-01; `studio/warm-up.ts`): quiet between Play and the start of a practice, to settle in, 5 s unless changed (off to 1 minute),
+  chosen under Duration. One for every practice, kept on the device. It is before the practice: not in the score, its time or its session. It is counted
+  down on the disc where Pause will stand, with **Back** alone, as in Preparing. Every start from the beginning has it (Again, a link, a widget), never
+  Resume or a preview. In the code it is the player's `lead`. A practice started on the watch has none yet: the watch has its own player.
 - **Preparing** (before the first sound), nothing has played: **Back** alone, keeping nothing, so a
   practice that never starts cannot trap you.
 - A **preview** (a part played from its sheet) is never kept: paused or ended it shows **Back**

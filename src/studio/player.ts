@@ -41,6 +41,7 @@ import { baseOf, durationOf, needsText, root, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
 import { ui } from './ui.ts';
 import { hushSample, type Sounds, soundsOf, type Volumes, volumesFor } from './volumes.ts';
+import { warmUp } from './warm-up.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
 interface Stretch {
@@ -61,6 +62,8 @@ interface Stretch {
   again: boolean;
   /** its sound is called running, but the clock stands still */
   frozen: boolean;
+  /** it began with a warm-up: until its first instant the practice has not started */
+  warm: boolean;
   /** begun again by watchClock, which does so once: after that it is a tap's */
   remade: boolean;
 }
@@ -93,11 +96,13 @@ function unstick(p: Playing, tapped = true): void {
   const r = p.stretch;
   if (!r) return;
   const at = posOf(p);
+  // what is left of a warm-up is still to come
+  const lead = warming(p) ? Math.max(LEAD, r.t0 + r.at - B.now()) : LEAD;
   endStretch(p, 0);
   // the body's sound was built on the old context: let it go, the next step builds it on the new one
   p.body.hush();
   B.restartAudio();
-  playFrom(p, at, LEAD, tapped);
+  playFrom(p, at, lead, tapped, r.warm);
 }
 type State = 'preparing' | 'playing' | 'paused';
 interface Playing {
@@ -299,8 +304,17 @@ async function openPlayer(from: Left): Promise<void> {
     }
   }, 250);
   p.hiddenTick = window.setInterval(breatheHidden, 100);
-  playFrom(p, from.at, LEAD);
+  if (from.at === 0) begin(p);
+  else playFrom(p, from.at, LEAD);
 }
+/** From the start: a warm-up first, when the practice is remembered (a preview is heard at once). */
+function begin(p: Playing): void {
+  const s = p.remember ? warmUp() : 0;
+  playFrom(p, 0, Math.max(LEAD, s), false, s > 0);
+}
+/** In its warm-up: Play was pressed, and the practice has not started. */
+const warming = (p: Playing): boolean =>
+  p.state === 'playing' && !!p.stretch?.warm && B.now() < p.stretch.t0 + p.stretch.at;
 
 /** Tell the shell (the Lock Screen) where the session is. */
 function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number, lead = 0): void {
@@ -328,12 +342,13 @@ function feelAgain(p: Playing): void {
  * Play from a position: every bell at or after it goes on the audio clock now (timers in a
  * hidden tab may be throttled, the clock is not); sound files are started a little ahead.
  */
-function playFrom(p: Playing, at: number, lead: number, again = false): void {
+function playFrom(p: Playing, at: number, lead: number, again = false, warm = false): void {
   // a stretch begun afresh (not again after a stuck one) may say it is stuck once more
   if (!again) p.toldStuck = false;
   // remembered: the session opens at its first stretch; a later one reaches where it was, then begins
   if (p.remember) {
-    const now = Date.now();
+    // it is practised from when the practice starts: a warm-up is not part of it
+    const now = Date.now() + (warm ? lead * 1000 : 0);
     record(
       p,
       p.session
@@ -357,6 +372,7 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
     began: performance.now(),
     again,
     frozen: false,
+    warm,
     remade: false,
   };
   p.stretch = r;
@@ -438,7 +454,9 @@ function endStretch(p: Playing, fade: number): void {
 }
 
 // ---------- pause ----------
-const canPause = (p: Playing): boolean => p.state !== 'preparing';
+/** Nothing of it has played: it is prepared, or warming up. Back alone leads out, and nothing is kept. */
+const notStarted = (p: Playing): boolean => p.state === 'preparing' || warming(p);
+const canPause = (p: Playing): boolean => !notStarted(p);
 /** Played through: the one button now starts it again. */
 const done = (p: Playing): boolean => p.state !== 'paused' && posOf(p) >= p.L.length;
 /** Pause: hold the position and hush. Resume: play on from it. At the end: from the start again. */
@@ -453,7 +471,7 @@ function togglePause(): void {
     p.session = null;
     p.prior = null;
     p.wrote = false;
-    playFrom(p, 0, LEAD);
+    begin(p);
   } else if (p.state === 'paused') playFrom(p, p.held, LEAD);
   else {
     p.held = posOf(p);
@@ -476,7 +494,7 @@ export function press(to: Wanted): void {
 export function openSession(): (Open & { name: string }) | null {
   const p = player;
   if (!p) return null;
-  const state = p.state === 'preparing' ? p.state : done(p) ? 'ended' : p.state;
+  const state = p.state === 'preparing' || warming(p) ? 'preparing' : done(p) ? 'ended' : p.state;
   return { id: p.id, name: K.displayName(S, p.id), state };
 }
 /** Keep the open play as Done would, before another takes its place. */
@@ -491,8 +509,21 @@ function renderControls(): void {
   const pause = $('pPause');
   const ended = !!p && done(p);
   const label = ended ? 'Again' : p?.state === 'paused' ? 'Resume' : 'Pause';
+  // a warm-up is counted down where Pause will stand
+  const count = p?.stretch && warming(p) ? String(Math.ceil(p.stretch.t0 + p.stretch.at - B.now())) : '';
+  if ((pause.dataset['count'] ?? '') !== count) {
+    if (count) {
+      pause.dataset['count'] = count;
+      pause.title = `Starts in ${K.fmtSeconds(Number(count))}`;
+      pause.setAttribute('aria-label', pause.title);
+      pause.textContent = count;
+    } else {
+      delete pause.dataset['count'];
+      pause.title = '';
+    }
+  }
   // only what changed is written (this runs every frame)
-  if (pause.title !== label) {
+  if (!count && pause.title !== label) {
     pause.title = label;
     pause.setAttribute('aria-label', label);
     pause.innerHTML = ICONS[ended ? 'restart' : label === 'Pause' ? 'pause' : 'play'];
@@ -500,7 +531,7 @@ function renderControls(): void {
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
   // paused or ended, the way out is two words round the disc (a preview keeps nothing: Back only);
   // preparing, nothing has played, so Back alone (a practice that never starts must not trap you)
-  const preparing = p?.state === 'preparing';
+  const preparing = !!p && notStarted(p);
   const out = !!p && (preparing || p.state === 'paused' || ended);
   const left = $('pLeft');
   const right = $('pRight');
@@ -586,7 +617,9 @@ function isComplete(p: Playing, t: number): boolean {
 }
 /** The body, guided by the breath the practice has reached, moved on by `dt` (it is heard as it moves). */
 function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step']> {
-  const bi = lastAt(p, t, 'breath');
+  // a warm-up is quiet: no breath or heart leads yet
+  const warm = warming(p);
+  const bi = warm ? -1 : lastAt(p, t, 'breath');
   // once the practice is complete the breath settles, and the breath and the heart fall quiet with the stage
   const complete = isComplete(p, t);
   // told here, not in drawing: a hidden page draws nothing, but the Lock Screen must still hear it
@@ -595,7 +628,7 @@ function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step'
     tell(p, 'complete', p.L.length || 0);
   }
   const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
-  const hi = lastAt(p, t, 'heart');
+  const hi = warm ? -1 : lastAt(p, t, 'heart');
   const heartId = hi >= 0 && !complete ? (p.L.events[hi]?.id ?? '') : null;
   p.body.guide({
     breath: breathId ? K.breathOf(S, breathId) : null,
@@ -651,7 +684,8 @@ function drawPlayer(nowMs: number): void {
       }
     if (clock >= p.drawn) p.drawn = clock + 1e-9;
   }
-  const showing = lastAt(p, t, 'text');
+  // the words at its start come as it starts
+  const showing = notStarted(p) ? -1 : lastAt(p, t, 'text');
   if (showing !== p.showing) showText(p, showing);
   // the controls change as the position passes the closing and the end
   renderControls();
@@ -885,7 +919,7 @@ export function installPlayer(): void {
   $('pLeft').addEventListener('click', () => {
     const p = player;
     if (!p) return;
-    if (!p.remember || p.state === 'preparing') return leaveBy('done');
+    if (!p.remember || notStarted(p)) return leaveBy('done');
     discarding.tap();
   });
   // any other tap or key in the player puts Discard back as it was

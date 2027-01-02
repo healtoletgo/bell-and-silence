@@ -2631,7 +2631,46 @@ li.led > .rmore {
   transform: translateX(-50%);
   text-wrap: balance;
 }
-/* under Duration, inside the arc: Resume, once a practice was ended early */
+/* under Duration, inside the arc: the warm-up, quieter than it; a select lies over it, and opens the system's choices */
+.warmup {
+  position: absolute;
+  top: 118px;
+  left: 50%;
+  translate: -50% 0;
+  height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-small);
+  color: var(--ink);
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.warmup > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.warmup:focus-within:has(:focus-visible) {
+  outline: 2px solid var(--select);
+}
+.warmtime {
+  font-weight: 600;
+}
+.warmup svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-left: -3px;
+}
+.pstart:has(> :is(.fielderr, .pshort, .presume)) > .warmup {
+  visibility: hidden;
+}
+/* in the warm-up's place while it is offered: Resume, once a practice was ended early */
 .presume {
   position: absolute;
   top: 126px;
@@ -3891,10 +3930,10 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     height 0.4s ease,
     margin 0.4s ease;
 }
-.practice :is(.pfigure, .pstart > .prop, .pshort, .presume) {
+.practice :is(.pfigure, .pstart > .prop, .warmup, .pshort, .presume) {
   transition: opacity 0.4s ease;
 }
-.practice.sounding :is(.pfigure, .pstart > .prop, .pshort, .presume, .fielderr) {
+.practice.sounding :is(.pfigure, .pstart > .prop, .warmup, .pshort, .presume, .fielderr) {
   opacity: 0;
   visibility: hidden;
 }
@@ -4137,6 +4176,11 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+}
+/* a warm-up's seconds, where Pause will stand: as plain as Pause is, though there is nothing to press */
+.player .pcontrols .play[data-count] {
+  opacity: 1;
+  font: 500 30px / 1 var(--f-body);
 }
 .player .pcontrols .play svg {
   width: 30px;

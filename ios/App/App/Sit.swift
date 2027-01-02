@@ -37,7 +37,7 @@ final class Sit {
         switch state["state"] as? String {
         case "playing":
             let at = try Sit.number(state["at"], "at", 0, 1e7)
-            let lead = try state["lead"].map { try Sit.number($0, "lead", 0, 5) } ?? 0
+            let lead = try state["lead"].map { try Sit.number($0, "lead", 0, 61) } ?? 0
             let all = strikes
             DispatchQueue.main.async { Felt.shared.schedule(all, at: at, lead: lead) }
         case "paused": DispatchQueue.main.async { Felt.shared.silence() }

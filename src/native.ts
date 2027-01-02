@@ -63,7 +63,7 @@ export interface NowPlaying {
   // what follows is left out when it is unchanged; null state forgets it all
   /** the bells to be felt, at their times in the practice (seconds), while it plays (bells/feel.ts) */
   strikes?: ({ t: number } & Feel)[];
-  /** seconds from now until `at` is heard: Play and Resume start the sound this much later */
+  /** seconds from now until `at` is heard: Play and Resume start the sound this much later, and a warm-up later still (to 61) */
   lead?: number;
   /** whether the phone is to be hushed (Do Not Disturb) */
   quiet?: boolean;

@@ -15,6 +15,12 @@
           "judge": "Is anything now too quiet? Is Resume where you would look for it?"
         },
         {
+          "name": "A warm-up before the practice",
+          "what": "Play now gives you a few seconds to settle before the practice starts, counted down on the disc where Pause will be. It is 5 seconds unless you change it, under Duration, from off to a minute, and it is the same for every practice on that device. It does not count towards the session. Resume has none.",
+          "look": [["Open any practice", "https://bell.healtoletgo.com/"]],
+          "judge": "Is 5 seconds right to begin with? Should each practice have its own?"
+        },
+        {
           "name": "Where the volume button is",
           "what": "On an iPhone with its volume all the way down, a practice that would be missed for it shows more than the gold speaker: the black edge of the phone swells in right beside its real Volume Up button. It goes back as you turn the volume up, and it moves to the right edge when the phone is turned. Android phones do not have it yet: no maker says where its buttons are.",
           "look": [["Open any practice", "https://bell.healtoletgo.com/"]],

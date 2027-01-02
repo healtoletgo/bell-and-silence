@@ -14,6 +14,7 @@ import { bellsSaid } from './ringing.ts';
 import { changedSaid, durationEditor, moreOf, pageCtx, redrawPage, shownName } from './sheet.ts';
 import { doUndo, needsText, root, S } from './store.ts';
 import { hushSample, type Sounds, soundsOf, type Volumes, volumesFor } from './volumes.ts';
+import { warmUpChoice } from './warm-up.ts';
 
 /** The speaker and its sliders, as in the player: made once, and kept as the page is drawn again. */
 let volumes: Volumes | null = null;
@@ -67,6 +68,7 @@ export function renderPractice(): void {
       start.append(...figureOf(sh, host));
       const L = layOut();
       durationEditor(c);
+      start.append(warmUpChoice());
       if (L && !L.fits) start.append(el('p', 'pshort', `Too short to play: this ${needsText(L.required)}.`));
     } catch (err) {
       fail(['work out the times of', shownName(id)], err, { label: 'Undo', run: doUndo });

@@ -222,8 +222,10 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         }
         // none (null): it has no end
         let length = s["length"] as? Double
+        // where it is, is true once the sound starts: after a warm-up
+        let begins = Date().addingTimeInterval(s["lead"] as? Double ?? 0)
         let content = ActivityContent(
-            state: SessionAttributes.ContentState(state: st, at: at, length: length, stamped: Date()),
+            state: SessionAttributes.ContentState(state: st, at: at, length: length, stamped: begins),
             staleDate: nil)
         // another practice: the old one goes
         for a in running where a.attributes.id != id { await a.end(nil, dismissalPolicy: .immediate) }

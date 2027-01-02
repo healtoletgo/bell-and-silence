@@ -24,6 +24,7 @@ const KEPT = [
   'bellsilence.renamed.v7',
   'bellsilence.vibration',
   'bellsilence.volumes',
+  'bellsilence.warmup',
   'bellsilence.watch.bells',
   'bellsilence.watch.draws',
   'bellsilence.watch.unread',

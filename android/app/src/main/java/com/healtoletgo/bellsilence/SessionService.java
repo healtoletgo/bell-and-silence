@@ -44,13 +44,15 @@ public class SessionService extends Service {
         final long at;
         /** ms; -1: it has no end */
         final long length;
-        final long said = SystemClock.elapsedRealtime();
+        /** when `at` is heard: as it was said, and after a warm-up */
+        final long said;
 
-        private Session(String name, String state, long at, long length) {
+        private Session(String name, String state, long at, long length, long lead) {
             this.name = name;
             this.state = state;
             this.at = at;
             this.length = length;
+            said = SystemClock.elapsedRealtime() + lead;
         }
 
         static Session of(JSObject s) throws JSONException {
@@ -60,7 +62,7 @@ public class SessionService extends Service {
             );
             double at = s.getDouble("at");
             long length = s.isNull("length") ? -1 : Math.round(s.getDouble("length") * 1000);
-            return new Session(s.getString("name"), state, Math.round(at * 1000), length);
+            return new Session(s.getString("name"), state, Math.round(at * 1000), length, Math.round(s.optDouble("lead", 0) * 1000));
         }
 
         boolean is(String state) {
