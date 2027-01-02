@@ -1812,6 +1812,10 @@ body.dragging {
 /* player */
 .player {
   --air: rgba(12, 38, 74, 0.72);
+}
+/* what stands on its own dark ground over a scene, by day too: the speaker and the volumes, in both */
+.player,
+.practice {
   --on-scene: var(--white);
 }
 .player .pname,
@@ -3737,9 +3741,13 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   position: absolute;
   z-index: 5;
   color: var(--on-scene);
-  background: rgba(8, 14, 24, 0.42);
+  /* the ground of the words over a scene (.scenepill), pressed too */
+  background: rgba(8, 14, 24, 0.5);
   right: max(16px, env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.psound:hover {
+  background: rgba(8, 14, 24, 0.64);
 }
 .psound svg {
   width: 24px;
