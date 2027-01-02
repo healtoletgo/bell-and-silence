@@ -752,9 +752,8 @@ export function installViews(): void {
   $('modeTable').addEventListener('click', onTable);
   $('modeTable').addEventListener('change', onTableEdit);
   $('addMode').addEventListener('click', addMode);
-  window.addEventListener('resize', redrawPictures);
-  // the pictures are in the Tone fold: drawn at their size as it opens
-  $('pictures').closest('details')?.addEventListener('toggle', redrawPictures);
+  // drawn at the size they have: as their fold opens, and as the phone is turned (its `resize` comes too early on an iPhone)
+  new ResizeObserver(redrawPictures).observe($('pictures'));
   new MutationObserver(redrawPictures).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],

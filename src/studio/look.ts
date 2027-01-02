@@ -265,9 +265,7 @@ function stillPage(): () => void {
   };
 }
 export function paintStill(cv: HTMLCanvasElement, sc: SceneSpec, W: number, H: number): void {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * dpr);
-  cv.height = Math.round(H * dpr);
+  const dpr = sizeFor(cv, W, H);
   const g = canvas2d(cv, 'draw this practice’s scene');
   if (!g) return;
   g.scale(dpr, dpr);
@@ -298,11 +296,28 @@ export function paintStill(cv: HTMLCanvasElement, sc: SceneSpec, W: number, H: n
     page.sun = true;
   }
 }
-/** The sky alone (by night, with the stars that are up), once: Home's ground. */
-export function paintSky(cv: HTMLCanvasElement, W: number, H: number): void {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+/** How many of its pixels to one of the page's. */
+const density = (): number => Math.min(2, window.devicePixelRatio || 1);
+/** A picture for `W` by `H`: its canvas made that size. */
+function sizeFor(cv: HTMLCanvasElement, W: number, H: number): number {
+  const dpr = density();
   cv.width = Math.round(W * dpr);
   cv.height = Math.round(H * dpr);
+  return dpr;
+}
+/** Whether the picture behind `host` was painted for another shape than it has now. */
+export function outgrown(host: HTMLElement): boolean {
+  const cv = host.querySelector<HTMLCanvasElement>(':scope > canvas');
+  const dpr = density();
+  return (
+    !!cv &&
+    host.clientWidth > 0 &&
+    (cv.width !== Math.round(host.clientWidth * dpr) || cv.height !== Math.round(host.clientHeight * dpr))
+  );
+}
+/** The sky alone (by night, with the stars that are up), once: Home's ground. */
+export function paintSky(cv: HTMLCanvasElement, W: number, H: number): void {
+  const dpr = sizeFor(cv, W, H);
   const g = canvas2d(cv, 'draw the sky');
   if (!g) return;
   g.scale(dpr, dpr);

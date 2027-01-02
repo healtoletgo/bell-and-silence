@@ -51,6 +51,8 @@ function land(sheet: HTMLElement): void {
       under.style.height = `${Math.max(0, Math.min(home.clientHeight, home.getBoundingClientRect().bottom - top))}px`;
     };
     sheet.addEventListener('scroll', rise, { passive: true });
+    // turned, or its list another length: the land starts elsewhere
+    new ResizeObserver(rise).observe(home);
     home.prepend(cv, under);
   }
   paintSky(cv, home.clientWidth, home.clientHeight);

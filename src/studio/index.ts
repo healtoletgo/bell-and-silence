@@ -15,7 +15,7 @@ import { bindPointer } from './drag.ts';
 import { deleteAt, showOpen } from './edit.ts';
 import { healthSaid, installHealth } from './health.ts';
 import { renderHome, showHome } from './home.ts';
-import { hourIcon } from './look.ts';
+import { hourIcon, outgrown } from './look.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
@@ -164,10 +164,13 @@ function edgeCue(): void {
 const PRIVACY_PAGE = 'https://bell.healtoletgo.com/privacy/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
-  window.addEventListener('resize', () => {
+  // by the pages' own sizes, never the window's `resize`: an iPhone being turned sends that while the page still
+  // has its old shape, and the sky was painted for it and then stretched
+  const shape = new ResizeObserver(() => {
     edgeCue();
-    if (ui.view === 'home' || ui.view === 'practice') render();
+    if ((ui.view === 'home' || ui.view === 'practice') && outgrown($(ui.view))) render();
   });
+  for (const id of ['home', 'practice', 'canvas'] as const) shape.observe($(id));
   paintIcons();
   homeUndo = iconButton('undo', 'Undo', doUndo);
   timeBtn = el('button', 'iconbtn');
