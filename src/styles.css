@@ -2407,19 +2407,17 @@ li.led > .rmore {
   /* the signs' glyphs, not their targets, on the words' edges */
   padding: var(--head-top)
     max(
-      calc(var(--pad) - 10px),
-      env(safe-area-inset-right, 0px),
+      calc(max(var(--pad), env(safe-area-inset-right, 0px)) - 10px),
       var(--bar-right),
       calc(20 * var(--in-band)),
       var(--head-room, 0px),
-      calc((100% - var(--words)) / 2 - 10px)
+      calc((100% - var(--head-words, var(--words))) / 2 - 10px)
     )
     4px
     max(
-      calc(var(--pad) - 10px),
-      env(safe-area-inset-left, 0px),
+      calc(max(var(--pad), env(safe-area-inset-left, 0px)) - 10px),
       var(--bar-left),
-      calc((100% - var(--words)) / 2 - 10px)
+      calc((100% - var(--head-words, var(--words))) / 2 - 10px)
     );
   background: var(--head-ground, linear-gradient(var(--bg) 78%, transparent));
 }
@@ -4079,6 +4077,8 @@ html.typing .canvas:not(.sheet *, .tpage *) {
 @media (orientation: landscape) and (max-height: 500px) {
   .practice {
     padding-bottom: 12px;
+    /* two halves, no column in the middle: its head goes from edge to edge */
+    --head-words: 100vw;
   }
   .practice > .pwords {
     align-self: flex-start;
