@@ -18,7 +18,7 @@ import { renderHome, showHome } from './home.ts';
 import { hourIcon, outgrown } from './look.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
+import { closePlayer, installPlayer, onPlayerLeft, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
 import { leavePractice, renderPractice } from './practice.ts';
 import {
   type MenuItem,
@@ -171,6 +171,9 @@ export function installStudio(): void {
     if ((ui.view === 'home' || ui.view === 'practice') && outgrown($(ui.view))) render();
   });
   for (const id of ['home', 'practice', 'canvas'] as const) shape.observe($(id));
+  onPlayerLeft(() => {
+    if (ui.view === 'practice') render();
+  });
   paintIcons();
   homeUndo = iconButton('undo', 'Undo', doUndo);
   timeBtn = el('button', 'iconbtn');

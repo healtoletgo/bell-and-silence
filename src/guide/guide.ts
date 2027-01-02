@@ -336,7 +336,7 @@ function components(): void {
   if (toast)
     toast.appendChild(
       html(
-        `<div class="toast g-static"><div class="tcard"><p class="twords">Moved Earth.</p><button class="tact">Undo</button><button class="iconbtn tclose" aria-label="Close">${ICONS.close}</button></div><div class="tcard failure"><div class="twords"><p class="thead">Could not export everything</p><p>The disk is full.</p></div><button class="iconbtn tclose" aria-label="Close">${ICONS.close}</button><div class="tfoot"><button class="iconbtn" aria-label="Copy the details">${ICONS.copy}</button><button class="tact">Report</button><button class="tact">Undo</button></div></div></div>`,
+        `<div class="toast g-static"><div class="tcard"><div class="tbody"><p class="twords">Moved Earth.</p><button class="tact">Undo</button></div><i class="tline"></i></div><div class="tcard failure more"><div class="tbody"><div class="twords"><p class="thead">Could not export everything</p><p>The disk is full.</p></div><button class="iconbtn tclose" aria-label="Close">${ICONS.close}</button></div><div class="tfoot"><button class="sword tact" title="Copy the details">${ICONS.copy}<span>Copy</span></button><button class="tact">Report</button><button class="tact">Undo</button></div></div></div>`,
       ),
     );
   const cont = slot('continue');

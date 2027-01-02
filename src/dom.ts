@@ -259,21 +259,44 @@ interface Action {
   label: string;
   run: () => void;
 }
-/** A toast: its words; how long it stays, or null for a failure, which stays until it is closed. */
+/** Said once the practice that is open has been left: for what is not about it, and can wait. */
+type When = 'now' | 'later';
+/** A message: its words; how long it stays, or null for a failure, which stays until it is closed. */
 interface Shown {
   words: string;
   ms: number | null;
   action: Action | undefined;
+  when: When;
   failure?: { heading: string; why: string; report: Failure | undefined };
 }
-/** The card on the screen: what it says, and the way to send it off. */
+/** The message on the screen: what it says, and the way to send it off. */
 let card: { shown: Shown; leave: () => void } | null = null;
-/** A failure not yet closed that a passing message covers: it comes back when that has gone. */
-let covered: Shown | null = null;
+/** What is still to be said, in order: what waits for the practice to be left, and a failure a passing message covers. */
+const waiting: Shown[] = [];
+/** Whether a practice is open in the player. */
+let practising = false;
+/** The player says so, as it opens and as it has closed: what can wait, waits for that. */
+export function practiceOpen(open: boolean): void {
+  if (practising === open) return;
+  practising = open;
+  if (!open) {
+    if (!card) next();
+    return;
+  }
+  const up = card;
+  if (!up) return;
+  // a failure of before, or what would have waited: it comes back after the practice; a passing one has been read
+  if (up.shown.failure || up.shown.when === 'later') waiting.unshift({ ...up.shown, when: 'later' });
+  up.leave();
+}
+/** The next one that may be said now. */
+function next(): void {
+  const i = waiting.findIndex((x) => !practising || x.when === 'now');
+  const [w] = i < 0 ? [] : waiting.splice(i, 1);
+  if (w) show(w);
+}
 
-const RING =
-  '<svg class="ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><circle class="run" cx="16" cy="16" r="15" pathLength="100"/></svg>';
-/** A word to press on a toast. */
+/** A word to press on a message. */
 function word(label: string, title: string | null, run: () => void): HTMLButtonElement {
   const b = el('button', 'tact', label);
   b.type = 'button';
@@ -281,28 +304,42 @@ function word(label: string, title: string | null, run: () => void): HTMLButtonE
   b.addEventListener('click', run);
   return b;
 }
-/** Up from below the screen's bottom edge, or down past it; under reduced motion, a fade. */
+/** It comes and goes where it stands: a short fade, rising a little (not under reduced motion). */
 function moveCard(c: HTMLElement, into: boolean): Animation {
-  const down = window.innerHeight - c.getBoundingClientRect().top + 8;
-  const frames = reducedMotion()
-    ? [{ opacity: 0 }, { opacity: 1 }]
-    : [{ transform: `translateY(${down}px)` }, { transform: 'none' }];
+  const frames = [
+    { opacity: 0, transform: reducedMotion() ? 'none' : 'translateY(4px)' },
+    { opacity: 1, transform: 'none' },
+  ];
   return c.animate(into ? frames : frames.reverse(), {
-    duration: reducedMotion() ? 200 : into ? 480 : 340,
-    easing: into ? 'cubic-bezier(0.2, 0.8, 0.25, 1)' : 'cubic-bezier(0.5, 0, 0.8, 0.4)',
+    duration: into ? 200 : 160,
+    easing: 'ease-out',
     fill: 'forwards',
   });
 }
+/** Words for a screen reader alone, from the one place that is always there. */
+function speak(words: string, live: 'polite' | 'assertive'): void {
+  const said = $('toastSaid');
+  said.setAttribute('aria-live', live);
+  // the same words again are news too
+  said.textContent = '';
+  requestAnimationFrame(() => {
+    said.textContent = words;
+  });
+}
 function show(what: Shown): void {
+  if (practising && what.when === 'later') {
+    if (!waiting.some((w) => w.words === what.words)) waiting.push(what);
+    return;
+  }
   // the same failure again (a page that cannot be drawn, drawn again): the card that says so stays
   if (card && what.failure && card.shown.words === what.words) {
     card.shown = what;
     return;
   }
-  if (what.failure) covered = null;
-  else if (card?.shown.failure) covered = card.shown;
+  // a passing message covers a failure not yet closed, which comes back after it; a newer failure takes its place
+  if (card?.shown.failure && !what.failure) waiting.unshift(card.shown);
   card?.leave();
-  const c = el('div', what.failure ? 'tcard failure' : 'tcard');
+  const c = el('div', 'tcard');
   /** where the keyboard was before it came onto the card */
   let from: Element | null = null;
   const me = { shown: what, leave: (): void => {} };
@@ -311,23 +348,18 @@ function show(what: Shown): void {
     if (gone) return;
     gone = true;
     clock?.cancel();
-    if (card === me) {
-      card = null;
-      $('toastSaid').textContent = '';
-    }
+    if (card === me) card = null;
     if (c.contains(document.activeElement) && from instanceof HTMLElement) from.focus();
     c.inert = true;
     const off = moveCard(c, false);
     off.onfinish = () => c.remove();
     off.oncancel = () => c.remove();
   };
-  /** Closed, by hand or by its time: what it covered comes back. */
+  /** Closed, by hand or by its time: the next is said. */
   const close = (): void => {
     me.leave();
-    const back = card ? null : covered;
-    if (back) show(back);
+    if (!card) next();
   };
-  const x = iconButton('close', 'Close', close, 'iconbtn tclose');
   const act = what.action;
   const acts = act
     ? [
@@ -338,12 +370,23 @@ function show(what: Shown): void {
         }),
       ]
     : [];
+  const body = el('div', 'tbody');
+  const foot = el('div', 'tfoot');
+  /** More than a line: a card, with Close, and what can be done along its foot. */
+  const grow = (): void => {
+    c.classList.add('more');
+    body.append(iconButton('close', 'Close', close, 'iconbtn tclose'));
+    foot.append(...acts);
+    if (foot.childElementCount) c.append(foot);
+  };
   let clock: Animation | undefined;
+  card = me;
   if (what.failure) {
     const { heading, why } = what.failure;
+    c.classList.add('failure');
     const words = el('div', 'twords');
     words.append(el('p', 'thead', heading), el('p', null, why));
-    const foot = el('div', 'tfoot');
+    body.append(words);
     if (reporter) {
       const r = reporter;
       // read when pressed: the same failure again is a newer report on the same card
@@ -352,24 +395,32 @@ function show(what: Shown): void {
         if (!f) throw new Bug('it failed before a report could be made');
         return f;
       };
+      const copy = copyButton('Copy', async () => r.text(report()), true);
+      copy.title = 'Copy the details';
+      copy.classList.add('tact');
       foot.append(
-        copyButton('Copy the details', async () => r.text(report())),
+        copy,
         word('Report', 'Opens a public GitHub issue, filled in for you to send', () => {
           window.open(r.url(report()), '_blank', 'noopener');
         }),
       );
     }
-    foot.append(...acts);
-    c.append(words, x, foot);
+    c.append(body);
+    $('toast').append(c);
+    grow();
   } else {
-    c.append(el('p', 'twords', what.words), ...acts, x);
+    const words = el('p', 'twords', what.words);
+    // no Close on so small a thing: a tap on its words puts it away
+    words.addEventListener('click', close);
+    body.append(words, ...acts);
+    c.append(body);
+    $('toast').append(c);
+    const written = document.createRange();
+    written.selectNodeContents(words);
+    // a box a line
+    if (written.getClientRects().length > 1) grow();
   }
-  card = me;
-  $('toast').append(c);
-  // the words are said to a screen reader from one place that is always there; a failure at once
-  const said = $('toastSaid');
-  said.setAttribute('aria-live', what.failure ? 'assertive' : 'polite');
-  said.textContent = what.words;
+  speak(what.words, what.failure ? 'assertive' : 'polite');
   c.inert = true;
   moveCard(c, true).onfinish = () => {
     if (!gone) c.inert = false;
@@ -377,17 +428,23 @@ function show(what: Shown): void {
   c.addEventListener('focusin', (e) => {
     if (!(e.relatedTarget instanceof Node && c.contains(e.relatedTarget))) from = e.relatedTarget as Element | null;
   });
+  c.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    close();
+  });
   if (what.ms === null) return;
-  // its time is the ring round the X: one clock, which draws the ring and, when it is full, closes the card.
+  // its time, one clock: drawn as a line that runs out where there is something to do before it has, else only kept.
   // It starts at the first frame the card can be seen in: a card made while the app is behind another (a link,
   // the tile, the icon's menu) would else be timed from the last frame drawn, and be gone on arrival.
-  x.insertAdjacentHTML('beforeend', RING);
-  const run = x.querySelector('.run');
-  if (!run) throw new Bug('a toast has no ring');
   const ms = what.ms;
+  const line = act ? el('i', 'tline') : null;
+  if (line) c.append(line);
   requestAnimationFrame(() => {
     if (gone) return;
-    clock = run.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: ms, fill: 'forwards' });
+    clock = line
+      ? line.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' })
+      : c.animate([], { duration: ms });
     clock.onfinish = close;
     if (holds.size) clock.pause();
   });
@@ -410,10 +467,35 @@ function show(what: Shown): void {
   c.addEventListener('focusout', () => hold('keys', false));
 }
 /** A short message at the bottom of the page; `action` adds a word to press (Undo). It goes by itself. */
-export function toast(msg: string, action?: Action): void {
+export function toast(msg: string, action?: Action, when: When = 'now'): void {
   note({ text: msg });
   // an offer to act (Undo, Resume) stays long enough to read and reach; any, at least 60 ms a character
-  show({ words: msg, ms: Math.max(action ? 8000 : 3200, msg.length * 60), action });
+  show({ words: msg, ms: Math.max(action ? 8000 : 3200, msg.length * 60), action, when });
+}
+/** What the screen shows by itself, for who cannot see it: said to a screen reader and kept in the log, with no message. */
+export function spoken(words: string): void {
+  note({ text: words });
+  speak(words, 'polite');
+}
+/** What was typed cannot be taken: said under its field, until something is typed or pressed there. */
+export function fieldError(field: HTMLElement, words: string): void {
+  note({ text: words });
+  const at = field.closest('.prop') ?? field;
+  const was = at.nextElementSibling;
+  if (was?.matches('.fielderr')) was.remove();
+  const p = el('p', 'fielderr', words);
+  p.id = 'fielderr';
+  p.setAttribute('role', 'alert');
+  at.after(p);
+  field.setAttribute('aria-describedby', p.id);
+  const off = (): void => {
+    p.remove();
+    field.removeAttribute('aria-describedby');
+    field.removeEventListener('input', off);
+    field.removeEventListener('click', off);
+  };
+  field.addEventListener('input', off);
+  field.addEventListener('click', off);
 }
 /** What the card says of a failure inside the app: its own words are in the report and Copy. */
 export const INSIDE = 'something inside the app broke. Report sends the makers the details';
@@ -421,12 +503,13 @@ export const INSIDE = 'something inside the app broke. Report sends the makers t
  * Something went wrong: "Could not ‹act›: ‹reason›.", with the error's own words, to be copied or
  * reported. Every failure ends here (DESIGN.md, "When something goes wrong"); it stays until it is closed.
  * An act on something named is given with the name apart (`['play', name]`): a report leaves it out.
+ * One that nobody asked for (a sync by itself) waits for the practice to be left: `when` is 'later'.
  * A failure inside the app (errors.ts, isInside) says so instead of its own words, on the card alone.
  */
-export function fail(act: Act, err: unknown, action?: Action): void {
+export function fail(act: Act, err: unknown, action?: Action, when: When = 'now'): void {
   // what was thrown is not always an Error: one is made here, so there is a stack
   const e = err instanceof Error ? err : new Error(reason(err));
-  failed(act, e, isInside(e), action);
+  failed(act, e, isInside(e), action, when);
 }
 /** A failure nothing caught: unexpected, whatever it is, unless its words were written for the person. */
 export function broke(act: Act, err: unknown): void {
@@ -439,7 +522,7 @@ let sink: ((act: string, err: Error) => void) | null = null;
 export function setFailSink(to: (act: string, err: Error) => void): void {
   sink = to;
 }
-function failed(act: Act, err: Error, inside: boolean, action?: Action): void {
+function failed(act: Act, err: Error, inside: boolean, action?: Action, when: When = 'now'): void {
   const heading = `Could not ${typeof act === 'string' ? act : act.join(' ')}`;
   const own = `${heading}: ${reason(err)}.`;
   const words = inside ? `${heading}: ${INSIDE}.` : own;
@@ -449,7 +532,7 @@ function failed(act: Act, err: Error, inside: boolean, action?: Action): void {
     sink(typeof act === 'string' ? act : act.join(' '), err);
     return;
   }
-  show({ words, ms: null, action, failure: { heading, why: sentence(inside ? INSIDE : reason(err)), report } });
+  show({ words, ms: null, action, when, failure: { heading, why: sentence(inside ? INSIDE : reason(err)), report } });
 }
 /** A failure a person can do nothing about: kept whole in the messages log, with no card. */
 export function noteError(what: string, err: unknown): void {

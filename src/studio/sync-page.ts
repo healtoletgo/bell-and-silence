@@ -2,7 +2,7 @@
 // Health Connect, each a name, how it stands and a line of your sessions; + to add one (Add, Join);
 // and Export everything and Import at the foot, under a line. What it says is worked out in sync-state.ts; your
 // devices are devices.ts, Health is health.ts.
-import { $, el, fail, noteError, toast } from '../dom.ts';
+import { $, el, fail, noteError, spoken } from '../dom.ts';
 import { ICONS, type IconName } from '../icons.ts';
 import type { CodeView } from '../join.ts';
 import { digest, isGone } from '../merge.ts';
@@ -410,7 +410,8 @@ function healthActs(H: string): HTMLElement {
         asking = null;
         unfolded.delete('health');
         disconnectHealth()
-          .then(() => toast(`${H} disconnected.`))
+          // its row says so
+          .then(() => spoken(`${H} disconnected.`))
           .catch((err: unknown) => fail(`disconnect ${H}`, err));
       },
       { key: 'disconnect:health', label: `Disconnect ${H}` },
@@ -878,9 +879,9 @@ export function installSync(): void {
   new ResizeObserver(() => {
     for (const box of $('sync').querySelectorAll<HTMLElement>('.sline')) drawLine(box);
   }).observe($('sync'));
-  // a message stands under the page's words, never over a button or the code
+  // a message stands under the page's words, never over a button or the code (a failure, on every page that scrolls)
   new ResizeObserver(([e]) => {
     const h = e?.borderBoxSize[0]?.blockSize ?? 0;
-    $('sync').style.setProperty('--said', h ? `${Math.ceil(h) + 26}px` : '0px');
+    document.documentElement.style.setProperty('--said', h ? `${Math.ceil(h) + 26}px` : '0px');
   }).observe($('toast'));
 }

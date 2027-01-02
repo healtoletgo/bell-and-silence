@@ -9,7 +9,7 @@ import { themeColor } from '../theme.ts';
 import { openEditor } from './edit.ts';
 import { arcMarks, darkScene, footOf, paintStill, type Shape, shapeOf } from './look.ts';
 import { layOut } from './notation.ts';
-import { soundButton } from './player.ts';
+import { resumeOf, soundButton } from './player.ts';
 import { bellsSaid } from './ringing.ts';
 import { changedSaid, durationEditor, moreOf, pageCtx, redrawPage, shownName } from './sheet.ts';
 import { doUndo, needsText, root, S } from './store.ts';
@@ -70,6 +70,17 @@ export function renderPractice(): void {
       if (L && !L.fits) start.append(el('p', 'pshort', `Too short to play: this ${needsText(L.required)}.`));
     } catch (err) {
       fail(['work out the times of', shownName(id)], err, { label: 'Undo', run: doUndo });
+    }
+    const more = resumeOf(id);
+    if (more) {
+      const b = el('button', 'scenepill presume', `Resume at ${K.fmtSeconds(Math.round(more.at))}`);
+      b.type = 'button';
+      b.title = 'Play on from where you ended it';
+      b.addEventListener('click', () => {
+        close();
+        more.run();
+      });
+      start.append(b);
     }
     const edit = el('button', 'scenepill pedit', 'Edit');
     edit.type = 'button';

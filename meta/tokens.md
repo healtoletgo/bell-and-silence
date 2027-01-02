@@ -95,3 +95,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | orin | Opus | Vibration as a slider in Volumes | 56,813 | 5 | 39 s | build, with three changes, taken |
 | 2027-01-01 | orin | Opus | the sliders, samples, endless arc and notes, as built | 97,235 | 11 | 62 s | not yet: four faults, mended |
 | 2027-01-01 | vesper | Opus | three designs for the messages (toasts) | 186,346 | 31 | 730 s | published for Shawn to pick |
+| 2027-01-01 | orin | Opus | messages that ask for less, before they were built | 57,146 | 6 | 51 s | build, with seven changes, six taken |

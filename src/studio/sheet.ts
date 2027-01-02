@@ -4,7 +4,7 @@
 import { exportSound, parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, fail, shown, slide, timeEl, toast } from '../dom.ts';
+import { $, el, fail, fieldError, shown, slide, timeEl } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { iconButton } from '../icons.ts';
@@ -1205,13 +1205,14 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   inp.addEventListener('change', () => {
     const v = K.parseDuration(inp.value);
     if (!v || !K.takesDuration(kind, v) || (v !== 'fill' && v.max <= 0)) {
+      const typed = inp.value.trim();
       inp.value = asShown;
-      toast(`Type a length such as ${hint}.`);
+      fieldError(inp, `${typed ? `“${typed}” is not a duration. ` : ''}Type one such as ${hint}.`);
       return;
     }
     if (v !== 'fill' && v.max > K.MAX_TYPED_SECONDS) {
       inp.value = asShown;
-      toast('That is too long: a length can be at most 24h, a whole day.');
+      fieldError(inp, 'That is too long: a duration can be at most 24h, a whole day.');
       return;
     }
     set(v);
@@ -1403,8 +1404,12 @@ function repeatEditor(c: Ctx): void {
   value.addEventListener('change', () => {
     const r = K.parseRepeat(value.value);
     if (r === undefined) {
+      const typed = value.value.trim();
       value.value = count;
-      toast('Repeat: type a number such as 3, or choose ∞ for as many as fit.');
+      fieldError(
+        value,
+        `${typed ? `“${typed}” is not a number of times. ` : ''}Type one such as 3, or choose ∞ for as many as fit.`,
+      );
       return;
     }
     set(r);

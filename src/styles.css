@@ -497,8 +497,8 @@ td.acts {
   color: var(--verdigris);
   border-color: var(--verdigris);
 }
-/* messages: a card that rises from the bottom edge and goes back down (dom.ts). `--clear` is what it
-   stands clear of there: Play and Duration, Pause and its time, + */
+/* messages (dom.ts): one dark object, as large as its words, the same by day and by night. `--clear` is what it
+   stands clear of at the bottom: Play and Duration, Pause and its time, + */
 .toast {
   --clear: 18px;
   position: fixed;
@@ -513,20 +513,29 @@ td.acts {
 }
 /* two at once, one going as the next comes: in the same place */
 .tcard {
+  --card: #1a2342;
+  --ink: #eef1f8;
+  --muted: #a9b2cb;
+  --select: #7fd0e6;
+  --warn: #ff9f7a;
+  --verdigris: #8fd3c0;
+  --hover-ground: rgb(127 208 230 / 12%);
+  color-scheme: dark;
   grid-area: 1 / 1;
+  position: relative;
   pointer-events: auto;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
+  box-sizing: border-box;
   max-width: min(440px, 100%);
-  padding: 4px 4px 4px 18px;
-  border-radius: var(--r-l);
+  padding: 0 20px;
+  overflow: hidden;
+  border-radius: 22px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: var(--card-shadow);
+  box-shadow:
+    inset 0 0 0 1px #3a4470,
+    0 6px 18px rgb(5 9 22 / 28%);
   font-size: var(--t-body);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 .tcard[inert] {
   pointer-events: none;
@@ -535,13 +544,23 @@ td.acts {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.tbody {
+  display: flex;
+  align-items: center;
+}
 .twords {
-  flex: 1 1 12em;
   min-width: 0;
-  padding: 8px 4px 8px 0;
+  margin: 0;
+  text-wrap: pretty;
+}
+.tcard:not(.more) .twords {
+  padding: calc((44px - 1.4em) / 2) 0;
 }
 .tact {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
   padding: 0 12px;
   border: 0;
@@ -551,61 +570,80 @@ td.acts {
   font: 500 var(--t-body) var(--f-body);
   cursor: pointer;
 }
+.tbody > .tact {
+  margin-right: -14px;
+  padding: 0 14px 0 18px;
+}
 .tact:hover {
   background: var(--hover-ground);
 }
-.tcard .iconbtn {
-  position: relative;
-  color: var(--muted);
-}
-.tcard .iconbtn svg {
+.tact svg {
   width: 20px;
   height: 20px;
 }
-.tcard .iconbtn.copied {
+.tact.copied {
   color: var(--verdigris);
+}
+/* the time left to act in: full, and it goes */
+.tline {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 5px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: #7f92c4;
+  transform-origin: 0 0;
+}
+/* more than a line, or a failure: a card */
+.tcard.more {
+  padding: 5px 4px 4px 20px;
+  border-radius: 20px;
+}
+.tcard.failure {
+  width: 100%;
+}
+.more .tbody {
+  align-items: flex-start;
+}
+.more .twords {
+  flex: 1;
+  padding-top: 7px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.more:not(:has(.tfoot)) .twords {
+  padding-bottom: 10px;
+}
+.tcard .tclose {
+  flex: none;
+  color: var(--muted);
 }
 .tcard .tclose svg {
   width: 18px;
   height: 18px;
 }
-/* the time it has left, round the X: full, and it goes */
-.tcard .tclose .ring {
-  position: absolute;
-  inset: 6px;
-  width: 32px;
-  height: 32px;
-  transform: rotate(-90deg);
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1.75;
-}
-.ring .run {
-  stroke: var(--select);
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-}
-.tcard.failure {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  align-items: start;
-  width: 100%;
-}
-.failure .twords {
-  padding: 10px 0 0;
-  max-height: 30vh;
-  overflow-y: auto;
-}
 .failure .thead {
-  font-weight: 600;
+  margin-bottom: 3px;
+  font: 500 20px / 1.3 var(--f-read);
   color: var(--warn);
+  text-wrap: balance;
 }
 .tfoot {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  margin-left: -12px;
+}
+/* under a failure, which stays, a page that scrolls has room at its end to be scrolled clear of it */
+:root:has(.tcard.failure) :is(.home > #homeSheet, .skied > .words, #notation) {
+  padding-bottom: var(--said, 0px);
+}
+/* what was typed and cannot be taken, under its field */
+.fielderr {
+  flex: 1 0 100%;
+  margin: 2px 0 6px;
+  color: var(--warn);
+  font-size: var(--t-small);
 }
 .onlysaid {
   position: fixed;
@@ -614,14 +652,14 @@ td.acts {
   overflow: hidden;
   clip-path: inset(50%);
 }
-:root:has(#editor:not([hidden])):has(#player[hidden]) .toast {
+:root:has(#editor:not([hidden])):has(#player:is([hidden], .leaving)) .toast {
   --clear: 76px;
 }
 /* Time's foot, whose five distances are pressed while Undo is offered */
-:root:has(#time:not([hidden])):has(#player[hidden]) .toast {
+:root:has(#time:not([hidden])):has(#player:is([hidden], .leaving)) .toast {
   --clear: calc(4.6 * var(--t-body));
 }
-:root:has(#player:not([hidden])) .toast {
+:root:has(#player:not([hidden], .leaving)) .toast {
   --clear: 164px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2563,9 +2601,27 @@ li.led > .rmore {
   padding: 0;
 }
 /* a message stands over the words here, never over Play or Duration */
-:root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
+:root:has(#practice:not([hidden])):has(#player:is([hidden], .leaving)) .toast {
   --clear: calc(100vh - var(--foot, 70vh) + 180px);
 }
+.pstart > .fielderr {
+  left: 50%;
+  max-width: 250px;
+  transform: translateX(-50%);
+  text-wrap: balance;
+}
+/* under Duration, inside the arc: Resume, once a practice was ended early */
+.presume {
+  position: absolute;
+  top: 126px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.pstart:has(> .fielderr) > .presume {
+  visibility: hidden;
+}
+.pstart > .fielderr,
 .pshort {
   color: var(--warn);
   font-size: var(--t-small);
@@ -2611,7 +2667,7 @@ li.led > .rmore {
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
+  :root:has(#practice:not([hidden])):has(#player:is([hidden], .leaving)) .toast {
     --clear: 136px;
   }
   .pstart {
@@ -3733,10 +3789,10 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     height 0.4s ease,
     margin 0.4s ease;
 }
-.practice :is(.pfigure, .pstart > .prop, .pshort) {
+.practice :is(.pfigure, .pstart > .prop, .pshort, .presume) {
   transition: opacity 0.4s ease;
 }
-.practice.sounding :is(.pfigure, .pstart > .prop, .pshort) {
+.practice.sounding :is(.pfigure, .pstart > .prop, .pshort, .presume, .fielderr) {
   opacity: 0;
   visibility: hidden;
 }
@@ -4125,7 +4181,7 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     font-size: 17px;
     max-width: 64ch;
   }
-  :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
+  :root:has(#practice:not([hidden])):has(#player:is([hidden], .leaving)) .toast {
     --clear: 14px;
     right: 50vw;
   }

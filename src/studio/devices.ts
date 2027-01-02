@@ -9,7 +9,7 @@
 // device, the QR code and Scan that join another, and joining one nearby by its name (nearby.ts),
 // are here; the page is sync-page.ts. How a join goes, by a number or a code, is join.ts.
 
-import { $, el, fail, noteError, toast } from '../dom.ts';
+import { $, el, fail, noteError, spoken, toast } from '../dom.ts';
 import { Said } from '../errors.ts';
 import { type CodeView, JOIN_LINK, type Join, joinerOf, joinLink, joinOf, SITE } from '../join.ts';
 import { isGone, type Kept } from '../merge.ts';
@@ -202,7 +202,7 @@ const kept: Parameters<typeof joinerOf>[0]['here'] = {
   takeIn: async (b) => {
     if (typeof b !== 'object' || b === null) throw new Error('it is not a bundle');
     const t = await takeIn(bundleFrom(b as Record<string, unknown>));
-    if (t.renames.length) toast(renamed(t.renames));
+    if (t.renames.length) toast(renamed(t.renames), undefined, 'later');
     if (t.changed) redraw();
     return t.sessions;
   },
@@ -227,6 +227,7 @@ const kept: Parameters<typeof joinerOf>[0]['here'] = {
       toast(
         `Your ${name && !isGone(name) ? name.name : 'other device'} has a newer Bell & Silence. Update this one to sync with it.`,
         openSync,
+        'later',
       );
     }
     noteSync(id, { at: Date.now(), version, ...(had ? { had } : {}) });
@@ -247,7 +248,7 @@ async function leave(): Promise<void> {
   keepKnown([]);
   localStorage.removeItem(DEVICE);
   shownToken = null;
-  toast(removedSaid(), openSync);
+  toast(removedSaid(), openSync, 'later');
   changed();
   // said again, under its new id
   say().catch((err: unknown) => noteError('say this device is here under its new id', err));
@@ -281,7 +282,8 @@ export function removeDevice(id: string): void {
   syncsRead
     .then(() => keyStore((s) => s.put(syncs, 'synced')))
     .catch((err: unknown) => fail('keep when your devices last synced', err));
-  toast(`${d.name} disconnected.`);
+  // its row goes
+  spoken(`${d.name} disconnected.`);
   changed();
   if (!shell || !key) return;
   reach(addresses, (carry) => tell(joiner.here, carry)).catch((err: unknown) =>
@@ -437,11 +439,13 @@ const joiner = joinerOf({
   },
   joined: (other, came) => {
     const sessions = came ? ` ${came} session${came === 1 ? '' : 's'} came from it.` : '';
-    // on Sync already, there is nowhere for it to lead
-    toast(`${other.name} joined.${sessions}`, nearbyPage.shown() ? undefined : openSync);
+    const words = `${other.name} joined.${sessions}`;
+    // the page that shows it joining shows that it has
+    if (nearbyPage.shown()) spoken(words);
+    else toast(words, openSync, 'later');
     joinedNow(other.name, came);
-    popup?.say(`${other.name} joined.${sessions}`, true);
-    meet().catch((err: unknown) => fail('reach your other devices', err));
+    popup?.say(words, true);
+    meet().catch((err: unknown) => fail('reach your other devices', err, undefined, 'later'));
   },
   note: noteError,
   fail,
@@ -590,7 +594,9 @@ function rest(): void {
   meeting = false;
   found.clear();
   names.clear();
-  resting = (shell?.rest() ?? Promise.resolve()).catch((err: unknown) => fail('stop being found on the network', err));
+  resting = (shell?.rest() ?? Promise.resolve()).catch((err: unknown) =>
+    fail('stop being found on the network', err, undefined, 'later'),
+  );
 }
 /** Be here and meet the others, if the local network is allowed (`ask`: the person is asked first); not allowed, only this device's name is known. */
 async function meet(ask = false): Promise<void> {
@@ -682,10 +688,10 @@ export function installDevices(after: () => void): void {
   (async () => {
     await keyRead;
     await meet(!!join);
-  })().catch((err: unknown) => fail('reach your other devices', err));
+  })().catch((err: unknown) => fail('reach your other devices', err, undefined, 'later'));
   // come to the front: shown again, or (a desktop window) chosen again from another app
   const front = (): void => {
-    meet().catch((err: unknown) => fail('reach your other devices', err));
+    meet().catch((err: unknown) => fail('reach your other devices', err, undefined, 'later'));
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') front();

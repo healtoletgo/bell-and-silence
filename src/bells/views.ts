@@ -1,7 +1,7 @@
 // A bell's pictures and tables (the folds of its sheet): facts, the partials (spectrum), the ring (decay and wave),
 // the mode table, and the ablation buttons.
 
-import { $, closest, cssVar, ctx2d, el, toast } from '../dom.ts';
+import { $, closest, cssVar, ctx2d, el, fieldError } from '../dom.ts';
 import {
   type Ablation,
   at,
@@ -506,7 +506,7 @@ function editMode(id: string, fn: ModeEdit): void {
   const r = fn(m, bell.modes);
   if (r === 'delete') {
     if (bell.modes.length === 1) {
-      toast('A bell needs at least one partial.');
+      fieldError($('modeTable'), 'A bell needs at least one partial.');
       return;
     }
     bell.modes.splice(i, 1);

@@ -4,7 +4,20 @@
 import { stayAwake } from '../awake.ts';
 import { ClockWatch } from '../bells/clock.ts';
 import * as B from '../bells/index.ts';
-import { $, closest, ctx2d, el, fail, KEY_OWNERS, noteError, reducedMotion, setTime, toast } from '../dom.ts';
+import {
+  $,
+  closest,
+  ctx2d,
+  el,
+  fail,
+  KEY_OWNERS,
+  noteError,
+  practiceOpen,
+  reducedMotion,
+  setTime,
+  spoken,
+  toast,
+} from '../dom.ts';
 import { textFades } from '../ease.ts';
 import type { Patch } from '../engine/index.ts';
 import { Bug, Said } from '../errors.ts';
@@ -24,8 +37,9 @@ import { leavePlaying, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
 import { sitOf } from './sit.ts';
 import { page } from './sky.ts';
-import { durationOf, needsText, S, tryLayout } from './store.ts';
+import { baseOf, durationOf, needsText, root, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
+import { ui } from './ui.ts';
 import { hushSample, type Sounds, soundsOf, type Volumes, volumesFor } from './volumes.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
@@ -209,7 +223,6 @@ async function startPlayer(id: string, len: Range, remember: boolean): Promise<v
   } finally {
     starting = null;
   }
-  pendingResume = null;
   await openPlayer({ id, L, patches, at: 0, seed: newSeed(), want: len, session: null, remember });
 }
 
@@ -220,7 +233,10 @@ async function openPlayer(from: Left): Promise<void> {
     toast(`Too short to play: this ${needsText(L.required)}.`);
     return;
   }
+  // begun: what was left before it is final (`from` itself is this play now)
+  pendingResume = null;
   stopPlayer(true);
+  practiceOpen(true);
   // a place of its own over the page: Back (the player's, Esc, the browser's) closes it
   pushPlaying();
   const p: Playing = {
@@ -785,6 +801,25 @@ function discard(p: Playing, c: T.Session | null): void {
     },
   });
 }
+/** Play on from where Done left it, as it was laid out. */
+function resume(left: Left): void {
+  // a session begun since is the open one now: this one is final, and its Resume says so
+  if (pendingResume !== left) {
+    toast('You have started another session since, so this one cannot go on.');
+    return;
+  }
+  openPlayer(left).catch((err: unknown) => fail('resume this', err));
+}
+/** What Done left of `id`, while it may still be resumed: where it was, and the way on. */
+export function resumeOf(id: string): { at: number; run: () => void } | null {
+  const left = pendingResume;
+  return left && baseOf(left.id) === baseOf(id) ? { at: left.at, run: () => resume(left) } : null;
+}
+/** Told once the player has been left: the page under it may have something new to offer (Resume). */
+let whenLeft: () => void = () => {};
+export const onPlayerLeft = (f: () => void): void => {
+  whenLeft = f;
+};
 /** Close the player: the sound stops, and the page fades out before it is gone. */
 export function closePlayer(): void {
   const p = player;
@@ -801,7 +836,7 @@ export function closePlayer(): void {
   // Done: kept as stopped (Resume makes it open again) or complete, however long it played
   else if (p && ended) write(p, ended);
   if (p && how === 'done' && ended?.how === 'stopped' && at > 1 && at < p.L.length - 1) {
-    const left: Left = {
+    const stopped: Left = {
       id: p.id,
       L: p.L,
       patches: p.patches,
@@ -811,20 +846,15 @@ export function closePlayer(): void {
       session: p.session,
       remember: p.remember,
     };
-    pendingResume = left;
-    toast(`Stopped at ${K.fmtSeconds(Math.round(at))}.`, {
-      label: 'Resume',
-      run: () => {
-        // a session begun since is the open one now: this one is final, and its Resume says so
-        if (pendingResume !== left) {
-          toast('You have started another session since, so this one cannot go on.');
-          return;
-        }
-        openPlayer(left).catch((err: unknown) => fail('resume this', err));
-      },
-    });
+    pendingResume = stopped;
+    const words = `Stopped at ${K.fmtSeconds(Math.round(at))}.`;
+    // its own page is under the player, and offers Resume itself
+    if (ui.view === 'practice' && baseOf(root()) === baseOf(p.id)) spoken(words);
+    else toast(words, { label: 'Resume', run: () => resume(stopped) });
   }
   stopPlayer(false);
+  practiceOpen(false);
+  whenLeft();
   const pl = $('player');
   coverTop(null);
   pl.classList.add('leaving');

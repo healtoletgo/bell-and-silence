@@ -700,13 +700,28 @@ ground and asks to open the app.
   leaves a dark ground (the screen saver says to open the app); a lost web view leaves the dark ground.
 - **Tests:** `cd android && ./gradlew testDebugUnitTest` (`SkyTimesTest`); `npm run check` does not run it.
 
-## Messages (toasts, 2026-12-31)
+## Messages (toasts, 2027-01-01)
 
-One card at the bottom, over what is there but clear of Play, Duration, Pause and + (`--clear`). It rises from below the edge and goes
-back down; under reduced motion it fades. Every one has a Close (✕). A passing one goes by itself: the ring round its ✕ is its time, one
-clock for both (dom.ts `show`), which waits under a mouse, a finger or the keyboard. A failure has no ring and stays. A passing message covers a failure not yet
-closed, which comes back after it; a newer failure takes its place; the same one again changes nothing on the screen. Its layout is
-Shawn's choice of three: what failed as the heading, the reason, and along the foot Copy, Report and Undo.
+A message asks for as little attention as it can (Shawn's choice of four, review/toasts). One object, dark by day and by night, as large as its
+words, at the bottom, over what is there but clear of Play, Duration, Pause and + (`--clear`). It fades in where it stands, rising 4 px, and fades out.
+
+- **A confirmation** is its words: no Close, no clock drawn. It goes by itself (60 ms a character, at least 3.2 s), or by a tap on its words.
+- **With something to do** (Undo, Resume): the same, for 8 s at least, with a line that runs out, for the chance does.
+- **More than a line:** a card, with Close, and what can be done along its foot.
+- **A failure** is the card with what failed as its heading, the reason, and Copy, Report and maybe Undo. It stays until it is closed, and the pages
+  that scroll have room at their end to be scrolled clear of it. A passing message covers it, and it comes back after; a newer failure takes its
+  place; the same one again changes nothing on the screen.
+- It waits under a mouse, a finger or the keyboard; Escape closes it when the keyboard is in it. One function draws them all (dom.ts `show`).
+
+**Whether to say it at all.** What the screen shows by itself (something undone, a device's row going, a device joined on the page it joined on) has no
+message: it is said to a screen reader alone and kept in the log (`spoken`). What was typed and cannot be taken is said under its field (`fieldError`).
+**While a practice is open,** what is not about it waits until it is left: `'later'`, the last word of `toast` and `fail`, for what nobody asked for just
+then (a sync by itself, Health, a newer version elsewhere). The default is now, so a forgotten mark shows too early, never not at all. They are then said one at a
+time, in order, the same words once. They are in the log at once; on the screen they are lost if the app is closed first.
+
+**Resume outlives its message.** A practice ended early offers "Resume at 4m:10s" on its own page, under Duration, until another is played or the app is
+closed. From that page nothing else is said; from Home the message offers it too. One act for both (player.ts `resume`).
+
 Words: **Report**, one meaning: send a failure to the makers. Reviewed by orin before it was built.
 
 ## Sky: the look (2026-12-31)

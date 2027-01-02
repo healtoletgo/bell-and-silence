@@ -148,6 +148,8 @@ async function sendOwed(): Promise<void> {
     fail(
       `write to ${healthName()}`,
       new Error(`${n} session${n === 1 ? '' : 's'} not written`, { cause: refused[n - 1] }),
+      undefined,
+      'later',
     );
 }
 
@@ -185,10 +187,14 @@ async function write(k: T.Kept, what: Owed): Promise<void> {
   if (localStorage.getItem(WRITING)) {
     const why = new Error('Health Connect needs to be installed or updated first');
     noteError(`write a session to ${healthName()} yet (kept, to send again)`, why);
-    toast('This session isn’t in Health Connect yet. Update Health Connect and it will be sent.', {
-      label: 'Open Sync',
-      run: () => go({ view: 'sync', part: null }),
-    });
+    toast(
+      'This session isn’t in Health Connect yet. Update Health Connect and it will be sent.',
+      {
+        label: 'Open Sync',
+        run: () => go({ view: 'sync', part: null }),
+      },
+      'later',
+    );
   }
 }
 
@@ -205,13 +211,13 @@ export function lookHealth(): void {
     .catch((err: unknown) => {
       known = true;
       changed();
-      fail(`ask ${healthName()}`, err);
+      fail(`ask ${healthName()}`, err, undefined, 'later');
     });
 }
 /** Hear what is kept, and, when the app is back, the state of Health, what is still to send, and theirs again. */
 export function installHealth(): void {
   onHealthNote((doing, err) => noteError(doing, err)).catch((err: unknown) =>
-    fail(`hear ${healthName()}’s notes`, err),
+    fail(`hear ${healthName()}’s notes`, err, undefined, 'later'),
   );
   onKept((k, was) => {
     const before = was && !T.isTombstone(was) ? was : null;
@@ -230,7 +236,7 @@ export function installHealth(): void {
     if (!deleted && !grew && !resaid) return;
     write(k, deleted || grew ? 'set' : 'about')
       .then(changed)
-      .catch((err: unknown) => fail(`write to ${healthName()}`, err));
+      .catch((err: unknown) => fail(`write to ${healthName()}`, err, undefined, 'later'));
   });
   lookHealth();
   document.addEventListener('visibilitychange', () => {

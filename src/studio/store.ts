@@ -2,7 +2,7 @@
 // through mutate(). Saved objects are read through the property table and migrated once.
 
 import { builtins } from '../catalog.ts';
-import { fail, noteError, reason, saveFile, sentence, toast } from '../dom.ts';
+import { fail, noteError, reason, saveFile, sentence, spoken, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { Bug, isInside, Said } from '../errors.ts';
 import { ICONS } from '../icons.ts';
@@ -414,7 +414,7 @@ function push(label: string | null, undoIt: () => unknown): void {
 export function pushUndo(label: string, undoIt: () => void): void {
   push(label, undoIt);
   render();
-  toast(label, { label: 'Undo', run: doUndo });
+  toast(label, { label: 'Undo', run: () => doUndo('message') });
 }
 /** What Undo would undo now: null when there is nothing, '' when the change had no words. */
 export const undoLabel = (): string | null => (undo.length ? (undo.at(-1)?.label ?? '') : null);
@@ -442,7 +442,7 @@ export function paintUndo(b: HTMLButtonElement): void {
 }
 
 /** Undo the last change, wherever it was made, and say what was undone. */
-export function doUndo(): void {
+export function doUndo(by?: unknown): void {
   const last = undo.pop();
   if (!last) return;
   // false: something of it was changed since in another tab or on another device
@@ -450,7 +450,10 @@ export function doUndo(): void {
   if (ui.sel && !validPath(ui.sel)) ui.sel = null;
   render();
   const said = last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.';
-  toast(whole ? said : 'Not all of it was undone: some had been changed since, in another tab or on another device.');
+  // Home's own Undo takes back a change in any practice, which Home does not show; everywhere else it is seen
+  if (whole && !(ui.view === 'home' && by !== 'message')) spoken(said);
+  else
+    toast(whole ? said : 'Not all of it was undone: some had been changed since, in another tab or on another device.');
 }
 /** A score laid out at its own duration, as it is drawn and played; or why it cannot be. */
 export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null; error: string } {
@@ -536,7 +539,7 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
   persist();
   push(label ?? null, () => undoEdit({ objects, root: was.root }));
   render();
-  if (label) toast(label, { label: 'Undo', run: doUndo });
+  if (label) toast(label, { label: 'Undo', run: () => doUndo('message') });
   return out;
 }
 

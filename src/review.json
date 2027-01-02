@@ -6,6 +6,15 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "Messages that ask for less",
+          "what": "One dark shape as large as its words. A confirmation goes by itself or by a tap; with Undo or Resume a fine line runs out; a failure is a card that stays. What the screen already shows is no longer said, a wrong duration is said under its field, and what is not about the practice waits until you leave it. A practice you end early offers Resume on its own page until you play another.",
+          "look": [
+            ["Delete a practice, or end one early", "https://bell.healtoletgo.com/"],
+            ["The four designs", "https://bell.healtoletgo.com/review/toasts/"]
+          ],
+          "judge": "Is anything now too quiet? Is Resume where you would look for it?"
+        },
+        {
           "name": "Volumes before you begin, and a practice with no end",
           "what": "The speaker is on a practice's page too, at the right, where the player has it; Edit is across from it, at the left. While nothing plays, a slider let go gives a short sample: a bell, a breath, a heartbeat or one vibration. A practice set to ∞ has the same arc, as its first two hours, and the line goes on past the horizon in fading dots. In the editor, notes open to their whole length when tapped; held short, the last line fades. Home pulled past its end shows land, not sky.",
           "look": [["Open any practice", "https://bell.healtoletgo.com/"]],
@@ -207,12 +216,6 @@
       "title": "Next",
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
-        {
-          "name": "More beautiful messages: four designs",
-          "what": "The small cards that say what was done or what went wrong. The fourth, recommended, came from a review of the first three: one dark object only as large as its words, with no clock unless a chance like Undo is running out. The page also sorts the app's messages by whether they need saying at all.",
-          "look": [["The four designs", "https://bell.healtoletgo.com/review/toasts/"]],
-          "judge": "Build the fourth? And the three questions at the end of the page."
-        },
         {
           "name": "Questions that came out of the review",
           "what": "1. Files you added are never deleted, also when their practice is. Recommended: delete one 30 days after nothing uses it, and show on Sync how much they take. 2. The player draws up to 60 times a second for a whole sit. Recommended: measure the battery over 20 minutes on a real phone, then draw less often where only the sky moves. 3. A phone restored from a backup may take itself for the old one, and the two would not sync. Recommended: try it with two phones once joining is out. 4. Disconnect is a goodbye, not a lock: a device you no longer have keeps the key. Recommended: leave it so in 1.0, and say it there.",
